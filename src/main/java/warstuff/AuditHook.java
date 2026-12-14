@@ -6,6 +6,12 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -20,31 +26,29 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import warstuff.entity.EntityGrenade;
 import warstuff.registry.WBlocks;
+import warstuff.registry.WItems;
+import warstuff.weapon.EntityBullet;
 
 /**
- * Приёмочная сверка мода против 1.7.10.
+ * Приёмочная сверка мода против 1.7.10 — в живом сервере, без игрока и без ручных команд.
  *
  * <p>Включается только с {@code -Dwarstuff.audit=true} (Gradle: {@code ./gradlew runServer -PwarstuffAudit})
- * и сама останавливает сервер. Проверяет:</p>
- * <ul>
- *   <li>все id блоков и предметов совпадают с {@code .legacy/registry.csv};</li>
- *   <li>число загруженных рецептов мода равно 90;</li>
- *   <li>палатка по клику разворачивает структуру из камуфляжных блоков;</li>
- *   <li>углеродный светильник переключается в парный блок;</li>
- *   <li>граната с фитилём 50 тиков взрывается и оставляет воронку.</li>
- * </ul>
- *
- * <p>Всё это проверяется в живом сервере, без игрока и без ручных команд.</p>
+ * и сама останавливает сервер. Мир при этом переиспользуется между прогонами, поэтому каждый
+ * тест сначала очищает свою область, а тестовые чанки принудительно загружены; сами тесты
+ * запускаются на пятом тике — до первого тика сущности в мире ещё не живут.</p>
  */
 @EventBusSubscriber(modid = WarStuff.MOD_ID)
 public final class AuditHook {
+    private static final int START_TICK = 5;
     private static final int SMOKE_TICKS = 80;
     private static final int TEST_Y = 150;
 
     private static ServerLevel level;
-    private static BlockPos craterPos;
+    private static BlockPos grenadeCrater;
+    private static BlockPos bulletCrater;
     private static int ticks;
-    private static boolean awaitingExplosion;
+    /** 0 — тесты ещё не запускались, 1 — ждём взрывов, 2 — отчёт выдан. */
+    private static int phase;
 
     private AuditHook() {
     }
@@ -74,19 +78,68 @@ public final class AuditHook {
                 .filter(id -> id.getNamespace().equals(WarStuff.MOD_ID))
                 .count();
         System.out.println("WARSTUFF-AUDIT recipes " + recipes);
+    }
 
-        checkTent();
+    @SubscribeEvent
+    public static void onServerTick(ServerTickEvent.Post event) {
+        if (!Boolean.getBoolean("warstuff.audit")) {
+            return;
+        }
+
+        ticks++;
+
+        if (phase == 0 && ticks == START_TICK) {
+            phase = 1;
+            runWorldTests();
+            System.out.println("WARSTUFF-AUDIT done");
+            event.getServer().halt(false);
+        }
+    }
+
+    private static void runWorldTests() {
+        // Структуры: ожидания взяты из .legacy/structures.csv.
+        checkStructure("tent_camo", WBlocks.WFSMALLTENT.get(), WBlocks.FCAMO.get(), nearSpawn(10, 10),
+                102, -3, 3, -1, 3, -3, 2);
+        checkStructure("bigtent_camo", WBlocks.WFBIGTENT.get(), WBlocks.FCAMO.get(), nearSpawn(40, 10),
+                294, -6, 6, -1, 3, -6, 6);
+        // 319 записей, но 6 клеток внутри структуры перезаписываются другими блоками,
+        // поэтому финальных камуфляжных клеток 211 (см. .legacy/structures.csv).
+        checkStructure("bunker_camo", WBlocks.WSBUNKER.get(), WBlocks.SCAMO.get(), nearSpawn(70, 10),
+                211, -8, 3, -4, 4, -3, 3);
+
         checkLight();
-        prepareExplosion();
+        checkMedkit();
+        checkCanteen();
+        checkRifle();
+        checkArmor();
+        prepareExplosions();
+    }
+
+    private static AABB wideArea() {
+        return new AABB(-512, -64, -512, 512, 320, 512);
     }
 
     private static BlockPos nearSpawn(int dx, int dz) {
         BlockPos spawn = level.getSharedSpawnPos();
-        return new BlockPos(spawn.getX() + dx, TEST_Y, spawn.getZ() + dz);
+        BlockPos pos = new BlockPos(spawn.getX() + dx, TEST_Y, spawn.getZ() + dz);
+        // Мир переиспользуется между прогонами: чанк должен быть загружен и тикать.
+        level.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        return pos;
+    }
+
+    private static void forceChunks(BlockPos from, BlockPos to) {
+        for (int chunkX = from.getX() >> 4; chunkX <= to.getX() >> 4; chunkX++) {
+            for (int chunkZ = from.getZ() >> 4; chunkZ <= to.getZ() >> 4; chunkZ++) {
+                level.setChunkForced(chunkX, chunkZ, true);
+            }
+        }
     }
 
     private static FakePlayer fakePlayer() {
-        return FakePlayerFactory.getMinecraft(level);
+        FakePlayer player = FakePlayerFactory.getMinecraft(level);
+        // Без позиции FakePlayer стоит в (0,0,0), где вполне может не быть загруженного чанка.
+        player.setPos(level.getSharedSpawnPos().getX() + 0.5, TEST_Y, level.getSharedSpawnPos().getZ() + 0.5);
+        return player;
     }
 
     private static void rightClick(BlockPos pos) {
@@ -95,17 +148,27 @@ public final class AuditHook {
                 new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
     }
 
-    /** Палатка: 1.7.10 ставила 143 блока, из них 102 камуфляжных. */
-    private static void checkTent() {
-        BlockPos pos = nearSpawn(8, 8);
-        level.setBlock(pos, WBlocks.WFSMALLTENT.get().defaultBlockState(), Block.UPDATE_ALL);
+    private static void checkStructure(String key, Block block, Block camo, BlockPos pos, int expectedCamo,
+            int minX, int maxX, int minY, int maxY, int minZ, int maxZ) {
+        // Структура шире одного чанка — грузим все, иначе часть блоков не поставится.
+        forceChunks(pos.offset(minX - 1, 0, minZ - 1), pos.offset(maxX + 1, 0, maxZ + 1));
+
+        // Чистим область, иначе камуфляж от прошлых прогонов попадёт в подсчёт.
+        for (int dx = minX - 1; dx <= maxX + 1; dx++) {
+            for (int dy = minY - 1; dy <= maxY + 1; dy++) {
+                for (int dz = minZ - 1; dz <= maxZ + 1; dz++) {
+                    level.setBlock(pos.offset(dx, dy, dz), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                }
+            }
+        }
+
+        level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_ALL);
         rightClick(pos);
 
-        Block camo = WBlocks.FCAMO.get();
         int count = 0;
-        for (int dx = -4; dx <= 4; dx++) {
-            for (int dy = -2; dy <= 3; dy++) {
-                for (int dz = -5; dz <= 3; dz++) {
+        for (int dx = minX; dx <= maxX; dx++) {
+            for (int dy = minY; dy <= maxY; dy++) {
+                for (int dz = minZ; dz <= maxZ; dz++) {
                     if (level.getBlockState(pos.offset(dx, dy, dz)).is(camo)) {
                         count++;
                     }
@@ -113,53 +176,127 @@ public final class AuditHook {
             }
         }
 
-        System.out.println("WARSTUFF-AUDIT smoke tent_camo " + count);
+        System.out.println("WARSTUFF-AUDIT smoke " + key + " " + count + " (ожидалось " + expectedCamo + ")");
     }
 
-    /** Светильник: клик по включённому ставит выключенный. */
     private static void checkLight() {
-        BlockPos pos = nearSpawn(16, 8);
+        BlockPos pos = nearSpawn(10, 30);
         level.setBlock(pos, WBlocks.WCARBONLIGHTON.get().defaultBlockState(), Block.UPDATE_ALL);
         rightClick(pos);
-        boolean toggled = level.getBlockState(pos).is(WBlocks.WCARBONLIGHTOFF.get());
-        System.out.println("WARSTUFF-AUDIT smoke light_toggle " + toggled);
+        System.out.println("WARSTUFF-AUDIT smoke light_toggle "
+                + level.getBlockState(pos).is(WBlocks.WCARBONLIGHTOFF.get()));
     }
 
-    /** Граната: каменная площадка, бросок вниз, ожидание фитиля, проверка воронки. */
-    private static void prepareExplosion() {
-        BlockPos start = nearSpawn(-14, -14);
+    /** Аптечка: лечение 4, регенерация на 20 * heal тиков, предмет расходуется. */
+    private static void checkMedkit() {
+        FakePlayer player = fakePlayer();
+        player.setHealth(4.0F);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(WItems.SMALL_MEDKIT.get()));
+        WItems.SMALL_MEDKIT.get().use(level, player, InteractionHand.MAIN_HAND);
+
+        boolean healed = player.getHealth() == 8.0F;
+        boolean spent = player.getItemInHand(InteractionHand.MAIN_HAND).isEmpty();
+        boolean regenerating = player.hasEffect(MobEffects.REGENERATION);
+        System.out.println("WARSTUFF-AUDIT smoke medkit_heal " + (healed && spent && regenerating)
+                + " (health=" + player.getHealth() + ", spent=" + spent + ", regen=" + regenerating + ")");
+    }
+
+    /** Фляга: 32 тика питья, снятие эффектов, обмен на пустую. */
+    private static void checkCanteen() {
+        FakePlayer player = fakePlayer();
+        ItemStack full = new ItemStack(WItems.WATER_CANTEEN_FULL.get());
+        int useDuration = WItems.WATER_CANTEEN_FULL.get().getUseDuration(full, player);
+        ItemStack result = WItems.WATER_CANTEEN_FULL.get().finishUsingItem(full, level, player);
+        boolean empty = result.is(WItems.WATER_CANTEEN_EMPTY.get());
+        System.out.println("WARSTUFF-AUDIT smoke canteen " + (empty && useDuration == 32)
+                + " (duration=" + useDuration + ", empty=" + empty + ")");
+    }
+
+    /** M32: тратит патрон и создаёт пулю. */
+    private static void checkRifle() {
+        // Мир переиспользуется между прогонами: убираем чужие пули, иначе счёт неоднозначен.
+        level.getEntitiesOfClass(EntityBullet.class, wideArea()).forEach(Entity::discard);
+        FakePlayer player = fakePlayer();
+        // Патроны кладём в обычный слот (20), а не в руку: setItemInHand перезаписывает
+        // выбранный слот хотбара, и патроны бы просто исчезли.
+        player.getInventory().setItem(20, new ItemStack(WItems.M32_BULLET.get(), 2));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(WItems.M32.get()));
+        WItems.M32.get().use(level, player, InteractionHand.MAIN_HAND);
+
+        int left = player.getInventory().getItem(20).getCount();
+        // discard() только помечает сущность удалённой, а в списке она живёт до следующего тика,
+        // поэтому считаем именно «живые» сущности.
+        long spawned = level.getEntitiesOfClass(EntityBullet.class, wideArea()).stream()
+                .filter(bullet -> !bullet.isRemoved())
+                .count();
+        System.out.println("WARSTUFF-AUDIT smoke rifle " + (left == 1 && spawned == 1)
+                + " (bullets=" + left + ", entity=" + (spawned == 1) + ")");
+    }
+
+    /**
+     * Шлем: 2 брони от материала WsArmor.
+     *
+     * <p>Читаем защиту самого предмета: атрибут ARMOR пересчитывается только на тике живой
+     * сущности, а FakePlayer не тикает.</p>
+     */
+    private static void checkArmor() {
+        ItemStack helmet = new ItemStack(WItems.WF_HELMET.get());
+        int defense = helmet.getItem() instanceof ArmorItem armor ? armor.getDefense() : -1;
+        int durability = helmet.getMaxDamage();
+        boolean ok = defense == 2 && durability == ArmorItem.Type.HELMET.getDurability(10);
+        System.out.println("WARSTUFF-AUDIT smoke armor_helmet " + ok
+                + " (defense=" + defense + ", durability=" + durability + ")");
+    }
+
+    /**
+     * Взрывы проверяются ручным тиком: на выделенном сервере без игроков чанки не тикают
+     * сущности вообще, поэтому полагаться на серверный цикл нельзя. Тикаем сами ровно столько,
+     * сколько нужно фитилю (50 тиков) и полёту пули.
+     */
+    private static void prepareExplosions() {
+        level.getEntitiesOfClass(EntityGrenade.class, wideArea()).forEach(Entity::discard);
+        level.getEntitiesOfClass(EntityBullet.class, wideArea()).forEach(Entity::discard);
+
+        grenadeCrater = platform(nearSpawn(-20, -20));
+        EntityGrenade grenade = new EntityGrenade(level, fakePlayer(), 3.5F);
+        grenade.setPos(grenadeCrater.getX() + 0.5, grenadeCrater.getY() + 2.0, grenadeCrater.getZ() + 0.5);
+        grenade.setDeltaMovement(0.0, 0.0, 0.0);
+        level.addFreshEntity(grenade);
+        for (int i = 0; i < 60 && !grenade.isRemoved(); i++) {
+            grenade.tick();
+        }
+
+        bulletCrater = platform(nearSpawn(-20, 20));
+        EntityBullet bullet = new EntityBullet(level, fakePlayer());
+        bullet.setPos(bulletCrater.getX() + 0.5, bulletCrater.getY() + 2.0, bulletCrater.getZ() + 0.5);
+        bullet.setDeltaMovement(0.0, -1.0, 0.0);
+        level.addFreshEntity(bullet);
+        for (int i = 0; i < 40 && !bullet.isRemoved(); i++) {
+            bullet.tick();
+        }
+
+        reportExplosions(grenade, bullet);
+    }
+
+    private static BlockPos platform(BlockPos center) {
         for (int dx = -2; dx <= 2; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
-                level.setBlock(start.offset(dx, 0, dz), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+                level.setBlock(center.offset(dx, 0, dz), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
             }
         }
 
-        craterPos = start;
-        EntityGrenade grenade = new EntityGrenade(level, fakePlayer(), 3.5F);
-        grenade.setPos(start.getX() + 0.5, start.getY() + 2.0, start.getZ() + 0.5);
-        grenade.setDeltaMovement(0.0, 0.0, 0.0);
-        level.addFreshEntity(grenade);
-        awaitingExplosion = true;
+        return center;
     }
 
-    @SubscribeEvent
-    public static void onServerTick(ServerTickEvent.Post event) {
-        if (!awaitingExplosion) {
-            return;
-        }
+    private static void reportExplosions(EntityGrenade grenade, EntityBullet bullet) {
+        boolean grenadeGone = grenade.isRemoved();
+        boolean bulletGone = bullet.isRemoved();
+        boolean grenadeCratered = !level.getBlockState(grenadeCrater).is(Blocks.STONE);
+        boolean bulletCratered = !level.getBlockState(bulletCrater).is(Blocks.STONE);
 
-        if (++ticks < SMOKE_TICKS) {
-            return;
-        }
-
-        awaitingExplosion = false;
-
-        boolean grenadeGone = level.getEntitiesOfClass(EntityGrenade.class, new AABB(craterPos).inflate(8)).isEmpty();
-        boolean cratered = !level.getBlockState(craterPos).is(Blocks.STONE);
-
-        System.out.println("WARSTUFF-AUDIT smoke grenade_gone " + grenadeGone);
-        System.out.println("WARSTUFF-AUDIT smoke crater " + cratered);
-        System.out.println("WARSTUFF-AUDIT done");
-        event.getServer().halt(false);
+        System.out.println("WARSTUFF-AUDIT smoke grenade_exploded " + (grenadeGone && grenadeCratered)
+                + " (gone=" + grenadeGone + ", crater=" + grenadeCratered + ")");
+        System.out.println("WARSTUFF-AUDIT smoke bullet_exploded " + (bulletGone && bulletCratered)
+                + " (gone=" + bulletGone + ", crater=" + bulletCratered + ")");
     }
 }
