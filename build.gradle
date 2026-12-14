@@ -26,6 +26,21 @@ neoForge {
                 jvmArguments.add('-Dwarstuff.audit=true')
             }
         }
+        // Чистый NeoForge без нашего мода: baseline и проверка собранного jar
+        // (если положить его в run-clean/mods, он загрузится как обычная установка).
+        clientClean {
+            client()
+            loadedMods = []
+            gameDirectory.set(file('run-clean'))
+        }
+        // Чистый NeoForge-сервер: наш jar лежит в run-clean-server/mods и грузится как установка.
+        serverClean {
+            server()
+            loadedMods = []
+            gameDirectory.set(file('run-clean-server'))
+            jvmArgument('-Dwarstuff.audit=true')
+            programArguments.addAll('--port', '25567', 'nogui')
+        }
         data {
             data()
             programArguments.addAll '--mod', project.mod_id, '--all',

@@ -30,6 +30,19 @@ Gradle-демон запускается на JDK 17 (`org.gradle.java.home` в 
 Gradle 8.12 не работает на JDK 26. Компиляция и запуск игры идут на **JDK 21**, который
 `foojay-resolver-convention` скачивает сам — системная установка Java 21 не нужна.
 
+## Чистый NeoForge (проверка как у обычного игрока)
+
+Кроме dev-прогонов есть два прогона без мода — наш jar в них подключается как обычная
+установка, через папку `mods`:
+
+```bash
+./gradlew runClientClean     # клиент: run-clean/, чистый NeoForge + jar из run-clean/mods
+./gradlew runServerClean     # сервер: run-clean-server/, порт 25567, полный аудит
+```
+
+Оба каталога в `.gitignore`. Чтобы проверить new сборкой, положите
+`build/libs/warstuff-2.0.0.jar` в `<каталог>/mods` и запустите прогон.
+
 ## Проверки
 
 ```bash

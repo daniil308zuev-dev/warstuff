@@ -28,3 +28,7 @@ desktop.ini
 
 # Кэш датагена
 src/main/generated/.cache/
+
+# Прогон на чистом NeoForge
+run-clean/
+run-clean-server/
