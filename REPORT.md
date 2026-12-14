@@ -36,7 +36,7 @@
 | `WfArmor`, `WdArmor`, `WsArmor` | `ArmorItem` + `WMaterials.FOREST/DESERT/SNOW_ARMOR` | три материала с одинаковыми цифрами, разные слои текстуры |
 | `wTab` | `registry/WCreativeTab` | иконка `wfbody`, 93 предмета в порядке оригинала |
 | `weapon/EntityBullet` | `weapon/EntityBullet` | взрыв 2.0 при попадании |
-| `weapon/RenderBullet` | `weapon/RenderBullet` | пустой рендерер, пуля невидима |
+| `weapon/RenderBullet` | `client/RenderInvisible` | один пустой рендерер на все 4 снаряда: в 1.7.10 у пули был пустой рендерер, а у бомбы/динамита/гранаты его не было вовсе; в 1.21.1 отсутствие рендерера — это краш (см. п. 12) |
 | `weapon/itemRifle` | `weapon/itemRifle` | тратит патрон, звук `entity.arrow.shoot`, скорость 1.5 |
 | `wRecipes` | `data/WRecipeProvider` (датаген) | 90 рецептов в `src/main/generated` |
 | `ClientProxy`, `CommonProxy` | `ClientSetup` | регистрация рендерера только на клиенте |
@@ -70,7 +70,12 @@
 10. **Названия не придумывались.** Все 93 имени и заголовок вкладки перенесены из
     `LanguageRegistry.addName(...)` 1.7.10 (`itemGroup.wTab` = "WarStuff"); меняются только ключи
     локализации (`item.warstuff.<id>` / `block.warstuff.<id>`).
-11. **Классы-пустышки не воспроизводились.** `wBlock`, `wItem`, `wFood`, `wKnife`, `wTransparent`,
+11. **Рендерер обязателен для каждой сущности.** В 1.21.1 отсутствие рендерера — не «невидимость»,
+    а `NullPointerException` в `EntityRenderDispatcher.shouldRender`. Поэтому пустой
+    `RenderInvisible` вешается на каждый тип из `WEntities.ALL` (список заполняется при
+    регистрации), а не на конкретный: забыть тип структурно невозможно. Снаряды остаются
+    невидимыми, как в 1.7.10.
+12. **Классы-пустышки не воспроизводились.** `wBlock`, `wItem`, `wFood`, `wKnife`, `wTransparent`,
     `WfArmor`/`WdArmor`/`WsArmor` существовали только как обёртки над свойствами — их работу
     делают `BlockBehaviour.Properties`, `FoodProperties`, `Tier` и `ArmorMaterial`. Поведение то же.
 
@@ -97,6 +102,7 @@
 | Ассеты | `validate_assets.py` | 55 blockstates, 55 моделей блоков, 93 item-модели, все ссылки и 94 строки перевода разрешаются |
 | Чистый NeoForge, клиент | `runClientClean` + jar в `run-clean/mods` | в списке модов только Minecraft, NeoForge и WarStuff 2.0.0; ресурсы грузятся из jar, ноль отсутствующих моделей и текстур |
 | Чистый NeoForge, сервер | `runServerClean` + jar в `run-clean-server/mods` | полный аудит по jar: 55/93/90 и все 10 проверок поведения, `compare_registry.py` → exit 0 |
+| Регрессия: граната в мире | мир `New World` с сохранённой гранатой, автозаход клиента | до фикса — `NullPointerException` в `EntityRenderDispatcher.shouldRender`; после — мир грузится, граната доживает фитиль и исчезает |
 | Клиент | `./gradlew runClient` до главного меню | в `run/logs/latest.log` ноль `Unable to load model` / `missing texture`; предупреждения только про ванильные звуки козьего рога |
 
 Сущности в аудите тикаются вручную: на выделенном сервере без игроков чанки не тикают

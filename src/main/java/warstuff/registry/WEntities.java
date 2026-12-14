@@ -1,5 +1,7 @@
 package warstuff.registry;
 
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -19,6 +21,12 @@ import warstuff.weapon.EntityBullet;
  * четыре; параметры пули взяты из оригинала (радиус 120, интервал 3).</p>
  */
 public final class WEntities {
+    /**
+     * Все типы сущностей мода. Клиент вешает рендерер на каждый элемент списка, чтобы
+     * «забыть» про тип было невозможно: сущность без рендерера роняет клиент.
+     */
+    public static final List<DeferredHolder<EntityType<?>, ? extends EntityType<?>>> ALL = new ArrayList<>();
+
     public static DeferredHolder<EntityType<?>, EntityType<EntityBomb>> BOMB;
     public static DeferredHolder<EntityType<?>, EntityType<EntityDynamite>> DYNAMITE;
     public static DeferredHolder<EntityType<?>, EntityType<EntityGrenade>> GRENADE;
@@ -47,6 +55,9 @@ public final class WEntities {
     }
 
     private static <T extends Entity> DeferredHolder<EntityType<?>, EntityType<T>> register(String name, EntityType.Builder<T> builder) {
-        return WarStuff.ENTITY_TYPES.register(name, () -> builder.build(WarStuff.MOD_ID + ":" + name));
+        DeferredHolder<EntityType<?>, EntityType<T>> holder =
+                WarStuff.ENTITY_TYPES.register(name, () -> builder.build(WarStuff.MOD_ID + ":" + name));
+        ALL.add(holder);
+        return holder;
     }
 }
