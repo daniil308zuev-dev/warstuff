@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "X": {
+      "item": "minecraft:ink_sac"
+    },
+    "Y": {
+      "item": "minecraft:paper"
+    },
+    "Z": {
+      "item": "minecraft:yellow_dye"
+    }
+  },
+  "pattern": [
+    "X  ",
+    " Y ",
+    "  Z"
+  ],
+  "result": {
+    "count": 3,
+    "id": "warstuff:whazardtape"
+  }
+}

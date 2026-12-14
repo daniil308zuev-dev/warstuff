@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "X": {
+      "item": "minecraft:short_grass"
+    },
+    "Y": {
+      "item": "minecraft:bone_meal"
+    }
+  },
+  "pattern": [
+    "   ",
+    "XYX",
+    "   "
+  ],
+  "result": {
+    "count": 2,
+    "id": "warstuff:wpainkiller"
+  }
+}

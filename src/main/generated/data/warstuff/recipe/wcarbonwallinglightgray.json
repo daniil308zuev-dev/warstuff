@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "X": {
+      "item": "warstuff:wcarbonwalling"
+    },
+    "Y": {
+      "item": "minecraft:light_gray_dye"
+    }
+  },
+  "pattern": [
+    "XXX",
+    "XYX",
+    "XXX"
+  ],
+  "result": {
+    "count": 8,
+    "id": "warstuff:wcarbonwallinglightgray"
+  }
+}

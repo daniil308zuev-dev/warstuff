@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "X": {
+      "item": "minecraft:short_grass"
+    },
+    "Y": {
+      "item": "minecraft:bone_meal"
+    }
+  },
+  "pattern": [
+    "XSX",
+    "YYY",
+    "XSX"
+  ],
+  "result": {
+    "count": 1,
+    "id": "warstuff:wbigmedkit"
+  }
+}

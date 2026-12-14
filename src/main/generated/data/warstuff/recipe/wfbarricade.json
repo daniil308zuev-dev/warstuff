@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "S": {
+      "item": "minecraft:stone"
+    },
+    "X": {
+      "item": "warstuff:wfcamocloth"
+    }
+  },
+  "pattern": [
+    "   ",
+    "SXS",
+    "SSS"
+  ],
+  "result": {
+    "count": 5,
+    "id": "warstuff:wfbarricade"
+  }
+}

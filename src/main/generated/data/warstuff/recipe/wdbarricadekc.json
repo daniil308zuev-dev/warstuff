@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "T": {
+      "item": "warstuff:whazardtape"
+    },
+    "X": {
+      "item": "warstuff:wdbarricade"
+    }
+  },
+  "pattern": [
+    " X ",
+    "XTX",
+    " X "
+  ],
+  "result": {
+    "count": 4,
+    "id": "warstuff:wdbarricadekc"
+  }
+}

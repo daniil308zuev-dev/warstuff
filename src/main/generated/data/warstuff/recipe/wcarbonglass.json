@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "D": {
+      "item": "warstuff:wcarbonplating"
+    },
+    "I": {
+      "item": "minecraft:glass"
+    }
+  },
+  "pattern": [
+    " I ",
+    "IDI",
+    " I "
+  ],
+  "result": {
+    "count": 4,
+    "id": "warstuff:wcarbonglass"
+  }
+}

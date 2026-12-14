@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "B": {
+      "item": "warstuff:wsandbag"
+    },
+    "X": {
+      "item": "warstuff:wfcamocloth"
+    }
+  },
+  "pattern": [
+    "XXX",
+    "BBB",
+    "BBB"
+  ],
+  "result": {
+    "count": 3,
+    "id": "warstuff:wfsandbags"
+  }
+}

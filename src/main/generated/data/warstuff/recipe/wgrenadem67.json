@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "F": {
+      "item": "minecraft:flint"
+    },
+    "G": {
+      "item": "minecraft:gunpowder"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "pattern": [
+    " F ",
+    "GGG",
+    "IGI"
+  ],
+  "result": {
+    "count": 1,
+    "id": "warstuff:wgrenadem67"
+  }
+}

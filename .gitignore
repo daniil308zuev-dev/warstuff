@@ -25,3 +25,6 @@ out/
 # Windows
 Thumbs.db
 desktop.ini
+
+# Кэш датагена
+src/main/generated/.cache/
