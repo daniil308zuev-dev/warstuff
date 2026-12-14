@@ -44,6 +44,11 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
+// .gitkeep держит пустую папку datagen в git, но в jar ему делать нечего.
+tasks.named('processResources') {
+    exclude('.gitkeep')
+}
+
 tasks.named('jar', Jar) {
     manifest {
         attributes('Specification-Title': 'WarStuff',
