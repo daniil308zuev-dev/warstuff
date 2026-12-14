@@ -1,0 +1,232 @@
+package warstuff.registry;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Function;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.SwordItem;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredItem;
+import warstuff.WarStuff;
+import warstuff.entity.EntityBomb;
+import warstuff.entity.EntityDynamite;
+import warstuff.entity.EntityGrenade;
+import warstuff.item.wMedKit;
+import warstuff.item.wThrowable;
+import warstuff.item.wWaterCanteen;
+import warstuff.weapon.itemRifle;
+
+/**
+ * 38 предметов и 55 block item'ов WarStuff.
+ *
+ * <p>Порядок регистрации повторяет 1.7.10 ({@code .legacy/registry.csv}), потому что он же
+ * задаёт порядок предметов в творческой вкладке. Характеристики — из
+ * {@code .legacy/resolved/warstuff/warstuff.java}.</p>
+ */
+public final class WItems {
+    /** Все предметы в порядке 1.7.10 — ровно 93 записи для вкладки. */
+    public static final List<DeferredItem<?>> ALL = new ArrayList<>();
+
+    public static DeferredItem<ArmorItem> WF_HELMET;
+    public static DeferredItem<ArmorItem> WF_BODY;
+    public static DeferredItem<ArmorItem> WF_LEGS;
+    public static DeferredItem<ArmorItem> WF_BOOTS;
+    public static DeferredItem<ArmorItem> WD_HELMET;
+    public static DeferredItem<ArmorItem> WD_BODY;
+    public static DeferredItem<ArmorItem> WD_LEGS;
+    public static DeferredItem<ArmorItem> WD_BOOTS;
+    public static DeferredItem<ArmorItem> WS_HELMET;
+    public static DeferredItem<ArmorItem> WS_BODY;
+    public static DeferredItem<ArmorItem> WS_LEGS;
+    public static DeferredItem<ArmorItem> WS_BOOTS;
+
+    public static DeferredItem<Item> SMALL_MEDKIT;
+    public static DeferredItem<Item> BIG_MEDKIT;
+    public static DeferredItem<Item> PAINKILLER;
+    public static DeferredItem<Item> EMERGENCY_BANDAGE;
+
+    public static DeferredItem<SwordItem> KNIFE;
+    public static DeferredItem<SwordItem> KNIFE2;
+    public static DeferredItem<SwordItem> KNIFE3;
+
+    public static DeferredItem<Item> BOMB;
+    public static DeferredItem<Item> DYNAMITE;
+    public static DeferredItem<Item> GRENADE;
+    public static DeferredItem<Item> GRENADE_M67;
+    public static DeferredItem<Item> GRENADE_M67_GOLD;
+    public static DeferredItem<Item> DYNAMITE_BUNDLE;
+
+    public static DeferredItem<Item> HAZARD_TAPE;
+    public static DeferredItem<Item> F_CAMO_CLOTH;
+    public static DeferredItem<Item> D_CAMO_CLOTH;
+    public static DeferredItem<Item> S_CAMO_CLOTH;
+
+    public static DeferredItem<Item> MRE;
+    public static DeferredItem<Item> WATER_CANTEEN_FULL;
+    public static DeferredItem<Item> WATER_CANTEEN_EMPTY;
+
+    public static DeferredItem<Item> SAND_BAG;
+    public static DeferredItem<Item> HEAVY_PLATING;
+    public static DeferredItem<Item> RAW_CARBON;
+    public static DeferredItem<Item> CARBON_PLATING;
+
+    public static DeferredItem<Item> M32;
+    public static DeferredItem<Item> M32_BULLET;
+
+    private WItems() {
+    }
+
+    public static void init() {
+        // Броня: в 1.7.10 все три сета на одном материале, текстура выбиралась классом предмета.
+        WF_HELMET = armor("wfhelmet", WMaterials.FOREST_ARMOR, ArmorItem.Type.HELMET);
+        WF_BODY = armor("wfbody", WMaterials.FOREST_ARMOR, ArmorItem.Type.CHESTPLATE);
+        WF_LEGS = armor("wflegs", WMaterials.FOREST_ARMOR, ArmorItem.Type.LEGGINGS);
+        WF_BOOTS = armor("wfboots", WMaterials.FOREST_ARMOR, ArmorItem.Type.BOOTS);
+        WD_HELMET = armor("wdhelmet", WMaterials.DESERT_ARMOR, ArmorItem.Type.HELMET);
+        WD_BODY = armor("wdbody", WMaterials.DESERT_ARMOR, ArmorItem.Type.CHESTPLATE);
+        WD_LEGS = armor("wdlegs", WMaterials.DESERT_ARMOR, ArmorItem.Type.LEGGINGS);
+        WD_BOOTS = armor("wdboots", WMaterials.DESERT_ARMOR, ArmorItem.Type.BOOTS);
+        WS_HELMET = armor("wshelmet", WMaterials.SNOW_ARMOR, ArmorItem.Type.HELMET);
+        WS_BODY = armor("wsbody", WMaterials.SNOW_ARMOR, ArmorItem.Type.CHESTPLATE);
+        WS_LEGS = armor("wslegs", WMaterials.SNOW_ARMOR, ArmorItem.Type.LEGGINGS);
+        WS_BOOTS = armor("wsboots", WMaterials.SNOW_ARMOR, ArmorItem.Type.BOOTS);
+
+        blockItem(WBlocks.FCAMO);
+        blockItem(WBlocks.DCAMO);
+        blockItem(WBlocks.SCAMO);
+        blockItem(WBlocks.FCAMONET);
+        blockItem(WBlocks.DCAMONET);
+        blockItem(WBlocks.SCAMONET);
+        blockItem(WBlocks.WFSMALLTENT);
+        blockItem(WBlocks.WDSMALLTENT);
+        blockItem(WBlocks.WSSMALLTENT);
+        blockItem(WBlocks.WFBIGTENT);
+        blockItem(WBlocks.WDBIGTENT);
+        blockItem(WBlocks.WSBIGTENT);
+        blockItem(WBlocks.WFBUNKER);
+        blockItem(WBlocks.WDBUNKER);
+        blockItem(WBlocks.WSBUNKER);
+
+        SMALL_MEDKIT = item("wsmallmedkit", props -> new wMedKit(props.stacksTo(1), 4));
+        BIG_MEDKIT = item("wbigmedkit", props -> new wMedKit(props.stacksTo(1), 6));
+        PAINKILLER = item("wpainkiller", props -> new wMedKit(props.stacksTo(8), 1));
+        EMERGENCY_BANDAGE = item("wemergencybandage", props -> new wMedKit(props.stacksTo(8), 3));
+
+        KNIFE = item("wknife", props -> sword(props, WMaterials.COMBAT_KNIFE));
+        KNIFE2 = item("wknife2", props -> sword(props, WMaterials.TACTICAL_KNIFE));
+        KNIFE3 = item("wknife3", props -> sword(props, WMaterials.ARMY_KNIFE));
+
+        BOMB = item("wbomb", props -> new wThrowable(props.stacksTo(1), 1.5F, EntityBomb::new));
+        DYNAMITE = item("wdynamite", props -> new wThrowable(props.stacksTo(1), 2.5F, EntityDynamite::new));
+        GRENADE = item("wgrenade", props -> new wThrowable(props.stacksTo(1), 3.5F, EntityGrenade::new));
+        GRENADE_M67 = item("wgrenadem67", props -> new wThrowable(props.stacksTo(1), 4.0F, EntityGrenade::new));
+        GRENADE_M67_GOLD = item("wgrenadem67gold", props -> new wThrowable(props.stacksTo(1), 4.0F, EntityGrenade::new));
+        DYNAMITE_BUNDLE = item("wdynamitebundle", props -> new wThrowable(props.stacksTo(1), 10.5F, EntityDynamite::new));
+
+        blockItem(WBlocks.WKEEPCLEAR1);
+        blockItem(WBlocks.WKEEPCLEAR2);
+        blockItem(WBlocks.WHAZARDGLASS);
+
+        HAZARD_TAPE = item("whazardtape", Item::new);
+        F_CAMO_CLOTH = item("wfcamocloth", Item::new);
+        D_CAMO_CLOTH = item("wdcamocloth", Item::new);
+        S_CAMO_CLOTH = item("wscamocloth", Item::new);
+
+        MRE = item("wmre", props -> new Item(props.stacksTo(8).food(new FoodProperties.Builder()
+                .nutrition(8)
+                .saturationModifier(0.6F)
+                .build())));
+        // В 1.7.10 setContainerItem(wWaterCanteenEmpty) передавал ещё не созданное поле (null),
+        // поэтому craftRemainder не задаём: поведение остаётся оригинальным.
+        WATER_CANTEEN_FULL = item("wwatercanteenfull", props -> new wWaterCanteen(props.stacksTo(1)));
+        WATER_CANTEEN_EMPTY = item("wwatercanteenempty", Item::new);
+
+        blockItem(WBlocks.WFSANDBAGS);
+        blockItem(WBlocks.WDSANDBAGS);
+        blockItem(WBlocks.WSSANDBAGS);
+
+        SAND_BAG = item("wsandbag", Item::new);
+
+        blockItem(WBlocks.WREINFORCEDIRON);
+        blockItem(WBlocks.WREINFORCEDSTONE);
+
+        HEAVY_PLATING = item("wheavyplating", Item::new);
+
+        blockItem(WBlocks.WCARBONGLASS);
+        blockItem(WBlocks.WREINFORCEDGLASS);
+
+        RAW_CARBON = item("wrawcarbon", Item::new);
+
+        blockItem(WBlocks.WCARBONBLOCK);
+        blockItem(WBlocks.WCARBONLIGHTON);
+        blockItem(WBlocks.WCARBONLIGHTOFF);
+        blockItem(WBlocks.WCARBONWALLING);
+        blockItem(WBlocks.WCARBONWALLINGWHITE);
+        blockItem(WBlocks.WCARBONWALLINGORANGE);
+        blockItem(WBlocks.WCARBONWALLINGMAGNETA);
+        blockItem(WBlocks.WCARBONWALLINGLIGHTBLUE);
+        blockItem(WBlocks.WCARBONWALLINGYELLOW);
+        blockItem(WBlocks.WCARBONWALLINGLIME);
+        blockItem(WBlocks.WCARBONWALLINGPINK);
+        blockItem(WBlocks.WCARBONWALLINGGRAY);
+        blockItem(WBlocks.WCARBONWALLINGLIGHTGRAY);
+        blockItem(WBlocks.WCARBONWALLINGCYAN);
+        blockItem(WBlocks.WCARBONWALLINGPURPLE);
+        blockItem(WBlocks.WCARBONWALLINGBLUE);
+        blockItem(WBlocks.WCARBONWALLINGBROWN);
+        blockItem(WBlocks.WCARBONWALLINGGREEN);
+        blockItem(WBlocks.WCARBONWALLINGRED);
+
+        CARBON_PLATING = item("wcarbonplating", Item::new);
+
+        blockItem(WBlocks.WBARRICADE);
+        blockItem(WBlocks.WFBARRICADE);
+        blockItem(WBlocks.WDBARRICADE);
+        blockItem(WBlocks.WSBARRICADE);
+        blockItem(WBlocks.WBARRICADEKC);
+        blockItem(WBlocks.WFBARRICADEKC);
+        blockItem(WBlocks.WDBARRICADEKC);
+        blockItem(WBlocks.WSBARRICADEKC);
+
+        blockItem(WBlocks.WFWINDOW);
+        blockItem(WBlocks.WDWINDOW);
+        blockItem(WBlocks.WSWINDOW);
+
+        M32 = item("wm32", props -> new itemRifle(props.stacksTo(1)));
+        M32_BULLET = item("wm32bullet", Item::new);
+    }
+
+    private static DeferredItem<ArmorItem> armor(String name, net.minecraft.core.Holder<net.minecraft.world.item.ArmorMaterial> material,
+            ArmorItem.Type type) {
+        DeferredItem<ArmorItem> item = WarStuff.ITEMS.registerItem(name,
+                props -> new ArmorItem(material, type, props.durability(type.getDurability(WMaterials.ARMOR_DURABILITY_MULTIPLIER))));
+        ALL.add(item);
+        return item;
+    }
+
+    private static DeferredItem<BlockItem> blockItem(DeferredBlock<?> block) {
+        String name = block.unwrapKey().orElseThrow().location().getPath();
+        DeferredItem<BlockItem> item = WarStuff.ITEMS.registerSimpleBlockItem(name, block::get);
+        ALL.add(item);
+        return item;
+    }
+
+    private static <I extends Item> DeferredItem<I> item(String name, Function<Item.Properties, ? extends I> factory) {
+        DeferredItem<I> item = WarStuff.ITEMS.registerItem(name, factory);
+        ALL.add(item);
+        return item;
+    }
+
+    /**
+     * Нож: 1.7.10 ItemSword с уроном 4 + damage материала (итого 7/8/9) и без задержки удара,
+     * поэтому модификатор скорости атаки нулевой, а не ванильный -2.4.
+     */
+    private static SwordItem sword(Item.Properties props, net.minecraft.world.item.Tier tier) {
+        return new SwordItem(tier, props.stacksTo(1)
+                .durability(tier.getUses())
+                .attributes(SwordItem.createAttributes(tier, 3.0F, 0.0F)));
+    }
+}

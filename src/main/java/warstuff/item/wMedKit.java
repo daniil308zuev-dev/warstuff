@@ -1,0 +1,36 @@
+package warstuff.item;
+
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+
+/**
+ * Аптечка 1.7.10: мгновенно лечит на {@code heal} и вешает регенерацию на {@code 20 * heal} тиков.
+ *
+ * <p>Оригинал уменьшал стак всегда, включая творческий режим, — поведение сохранено.</p>
+ */
+public class wMedKit extends Item {
+    private final int heal;
+
+    public wMedKit(Properties properties, int heal) {
+        super(properties);
+        this.heal = heal;
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (!level.isClientSide) {
+            player.heal(this.heal);
+            player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 20 * this.heal, 0));
+        }
+
+        stack.shrink(1);
+        return InteractionResultHolder.consume(stack);
+    }
+}

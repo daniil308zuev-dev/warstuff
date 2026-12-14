@@ -1,0 +1,239 @@
+package warstuff.registry;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Function;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import warstuff.WarStuff;
+import warstuff.block.wBigTent;
+import warstuff.block.wBunker;
+import warstuff.block.wLightBlock;
+import warstuff.block.wSmallTent;
+
+/**
+ * 55 блоков WarStuff 1.7.10.
+ *
+ * <p>Порядок полей повторяет {@code .legacy/registry.csv}. В 1.7.10 свойства задавались
+ * {@code Material} и цепочкой сеттеров: {@code setHardness(h)} заодно поднимал
+ * взрывоустойчивость до {@code h * 5}, поэтому в 1.21.1 пишем
+ * {@code destroyTime(h).explosionResistance(h * 5)} — иначе блоки стали бы уязвимее к взрывам,
+ * чем в оригинале.</p>
+ */
+public final class WBlocks {
+    public static final List<DeferredBlock<?>> ALL = new ArrayList<>();
+
+    // Камуфляж: wBlock(Material.ground), hardness 4.
+    public static DeferredBlock<Block> FCAMO;
+    public static DeferredBlock<Block> DCAMO;
+    public static DeferredBlock<Block> SCAMO;
+
+    // Маскировочные сети: wTransparent(Material.leaves), hardness 0.5, звук травы.
+    public static DeferredBlock<Block> FCAMONET;
+    public static DeferredBlock<Block> DCAMONET;
+    public static DeferredBlock<Block> SCAMONET;
+
+    // Палатки и бункеры разворачивают структуру по клику.
+    public static DeferredBlock<Block> WFSMALLTENT;
+    public static DeferredBlock<Block> WDSMALLTENT;
+    public static DeferredBlock<Block> WSSMALLTENT;
+    public static DeferredBlock<Block> WFBIGTENT;
+    public static DeferredBlock<Block> WDBIGTENT;
+    public static DeferredBlock<Block> WSBIGTENT;
+    public static DeferredBlock<Block> WFBUNKER;
+    public static DeferredBlock<Block> WDBUNKER;
+    public static DeferredBlock<Block> WSBUNKER;
+
+    // Hazard-блоки: Material.cloth, hardness 1.
+    public static DeferredBlock<Block> WKEEPCLEAR1;
+    public static DeferredBlock<Block> WKEEPCLEAR2;
+    public static DeferredBlock<Block> WHAZARDGLASS;
+
+    public static DeferredBlock<Block> WFSANDBAGS;
+    public static DeferredBlock<Block> WDSANDBAGS;
+    public static DeferredBlock<Block> WSSANDBAGS;
+
+    public static DeferredBlock<Block> WREINFORCEDIRON;
+    public static DeferredBlock<Block> WREINFORCEDSTONE;
+    public static DeferredBlock<Block> WCARBONGLASS;
+    public static DeferredBlock<Block> WREINFORCEDGLASS;
+
+    public static DeferredBlock<Block> WCARBONBLOCK;
+    public static DeferredBlock<Block> WCARBONLIGHTON;
+    public static DeferredBlock<Block> WCARBONLIGHTOFF;
+
+    // 16 видов carbon walling.
+    public static DeferredBlock<Block> WCARBONWALLING;
+    public static DeferredBlock<Block> WCARBONWALLINGWHITE;
+    public static DeferredBlock<Block> WCARBONWALLINGORANGE;
+    public static DeferredBlock<Block> WCARBONWALLINGMAGNETA;
+    public static DeferredBlock<Block> WCARBONWALLINGLIGHTBLUE;
+    public static DeferredBlock<Block> WCARBONWALLINGYELLOW;
+    public static DeferredBlock<Block> WCARBONWALLINGLIME;
+    public static DeferredBlock<Block> WCARBONWALLINGPINK;
+    public static DeferredBlock<Block> WCARBONWALLINGGRAY;
+    public static DeferredBlock<Block> WCARBONWALLINGLIGHTGRAY;
+    public static DeferredBlock<Block> WCARBONWALLINGCYAN;
+    public static DeferredBlock<Block> WCARBONWALLINGPURPLE;
+    public static DeferredBlock<Block> WCARBONWALLINGBLUE;
+    public static DeferredBlock<Block> WCARBONWALLINGBROWN;
+    public static DeferredBlock<Block> WCARBONWALLINGGREEN;
+    public static DeferredBlock<Block> WCARBONWALLINGRED;
+
+    // Баррикады: wSidedBlock с отдельными текстурами стороны/верха/низа.
+    public static DeferredBlock<Block> WBARRICADE;
+    public static DeferredBlock<Block> WFBARRICADE;
+    public static DeferredBlock<Block> WDBARRICADE;
+    public static DeferredBlock<Block> WSBARRICADE;
+    public static DeferredBlock<Block> WBARRICADEKC;
+    public static DeferredBlock<Block> WFBARRICADEKC;
+    public static DeferredBlock<Block> WDBARRICADEKC;
+    public static DeferredBlock<Block> WSBARRICADEKC;
+
+    public static DeferredBlock<Block> WFWINDOW;
+    public static DeferredBlock<Block> WDWINDOW;
+    public static DeferredBlock<Block> WSWINDOW;
+
+    private WBlocks() {
+    }
+
+    public static void init() {
+        FCAMO = ground("fcamo", 4.0F);
+        DCAMO = ground("dcamo", 4.0F);
+        SCAMO = ground("scamo", 4.0F);
+
+        FCAMONET = net("fcamonet");
+        DCAMONET = net("dcamonet");
+        SCAMONET = net("scamonet");
+
+        WFSMALLTENT = tent("wfsmalltent", 0, wSmallTent::new);
+        WDSMALLTENT = tent("wdsmalltent", 1, wSmallTent::new);
+        WSSMALLTENT = tent("wssmalltent", 2, wSmallTent::new);
+        WFBIGTENT = tent("wfbigtent", 0, wBigTent::new);
+        WDBIGTENT = tent("wdbigtent", 1, wBigTent::new);
+        WSBIGTENT = tent("wsbigtent", 2, wBigTent::new);
+        WFBUNKER = tent("wfbunker", 0, wBunker::new);
+        WDBUNKER = tent("wdbunker", 1, wBunker::new);
+        WSBUNKER = tent("wsbunker", 2, wBunker::new);
+
+        WKEEPCLEAR1 = cloth("wkeepclear1");
+        WKEEPCLEAR2 = cloth("wkeepclear2");
+        WHAZARDGLASS = glass("whazardglass", 1.5F);
+
+        WFSANDBAGS = sand("wfsandbags");
+        WDSANDBAGS = sand("wdsandbags");
+        WSSANDBAGS = sand("wssandbags");
+
+        WREINFORCEDIRON = ground("wreinforcediron", 20.0F);
+        WREINFORCEDSTONE = ground("wreinforcedstone", 15.0F);
+        WCARBONGLASS = glass("wcarbonglass", 18.0F);
+        WREINFORCEDGLASS = glass("wreinforcedglass", 15.0F);
+
+        WCARBONBLOCK = ground("wcarbonblock", 20.0F);
+        WCARBONLIGHTON = add(WarStuff.BLOCKS.registerBlock("wcarbonlighton",
+                props -> new wLightBlock(props, () -> WCARBONLIGHTOFF.get()),
+                groundProps(20.0F).lightLevel(state -> 15)));
+        WCARBONLIGHTOFF = add(WarStuff.BLOCKS.registerBlock("wcarbonlightoff",
+                props -> new wLightBlock(props, () -> WCARBONLIGHTON.get()),
+                groundProps(20.0F)));
+
+        WCARBONWALLING = ground("wcarbonwalling", 20.0F);
+        WCARBONWALLINGWHITE = ground("wcarbonwallingwhite", 20.0F);
+        WCARBONWALLINGORANGE = ground("wcarbonwallingorange", 20.0F);
+        WCARBONWALLINGMAGNETA = ground("wcarbonwallingmagneta", 20.0F);
+        WCARBONWALLINGLIGHTBLUE = ground("wcarbonwallinglightblue", 20.0F);
+        WCARBONWALLINGYELLOW = ground("wcarbonwallingyellow", 20.0F);
+        WCARBONWALLINGLIME = ground("wcarbonwallinglime", 20.0F);
+        WCARBONWALLINGPINK = ground("wcarbonwallingpink", 20.0F);
+        WCARBONWALLINGGRAY = ground("wcarbonwallinggray", 20.0F);
+        WCARBONWALLINGLIGHTGRAY = ground("wcarbonwallinglightgray", 20.0F);
+        WCARBONWALLINGCYAN = ground("wcarbonwallingcyan", 20.0F);
+        WCARBONWALLINGPURPLE = ground("wcarbonwallingpurple", 20.0F);
+        WCARBONWALLINGBLUE = ground("wcarbonwallingblue", 20.0F);
+        WCARBONWALLINGBROWN = ground("wcarbonwallingbrown", 20.0F);
+        WCARBONWALLINGGREEN = ground("wcarbonwallinggreen", 20.0F);
+        WCARBONWALLINGRED = ground("wcarbonwallingred", 20.0F);
+
+        WBARRICADE = ground("wbarricade", 3.0F);
+        WFBARRICADE = ground("wfbarricade", 3.0F);
+        WDBARRICADE = ground("wdbarricade", 3.0F);
+        WSBARRICADE = ground("wsbarricade", 3.0F);
+        WBARRICADEKC = ground("wbarricadekc", 3.0F);
+        WFBARRICADEKC = ground("wfbarricadekc", 3.0F);
+        WDBARRICADEKC = ground("wdbarricadekc", 3.0F);
+        WSBARRICADEKC = ground("wsbarricadekc", 3.0F);
+
+        WFWINDOW = glass("wfwindow", 1.5F);
+        WDWINDOW = glass("wdwindow", 1.5F);
+        WSWINDOW = glass("wswindow", 1.5F);
+    }
+
+    private static DeferredBlock<Block> ground(String name, float hardness) {
+        return add(WarStuff.BLOCKS.registerSimpleBlock(name, groundProps(hardness)));
+    }
+
+    private static DeferredBlock<Block> sand(String name) {
+        return add(WarStuff.BLOCKS.registerSimpleBlock(name, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.SAND)
+                .sound(SoundType.SAND)
+                .destroyTime(5.0F)
+                .explosionResistance(25.0F)));
+    }
+
+    private static DeferredBlock<Block> cloth(String name) {
+        return add(WarStuff.BLOCKS.registerSimpleBlock(name, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.WOOL)
+                .sound(SoundType.WOOL)
+                .destroyTime(1.0F)
+                .explosionResistance(5.0F)));
+    }
+
+    private static DeferredBlock<Block> glass(String name, float hardness) {
+        return add(WarStuff.BLOCKS.registerSimpleBlock(name, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.NONE)
+                .sound(SoundType.GLASS)
+                .destroyTime(hardness)
+                .explosionResistance(hardness * 5.0F)
+                .noOcclusion()));
+    }
+
+    /** Маскировочная сеть: в 1.7.10 Material.leaves + isOpaqueCube=false + звук травы. */
+    private static DeferredBlock<Block> net(String name) {
+        return add(WarStuff.BLOCKS.registerSimpleBlock(name, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.PLANT)
+                .sound(SoundType.GRASS)
+                .destroyTime(0.5F)
+                .explosionResistance(2.5F)
+                .noOcclusion()));
+    }
+
+    private static <B extends Block> DeferredBlock<B> tent(String name, int camo, TentFactory<B> factory) {
+        return add(WarStuff.BLOCKS.registerBlock(name, props -> factory.create(props, camo), groundProps(1.0F)));
+    }
+
+    private static BlockBehaviour.Properties groundProps(float hardness) {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.STONE)
+                .sound(SoundType.GRAVEL)
+                .destroyTime(hardness)
+                .explosionResistance(hardness * 5.0F);
+    }
+
+    private static <B extends Block> DeferredBlock<B> add(DeferredBlock<B> block) {
+        ALL.add(block);
+        return block;
+    }
+
+    @FunctionalInterface
+    public interface TentFactory<B extends Block> {
+        B create(BlockBehaviour.Properties props, int camo);
+    }
+
+    @SuppressWarnings("unused")
+    private static <B extends Block> DeferredBlock<B> register(String name, Function<BlockBehaviour.Properties, B> factory) {
+        return add(WarStuff.BLOCKS.registerBlock(name, factory::apply, groundProps(1.0F)));
+    }
+}

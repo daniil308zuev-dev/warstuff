@@ -19,7 +19,8 @@
 ## Окружение
 
 - Windows, Git Bash, git 2.53. Сеть есть.
-- Установлены JDK 17, JDK 26, JRE 8. JDK 21 нет, а Minecraft 1.21.1 требует Java 21. Решать через Gradle toolchain 21 + плагин `org.gradle.toolchains.foojay-resolver-convention` (Gradle сам скачает JDK 21 в `~/.gradle/jdks`); системную установку не делать без нужды.
+- Установлены JDK 17, JDK 26, JRE 8. JDK 21 нет, а Minecraft 1.21.1 требует Java 21. Решено через Gradle toolchain 21 + плагин `org.gradle.toolchains.foojay-resolver-convention`: foojay скачал Adoptium 21 в `~/.gradle/jdks`, системная установка не понадобилась. Демон Gradle запускается на JDK 17 (`org.gradle.java.home` в `gradle.properties`), потому что Gradle 8.12 не работает на JDK 26.
+- Порт 25565 занят посторонним процессом, поэтому dev-сервер поднимается на 25566 (`run/server.properties`).
 - Целевые версии: NeoForge 21.1.268, плагин ModDevGradle `net.neoforged.moddev` 2.0.150, Gradle wrapper 8.12. Перед стартом сверить требования MDG 2.0.x к Gradle и Java в официальной документации и зафиксировать фактические версии в `gradle.properties`.
 
 ## Этап 0. Восстановление эталона (не коммитить)
@@ -76,7 +77,8 @@
 
 ## Этап 8. Локализация
 
-- Создать `assets/warstuff/lang/en_us.json`. Это единственное добавление контента: в 1.7.10 lang-файла не было вообще. Имена брать из назначения предмета (`WfCamoCloth` → "Forest Camo Cloth"). Все добавленные имена перечислить в отчёте.
+- Создать `assets/warstuff/lang/en_us.json` из `LanguageRegistry.addName(...)` в коде 1.7.10: все 93 названия и заголовок вкладки (`itemGroup.wTab` = "WarStuff") переносятся как есть, ничего не придумывается. Скрипт: `.legacy/tools/extract_lang.py`, на выходе 93 записи без пропусков.
+- Ключи переводятся в современный вид (`item.warstuff.<id>` / `block.warstuff.<id>`), тексты не меняются.
 
 ## Этап 9. Верификация (без неё результат не готов)
 

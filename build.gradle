@@ -22,6 +22,9 @@ neoForge {
         }
         server {
             server()
+            if (project.hasProperty('warstuffAudit')) {
+                jvmArguments.add('-Dwarstuff.audit=true')
+            }
         }
         data {
             data()

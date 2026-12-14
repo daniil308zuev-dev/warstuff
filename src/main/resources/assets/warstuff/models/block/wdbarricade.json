@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "warstuff:block/wdbarricade_top",
+    "top": "warstuff:block/wdbarricade_top",
+    "bottom": "warstuff:block/wdbarricade_bot"
+  }
+}
