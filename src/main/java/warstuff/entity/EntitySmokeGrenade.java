@@ -31,7 +31,7 @@ import warstuff.registry.WSounds;
  */
 public class EntitySmokeGrenade extends wFuseProjectile {
     private static final int SMOKE_TICKS = 240;
-    private static final double RADIUS = 4.0;
+    private static final double RADIUS = 5.5;
     private static final int EFFECT_REFRESH = 10;
 
     private int smokeTicks;
@@ -99,14 +99,14 @@ public class EntitySmokeGrenade extends wFuseProjectile {
 
     /** Плотное облако: своя частица дыма плюс ванильный белый дым для объёма. */
     private void emitSmoke(ServerLevel level) {
-        // Плотное пятно: частицы ближе к центру, их больше за тик.
-        double spread = RADIUS * 0.45;
+        // Облако стало шире (радиус 5.5), поэтому частиц больше, чтобы оно не стало редким.
+        double spread = RADIUS * 0.50;
         level.sendParticles(WParticles.SMOKE.get(),
                 this.getX(), this.getY() + 0.5, this.getZ(),
-                9, spread, 0.75, spread, 0.010);
+                12, spread, 0.85, spread, 0.010);
         level.sendParticles(ParticleTypes.WHITE_SMOKE,
                 this.getX(), this.getY() + 0.4, this.getZ(),
-                4, spread * 0.8, 0.55, spread * 0.8, 0.006);
+                5, spread * 0.85, 0.65, spread * 0.85, 0.006);
         if (this.random.nextInt(3) == 0) {
             level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE,
                     this.getX(), this.getY() + 0.3, this.getZ(),
@@ -117,8 +117,8 @@ public class EntitySmokeGrenade extends wFuseProjectile {
     /** Слепота и собственный эффект «в дыму» всем живым в облаке. */
     private void applySmoke(ServerLevel level) {
         AABB box = new AABB(
-                this.getX() - RADIUS, this.getY() - 1.5, this.getZ() - RADIUS,
-                this.getX() + RADIUS, this.getY() + 2.0, this.getZ() + RADIUS);
+                this.getX() - RADIUS, this.getY() - 2.0, this.getZ() - RADIUS,
+                this.getX() + RADIUS, this.getY() + 2.5, this.getZ() + RADIUS);
         for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, box)) {
             entity.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 60, 0, false, false, true));
             entity.addEffect(new MobEffectInstance((Holder<MobEffect>) WEffects.SMOKED, 80, 0, false, false, true));
