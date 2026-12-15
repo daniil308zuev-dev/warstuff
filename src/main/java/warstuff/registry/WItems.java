@@ -3,11 +3,14 @@ package warstuff.registry;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
-import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
 import warstuff.WarStuff;
@@ -19,6 +22,9 @@ import warstuff.item.wMolotov;
 import warstuff.entity.EntitySmokeGrenade;
 import warstuff.item.wThrowable;
 import warstuff.item.wWaterCanteen;
+import warstuff.item.WTooltip;
+import warstuff.item.wFood;
+import warstuff.item.wHintBlockItem;
 
 /**
  * 38 предметов и 55 block item'ов WarStuff.
@@ -104,15 +110,15 @@ public final class WItems {
         blockItem(WBlocks.FCAMONET);
         blockItem(WBlocks.DCAMONET);
         blockItem(WBlocks.SCAMONET);
-        blockItem(WBlocks.WFSMALLTENT);
-        blockItem(WBlocks.WDSMALLTENT);
-        blockItem(WBlocks.WSSMALLTENT);
-        blockItem(WBlocks.WFBIGTENT);
-        blockItem(WBlocks.WDBIGTENT);
-        blockItem(WBlocks.WSBIGTENT);
-        blockItem(WBlocks.WFBUNKER);
-        blockItem(WBlocks.WDBUNKER);
-        blockItem(WBlocks.WSBUNKER);
+        blockItem(WBlocks.WFSMALLTENT, "tooltip.warstuff.deploy");
+        blockItem(WBlocks.WDSMALLTENT, "tooltip.warstuff.deploy");
+        blockItem(WBlocks.WSSMALLTENT, "tooltip.warstuff.deploy");
+        blockItem(WBlocks.WFBIGTENT, "tooltip.warstuff.deploy");
+        blockItem(WBlocks.WDBIGTENT, "tooltip.warstuff.deploy");
+        blockItem(WBlocks.WSBIGTENT, "tooltip.warstuff.deploy");
+        blockItem(WBlocks.WFBUNKER, "tooltip.warstuff.deploy");
+        blockItem(WBlocks.WDBUNKER, "tooltip.warstuff.deploy");
+        blockItem(WBlocks.WSBUNKER, "tooltip.warstuff.deploy");
 
         SMALL_MEDKIT = item("wsmallmedkit", props -> new wMedKit(props.stacksTo(1), 4));
         BIG_MEDKIT = item("wbigmedkit", props -> new wMedKit(props.stacksTo(1), 6));
@@ -125,15 +131,15 @@ public final class WItems {
 
         BOMB = item("wbomb", props -> new wThrowable(props.stacksTo(1), 1.5F, EntityBomb::new));
         DYNAMITE = item("wdynamite", props -> new wThrowable(props.stacksTo(1), 2.5F, EntityDynamite::new));
-        GRENADE = item("wgrenade", props -> new wThrowable(props.stacksTo(1), 3.5F, EntityGrenade::new));
-        GRENADE_M67 = item("wgrenadem67", props -> new wThrowable(props.stacksTo(1), 4.0F, EntityGrenade::new));
-        GRENADE_M67_GOLD = item("wgrenadem67gold", props -> new wThrowable(props.stacksTo(1), 4.0F, EntityGrenade::new));
+        GRENADE = item("wgrenade", props -> new wThrowable(props.stacksTo(1), 3.5F, EntityGrenade::new, fragments()));
+        GRENADE_M67 = item("wgrenadem67", props -> new wThrowable(props.stacksTo(1), 4.0F, EntityGrenade::new, fragments()));
+        GRENADE_M67_GOLD = item("wgrenadem67gold", props -> new wThrowable(props.stacksTo(1), 4.0F, EntityGrenade::new, fragments()));
         DYNAMITE_BUNDLE = item("wdynamitebundle", props -> new wThrowable(props.stacksTo(1), 10.5F, EntityDynamite::new));
 
         // Новинки 2.1 стоят рядом с остальной взрывчаткой, а не в конце вкладки.
         MOLOTOV = item("wmolotov", props -> new wMolotov(props.stacksTo(16)));
         SMOKE_GRENADE = item("wsmokegrenade",
-                props -> new wThrowable(props.stacksTo(16), 0.0F, EntitySmokeGrenade::new));
+                props -> new wThrowable(props.stacksTo(16), 0.0F, EntitySmokeGrenade::new, smokeTooltip()));
 
         blockItem(WBlocks.WKEEPCLEAR1);
         blockItem(WBlocks.WKEEPCLEAR2);
@@ -144,10 +150,7 @@ public final class WItems {
         D_CAMO_CLOTH = item("wdcamocloth", Item::new);
         S_CAMO_CLOTH = item("wscamocloth", Item::new);
 
-        MRE = item("wmre", props -> new Item(props.stacksTo(8).food(new FoodProperties.Builder()
-                .nutrition(8)
-                .saturationModifier(0.6F)
-                .build())));
+        MRE = item("wmre", props -> new wFood(props.stacksTo(8), 8, 0.6F));
         // В 1.7.10 setContainerItem(wWaterCanteenEmpty) передавал ещё не созданное поле (null),
         // поэтому craftRemainder не задаём: поведение остаётся оригинальным.
         WATER_CANTEEN_FULL = item("wwatercanteenfull", props -> new wWaterCanteen(props.stacksTo(1)));
@@ -170,8 +173,8 @@ public final class WItems {
         RAW_CARBON = item("wrawcarbon", Item::new);
 
         blockItem(WBlocks.WCARBONBLOCK);
-        blockItem(WBlocks.WCARBONLIGHTON);
-        blockItem(WBlocks.WCARBONLIGHTOFF);
+        blockItem(WBlocks.WCARBONLIGHTON, "tooltip.warstuff.toggle");
+        blockItem(WBlocks.WCARBONLIGHTOFF, "tooltip.warstuff.toggle");
         blockItem(WBlocks.WCARBONWALLING);
         blockItem(WBlocks.WCARBONWALLINGWHITE);
         blockItem(WBlocks.WCARBONWALLINGORANGE);
@@ -221,6 +224,30 @@ public final class WItems {
         return item;
     }
 
+    /** BlockItem с подсказкой в тултипе (палатки, бункеры, светильник). */
+    private static DeferredItem<BlockItem> blockItem(DeferredBlock<?> block, String tooltipKey) {
+        String name = block.unwrapKey().orElseThrow().location().getPath();
+        DeferredItem<BlockItem> item = WarStuff.ITEMS.registerItem(name,
+                props -> new wHintBlockItem(block.get(), props, tooltipKey));
+        ALL.add(item);
+        return item;
+    }
+
+    /** Строка об осколках для гранат. */
+    private static wThrowable.TooltipAppender fragments() {
+        return tooltip -> tooltip.add(WTooltip.stat("tooltip.warstuff.fragments",
+                WTooltip.num(EntityGrenade.FRAGMENT_DAMAGE), WTooltip.num(EntityGrenade.FRAGMENT_RADIUS)));
+    }
+
+    /** Строки о зоне задымления для дымовой гранаты. */
+    private static wThrowable.TooltipAppender smokeTooltip() {
+        return tooltip -> {
+            tooltip.add(WTooltip.stat("tooltip.warstuff.smoke_radius", WTooltip.num(EntitySmokeGrenade.RADIUS)));
+            tooltip.add(WTooltip.stat("tooltip.warstuff.smoke_time", WTooltip.num(EntitySmokeGrenade.SMOKE_TICKS / 20.0)));
+            tooltip.add(WTooltip.stat("tooltip.warstuff.smoke_effect"));
+        };
+    }
+
     private static <I extends Item> DeferredItem<I> item(String name, Function<Item.Properties, ? extends I> factory) {
         DeferredItem<I> item = WarStuff.ITEMS.registerItem(name, factory);
         ALL.add(item);
@@ -232,8 +259,17 @@ public final class WItems {
      * поэтому модификатор скорости атаки нулевой, а не ванильный -2.4.
      */
     private static SwordItem sword(Item.Properties props, net.minecraft.world.item.Tier tier) {
+        // Только урон: в 1.7.10 у ножей не было задержки удара, поэтому модификатор скорости
+        // не задаём (атака и так идёт с базовой скоростью игрока 4.0), и в тултипе нет строки
+        // «0 Скорость атаки».
+        ItemAttributeModifiers modifiers = ItemAttributeModifiers.builder()
+                .add(Attributes.ATTACK_DAMAGE,
+                        new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID,
+                                3.0 + tier.getAttackDamageBonus(), AttributeModifier.Operation.ADD_VALUE),
+                        EquipmentSlotGroup.MAINHAND)
+                .build();
         return new SwordItem(tier, props.stacksTo(1)
                 .durability(tier.getUses())
-                .attributes(SwordItem.createAttributes(tier, 3.0F, 0.0F)));
+                .attributes(modifiers));
     }
 }

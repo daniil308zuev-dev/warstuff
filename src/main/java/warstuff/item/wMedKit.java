@@ -1,5 +1,7 @@
 package warstuff.item;
 
+import java.util.List;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -7,6 +9,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
@@ -33,5 +36,13 @@ public class wMedKit extends Item {
         stack.shrink(1);
         // success, а не consume: оригинал возвращал стак и делал взмах руки.
         return InteractionResultHolder.success(stack);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context,
+            List<Component> tooltip, TooltipFlag flag) {
+        tooltip.add(WTooltip.stat("tooltip.warstuff.heal", WTooltip.num(this.heal)));
+        tooltip.add(WTooltip.stat("tooltip.warstuff.regen", WTooltip.num(this.heal)));
+        tooltip.add(WTooltip.hint("tooltip.warstuff.use"));
     }
 }

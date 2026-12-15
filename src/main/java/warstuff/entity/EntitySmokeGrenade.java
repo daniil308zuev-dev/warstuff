@@ -30,8 +30,10 @@ import warstuff.registry.WSounds;
  * граната тактическая.</p>
  */
 public class EntitySmokeGrenade extends wFuseProjectile {
-    private static final int SMOKE_TICKS = 240;
-    private static final double RADIUS = 5.5;
+    /** Сколько тиков держится облако (240 = 12 с). */
+    public static final int SMOKE_TICKS = 240;
+    /** Радиус зоны задымления. */
+    public static final double RADIUS = 5.5;
     private static final int EFFECT_REFRESH = 10;
 
     private int smokeTicks;

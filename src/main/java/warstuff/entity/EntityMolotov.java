@@ -29,8 +29,14 @@ import warstuff.registry.WSounds;
  * (огненный урон раз в секунду), звенит стеклом и сыплет искры.</p>
  */
 public class EntityMolotov extends ThrowableItemProjectile {
-    private static final double RADIUS = 3.5;
-    private static final int BURN_TICKS = 200;
+    /** Радиус поражения и горения. */
+    public static final double RADIUS = 3.5;
+    /** Сколько тиков держится поджог (200 = 10 с). */
+    public static final int BURN_TICKS = 200;
+    /** Максимальный урон вплотную (вдали меньше). */
+    public static final float MAX_DAMAGE = 6.0F;
+    private static final float BASE_DAMAGE = 3.0F;
+    private static final float BONUS_DAMAGE = MAX_DAMAGE - BASE_DAMAGE;
 
     public EntityMolotov(EntityType<? extends EntityMolotov> type, Level level) {
         super(type, level);
@@ -86,7 +92,7 @@ public class EntityMolotov extends ThrowableItemProjectile {
             }
             float factor = (float) (1.0 - distance / RADIUS);
             victim.setRemainingFireTicks(BURN_TICKS);
-            victim.hurt(level.damageSources().onFire(), 3.0F + 3.0F * factor);
+            victim.hurt(level.damageSources().onFire(), BASE_DAMAGE + BONUS_DAMAGE * factor);
             // ступень 0 при попадании вплотную, длительность падает с расстоянием
             victim.addEffect(new MobEffectInstance(WEffects.BURNING, Math.max(40, (int) (BURN_TICKS * factor)), 0));
         }

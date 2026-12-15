@@ -1,11 +1,15 @@
 package warstuff;
 
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -13,8 +17,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -122,6 +128,7 @@ public final class AuditHook {
         prepareExplosions();
         checkMolotov();
         checkSmokeGrenade();
+        checkTooltips();
     }
 
     private static AABB wideArea() {
@@ -395,5 +402,70 @@ public final class AuditHook {
 
         witness.discard();
         smoke.discard();
+    }
+
+    /** Ключи перевода в строках тултипа предмета (для проверки характеристик). */
+    private static List<String> tooltipKeys(ItemStack stack) {
+        List<Component> lines = stack.getTooltipLines(Item.TooltipContext.of(level), null,
+                TooltipFlag.Default.NORMAL);
+        List<String> out = new ArrayList<>();
+        for (Component line : lines) {
+            if (line.getContents() instanceof TranslatableContents translatable) {
+                out.add(translatable.getKey());
+            } else {
+                out.add("text:" + line.getString());
+            }
+        }
+        return out;
+    }
+
+    private static boolean hasAll(List<String> actual, String... expected) {
+        for (String key : expected) {
+            if (!actual.contains(key)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Тултипы: у взрывчатки есть фитиль, радиус взрыва, осколки/огонь/дым; у аптечек,
+     * еды и фляги - свои характеристики; у палатки и светильника - подсказка по ПКМ;
+     * у ножей и брони - ванильные строки атрибутов (урон, броня).
+     */
+    private static void checkTooltips() {
+        List<String> bomb = tooltipKeys(new ItemStack(WItems.BOMB.get()));
+        List<String> grenade = tooltipKeys(new ItemStack(WItems.GRENADE.get()));
+        List<String> molotov = tooltipKeys(new ItemStack(WItems.MOLOTOV.get()));
+        List<String> smoke = tooltipKeys(new ItemStack(WItems.SMOKE_GRENADE.get()));
+        List<String> medkit = tooltipKeys(new ItemStack(WItems.SMALL_MEDKIT.get()));
+        List<String> canteen = tooltipKeys(new ItemStack(WItems.WATER_CANTEEN_FULL.get()));
+        List<String> mre = tooltipKeys(new ItemStack(WItems.MRE.get()));
+        List<String> tent = tooltipKeys(new ItemStack(BuiltInRegistries.ITEM.get(
+                ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "wfsmalltent"))));
+        List<String> light = tooltipKeys(new ItemStack(BuiltInRegistries.ITEM.get(
+                ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "wcarbonlighton"))));
+        List<String> knife = tooltipKeys(new ItemStack(WItems.KNIFE.get()));
+        List<String> armor = tooltipKeys(new ItemStack(WItems.WF_BODY.get()));
+
+        boolean stats = hasAll(bomb, "tooltip.warstuff.fuse", "tooltip.warstuff.blast_radius",
+                        "tooltip.warstuff.throwable")
+                && hasAll(grenade, "tooltip.warstuff.fuse", "tooltip.warstuff.blast_radius",
+                        "tooltip.warstuff.fragments", "tooltip.warstuff.throwable")
+                && hasAll(molotov, "tooltip.warstuff.impact_break", "tooltip.warstuff.fire_radius",
+                        "tooltip.warstuff.fire_damage", "tooltip.warstuff.burn_time",
+                        "tooltip.warstuff.throwable")
+                && hasAll(smoke, "tooltip.warstuff.fuse", "tooltip.warstuff.smoke_radius",
+                        "tooltip.warstuff.smoke_time", "tooltip.warstuff.smoke_effect")
+                && hasAll(medkit, "tooltip.warstuff.heal", "tooltip.warstuff.regen")
+                && hasAll(canteen, "tooltip.warstuff.cures")
+                && hasAll(mre, "tooltip.warstuff.hunger", "tooltip.warstuff.saturation")
+                && hasAll(tent, "tooltip.warstuff.deploy")
+                && hasAll(light, "tooltip.warstuff.toggle");
+        boolean knifeAttr = knife.stream().anyMatch(k -> k.startsWith("item.modifiers."));
+        boolean armorAttr = armor.stream().anyMatch(k -> k.startsWith("item.modifiers."));
+
+        System.out.println("WARSTUFF-AUDIT smoke tooltips " + (stats && knifeAttr && armorAttr)
+                + " (stats=" + stats + ", knifeAttr=" + knifeAttr + ", armorAttr=" + armorAttr + ")");
     }
 }

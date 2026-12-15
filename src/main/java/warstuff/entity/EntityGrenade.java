@@ -16,6 +16,10 @@ import warstuff.registry.WSounds;
 
 /** Граната 1.7.10: та же физика, взрыв на 3.5 (M67 - 4.0). Эффект - осколки + урон осколками. */
 public class EntityGrenade extends wFuseProjectile {
+    /** Радиус и максимальный урон осколков (механика 2.1, в 1.7.10 её не было). */
+    public static final double FRAGMENT_RADIUS = 6.0;
+    public static final float FRAGMENT_DAMAGE = 6.0F;
+
     public EntityGrenade(EntityType<? extends EntityGrenade> type, Level level) {
         super(type, level);
     }
@@ -48,6 +52,6 @@ public class EntityGrenade extends wFuseProjectile {
             level.sendParticles(WParticles.SHRAPNEL.get(), this.getX(), this.getY(), this.getZ(), 0, dir.x, dir.y, dir.z, 0.5);
         }
         burst(level, ParticleTypes.SMOKE, 10, 0.4);
-        fragmentDamage(level, 6.0, 6.0F);
+        fragmentDamage(level, FRAGMENT_RADIUS, FRAGMENT_DAMAGE);
     }
 }

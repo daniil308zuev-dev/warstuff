@@ -1,11 +1,14 @@
 package warstuff.item;
 
+import java.util.List;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import warstuff.entity.EntityMolotov;
 import warstuff.registry.WSounds;
@@ -37,5 +40,15 @@ public class wMolotov extends Item {
         }
 
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context,
+            List<Component> tooltip, TooltipFlag flag) {
+        tooltip.add(WTooltip.stat("tooltip.warstuff.impact_break"));
+        tooltip.add(WTooltip.stat("tooltip.warstuff.fire_radius", WTooltip.num(EntityMolotov.RADIUS)));
+        tooltip.add(WTooltip.stat("tooltip.warstuff.fire_damage", WTooltip.num(EntityMolotov.MAX_DAMAGE)));
+        tooltip.add(WTooltip.stat("tooltip.warstuff.burn_time", WTooltip.num(EntityMolotov.BURN_TICKS / 20.0)));
+        tooltip.add(WTooltip.hint("tooltip.warstuff.throwable"));
     }
 }

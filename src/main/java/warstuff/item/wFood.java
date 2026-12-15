@@ -1,0 +1,34 @@
+package warstuff.item;
+
+import java.util.List;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+
+/**
+ * Еда с тултипом характеристик (MRE). Показывает, сколько голода и насыщения даёт,
+ * потому что ваниль эти числа в тултипе не выводит.
+ */
+public class wFood extends Item {
+    private final int nutrition;
+    private final float saturation;
+
+    public wFood(Properties properties, int nutrition, float saturation) {
+        super(properties.food(new FoodProperties.Builder()
+                .nutrition(nutrition)
+                .saturationModifier(saturation)
+                .build()));
+        this.nutrition = nutrition;
+        this.saturation = saturation;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context,
+            List<Component> tooltip, TooltipFlag flag) {
+        tooltip.add(WTooltip.stat("tooltip.warstuff.hunger", WTooltip.num(this.nutrition)));
+        tooltip.add(WTooltip.stat("tooltip.warstuff.saturation", WTooltip.num(this.saturation)));
+        tooltip.add(WTooltip.hint("tooltip.warstuff.eat"));
+    }
+}

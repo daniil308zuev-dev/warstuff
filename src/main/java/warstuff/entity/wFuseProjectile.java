@@ -29,7 +29,8 @@ import warstuff.registry.WSounds;
  * динамит - сильный выброс пыли и искры, граната - разброс осколков плюс урон осколками.</p>
  */
 public abstract class wFuseProjectile extends ThrowableItemProjectile {
-    private static final int FUSE_TICKS = 50;
+    /** Время фитиля в тиках (50 = 2.5 с), как в 1.7.10. */
+    public static final int FUSE_TICKS = 50;
 
     private int fuse;
     private float damage;
