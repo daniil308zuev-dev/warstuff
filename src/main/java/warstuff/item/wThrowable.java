@@ -1,7 +1,10 @@
 package warstuff.item;
 
 import java.util.List;
+import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
@@ -27,17 +30,24 @@ public class wThrowable extends Item {
     private final ThrowStats stats;
     private final ProjectileFactory factory;
     private final TooltipAppender extraTooltip;
+    private final Holder<SoundEvent> throwSound;
 
     public wThrowable(Properties properties, ThrowStats stats, ProjectileFactory factory) {
-        this(properties, stats, factory, null);
+        this(properties, stats, factory, null, null);
     }
 
     public wThrowable(Properties properties, ThrowStats stats, ProjectileFactory factory,
             TooltipAppender extraTooltip) {
+        this(properties, stats, factory, extraTooltip, null);
+    }
+
+    public wThrowable(Properties properties, ThrowStats stats, ProjectileFactory factory,
+            TooltipAppender extraTooltip, Holder<SoundEvent> throwSound) {
         super(properties);
         this.stats = stats;
         this.factory = factory;
         this.extraTooltip = extraTooltip;
+        this.throwSound = throwSound;
     }
 
     /** Характеристики снаряда (используются в том числе аудитом). */
@@ -54,6 +64,10 @@ public class wThrowable extends Item {
             projectile.setItem(stack);
             projectile.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, 1.5F, 1.0F);
             level.addFreshEntity(projectile);
+            if (this.throwSound != null) {
+                level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                        this.throwSound.value(), SoundSource.PLAYERS, 0.8F, 1.0F);
+            }
             stack.shrink(1);
         }
 

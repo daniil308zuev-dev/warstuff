@@ -9,6 +9,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import warstuff.WarStuff;
 import warstuff.entity.EntityBomb;
 import warstuff.entity.EntityDynamite;
+import warstuff.entity.EntityFlashbang;
 import warstuff.entity.EntityGrenade;
 import warstuff.entity.EntityMolotov;
 import warstuff.entity.EntitySmokeGrenade;
@@ -32,6 +33,7 @@ public final class WEntities {
     public static DeferredHolder<EntityType<?>, EntityType<EntityGrenade>> GRENADE;
     public static DeferredHolder<EntityType<?>, EntityType<EntityMolotov>> MOLOTOV;
     public static DeferredHolder<EntityType<?>, EntityType<EntitySmokeGrenade>> SMOKE_GRENADE;
+    public static DeferredHolder<EntityType<?>, EntityType<EntityFlashbang>> FLASHBANG;
 
     private WEntities() {
     }
@@ -57,6 +59,10 @@ public final class WEntities {
                 .sized(0.25F, 0.25F)
                 .clientTrackingRange(64)
                 .updateInterval(2));
+        FLASHBANG = register("flashbang", EntityType.Builder.<EntityFlashbang>of(EntityFlashbang::new, MobCategory.MISC)
+                .sized(0.25F, 0.25F)
+                .clientTrackingRange(64)
+                .updateInterval(4));
     }
 
     private static <T extends Entity> DeferredHolder<EntityType<?>, EntityType<T>> register(String name, EntityType.Builder<T> builder) {

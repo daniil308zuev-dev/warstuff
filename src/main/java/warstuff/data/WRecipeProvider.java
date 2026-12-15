@@ -49,6 +49,16 @@ public class WRecipeProvider extends RecipeProvider {
                 .define('I', ing("minecraft:iron_ingot"))
                 .unlockedBy("has_i", has(item("minecraft:iron_ingot")))
                 .save(recipeOutput, ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "wsmokegrenade"));
+        // Флешбанг - новинка 2.1: светящаяся пыль (вспышка) + порох (заряд) + железо (корпус).
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, item("warstuff:wflashbang"), 1)
+                .pattern(" F ")
+                .pattern(" G ")
+                .pattern(" I ")
+                .define('F', ing("minecraft:glowstone_dust"))
+                .define('G', ing("minecraft:gunpowder"))
+                .define('I', ing("minecraft:iron_ingot"))
+                .unlockedBy("has_i", has(item("minecraft:iron_ingot")))
+                .save(recipeOutput, ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "wflashbang"));
         ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, item("warstuff:wfhelmet"), 1)
                 .pattern("XXX")
                 .pattern("X X")

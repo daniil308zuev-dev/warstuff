@@ -34,6 +34,10 @@ public final class WSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> TENT_DEPLOY = register("tent.deploy");
     /** Разворот бункера: тяжёлый удар, укладка блоков, скрип. */
     public static final DeferredHolder<SoundEvent, SoundEvent> BUNKER_DEPLOY = register("bunker.deploy");
+    /** Бросок флешбанга: металлический звон чеки и свист. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLASHBANG_THROW = register("flashbang.throw");
+    /** Подрыв флешбанга: резкий хлопок и звон в ушах. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLASHBANG_BANG = register("flashbang.bang");
 
     private WSounds() {
     }

@@ -37,6 +37,7 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import warstuff.entity.EntityGrenade;
+import warstuff.entity.EntityFlashbang;
 import warstuff.entity.EntityMolotov;
 import warstuff.entity.EntitySmokeGrenade;
 import warstuff.entity.ThrowStats;
@@ -133,6 +134,7 @@ public final class AuditHook {
         checkTooltips();
         checkGrenadeTiers();
         checkDeploySounds();
+        checkFlashbang();
     }
 
     private static AABB wideArea() {
@@ -553,5 +555,54 @@ public final class AuditHook {
                 ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "bunker.deploy")) != null;
         System.out.println("WARSTUFF-AUDIT smoke deploy_sounds " + (tent && bunker)
                 + " (tent=" + tent + ", bunker=" + bunker + ")");
+    }
+
+    /**
+     * Флешбанг: после фитиля не взрывается и не наносит урона, а слепит и мутит живых
+     * в радиусе 7 блоков. Свидетель в 1.5 блока получает слепоту и тошноту, дальний
+     * (в 8.5 блока) - нет, блок на месте, здоровье свидетеля не изменилось.
+     */
+    private static void checkFlashbang() {
+        level.getEntitiesOfClass(EntityFlashbang.class, wideArea()).forEach(Entity::discard);
+        // Площадка должна быть в тикающих спавн-чанках (по умолчанию радиус 2), иначе секции
+        // сущностей недоступны в запросах по AABB и манекены не находятся.
+        BlockPos origin = platform(nearSpawn(18, -8));
+        EntityFlashbang flash = new EntityFlashbang(level, fakePlayer(),
+                ((wThrowable) WItems.FLASHBANG.get()).stats());
+        flash.setPos(origin.getX() + 0.5, origin.getY() + 1.0, origin.getZ() + 0.5);
+        flash.setDeltaMovement(0.0, 0.0, 0.0);
+        level.addFreshEntity(flash);
+
+        ArmorStand witness = new ArmorStand(EntityType.ARMOR_STAND, level);
+        witness.setPos(origin.getX() + 2.0, origin.getY() + 1.0, origin.getZ() + 0.5);
+        level.addFreshEntity(witness);
+        float hpBefore = witness.getHealth();
+
+        ArmorStand farWitness = new ArmorStand(EntityType.ARMOR_STAND, level);
+        farWitness.setPos(origin.getX() + 9.0, origin.getY() + 1.0, origin.getZ() + 0.5);
+        level.addFreshEntity(farWitness);
+
+        for (int i = 0; i < 60; i++) {
+            if (!flash.isRemoved()) {
+                flash.tick();
+            }
+        }
+
+        boolean gone = flash.isRemoved();
+        boolean blind = witness.hasEffect(MobEffects.BLINDNESS);
+        boolean nausea = witness.hasEffect(MobEffects.CONFUSION);
+        boolean undamaged = witness.getHealth() == hpBefore;
+        boolean farSafe = !farWitness.hasEffect(MobEffects.BLINDNESS)
+                && !farWitness.hasEffect(MobEffects.CONFUSION);
+        boolean noCrater = level.getBlockState(origin).is(Blocks.STONE);
+
+        System.out.println("WARSTUFF-AUDIT smoke flashbang "
+                + (gone && blind && nausea && undamaged && farSafe && noCrater)
+                + " (gone=" + gone + ", blind=" + blind + ", nausea=" + nausea
+                + ", undamaged=" + undamaged + ", farSafe=" + farSafe + ", noCrater=" + noCrater + ")");
+
+        witness.discard();
+        farWitness.discard();
+        flash.discard();
     }
 }

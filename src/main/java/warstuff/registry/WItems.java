@@ -16,6 +16,7 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import warstuff.WarStuff;
 import warstuff.entity.EntityBomb;
 import warstuff.entity.EntityDynamite;
+import warstuff.entity.EntityFlashbang;
 import warstuff.entity.EntityGrenade;
 import warstuff.item.wMedKit;
 import warstuff.item.wMolotov;
@@ -28,14 +29,14 @@ import warstuff.item.wFood;
 import warstuff.item.wHintBlockItem;
 
 /**
- * 38 предметов и 55 block item'ов WarStuff.
+ * 39 предметов и 55 block item'ов WarStuff.
  *
  * <p>Порядок регистрации повторяет 1.7.10 ({@code .legacy/registry.csv}), потому что он же
  * задаёт порядок предметов в творческой вкладке. Характеристики — из
  * {@code .legacy/resolved/warstuff/warstuff.java}.</p>
  */
 public final class WItems {
-    /** Все предметы в порядке 1.7.10 — ровно 93 записи для вкладки. */
+    /** Все предметы в порядке 1.7.10 — ровно 94 записи для вкладки (три новинки 2.1 вставлены к взрывчатке). */
     public static final List<DeferredItem<?>> ALL = new ArrayList<>();
 
     public static DeferredItem<ArmorItem> WF_HELMET;
@@ -86,6 +87,9 @@ public final class WItems {
 
     /** Дымовая граната - новинка 2.1: не взрывается, а выпускает облако дыма. */
     public static DeferredItem<Item> SMOKE_GRENADE;
+
+    /** Флешбанг - новинка 2.1: ослепляет и мутит в радиусе без урона. */
+    public static DeferredItem<Item> FLASHBANG;
 
     private WItems() {
     }
@@ -151,6 +155,9 @@ public final class WItems {
         SMOKE_GRENADE = item("wsmokegrenade",
                 props -> new wThrowable(props.stacksTo(16), new ThrowStats(0.0F, 50, 0.0F, 0.0),
                         EntitySmokeGrenade::new, smokeTooltip()));
+        FLASHBANG = item("wflashbang", props -> new wThrowable(props.stacksTo(16),
+                new ThrowStats(0.0F, 50, 0.0F, 0.0), EntityFlashbang::new, flashbangTooltip(),
+                WSounds.FLASHBANG_THROW));
 
         blockItem(WBlocks.WKEEPCLEAR1);
         blockItem(WBlocks.WKEEPCLEAR2);
@@ -250,6 +257,16 @@ public final class WItems {
             tooltip.add(WTooltip.stat("tooltip.warstuff.smoke_radius", WTooltip.num(EntitySmokeGrenade.RADIUS)));
             tooltip.add(WTooltip.stat("tooltip.warstuff.smoke_time", WTooltip.num(EntitySmokeGrenade.SMOKE_TICKS / 20.0)));
             tooltip.add(WTooltip.stat("tooltip.warstuff.smoke_effect"));
+        };
+    }
+
+    /** Строки флешбанга: радиус вспышки, длительность слепоты и тошноты, без урона. */
+    private static wThrowable.TooltipAppender flashbangTooltip() {
+        return tooltip -> {
+            tooltip.add(WTooltip.stat("tooltip.warstuff.flash_radius", WTooltip.num(EntityFlashbang.RADIUS)));
+            tooltip.add(WTooltip.stat("tooltip.warstuff.blind_time", WTooltip.num(EntityFlashbang.BLIND_TICKS / 20.0)));
+            tooltip.add(WTooltip.stat("tooltip.warstuff.nausea_time", WTooltip.num(EntityFlashbang.NAUSEA_TICKS / 20.0)));
+            tooltip.add(WTooltip.stat("tooltip.warstuff.no_damage"));
         };
     }
 

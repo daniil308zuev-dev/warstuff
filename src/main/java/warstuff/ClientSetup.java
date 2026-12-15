@@ -29,7 +29,8 @@ public final class ClientSetup {
         event.registerEntityRenderer(WEntities.GRENADE.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(WEntities.MOLOTOV.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(WEntities.SMOKE_GRENADE.get(), ThrownItemRenderer::new);
-        WarStuff.LOGGER.info("WarStuff: рендереры летящих предметов зарегистрированы (бомба, динамит, граната, молотов, дымовая)");
+        event.registerEntityRenderer(WEntities.FLASHBANG.get(), ThrownItemRenderer::new);
+        WarStuff.LOGGER.info("WarStuff: рендереры летящих предметов зарегистрированы (бомба, динамит, граната, молотов, дымовая, флешбанг)");
     }
 
     @SubscribeEvent
