@@ -1,0 +1,36 @@
+package warstuff.item;
+
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import warstuff.entity.EntityMolotov;
+
+/**
+ * Коктейль Молотова - метательный предмет.
+ *
+ * <p>Новинка 2.1: в 1.7.10 такого предмета не было. Бросается как граната (скорость 1.5,
+ * разброс 1.0), но не имеет фитиля - снаряд разбивается о первое препятствие
+ * ({@link EntityMolotov}).</p>
+ */
+public class wMolotov extends Item {
+    public wMolotov(Properties properties) {
+        super(properties);
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (!level.isClientSide) {
+            EntityMolotov molotov = new EntityMolotov(level, player);
+            molotov.setItem(stack);
+            molotov.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, 1.5F, 1.0F);
+            level.addFreshEntity(molotov);
+            stack.shrink(1);
+        }
+
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+}

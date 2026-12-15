@@ -26,6 +26,7 @@ public final class ClientSetup {
         event.registerEntityRenderer(WEntities.BOMB.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(WEntities.DYNAMITE.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(WEntities.GRENADE.get(), ThrownItemRenderer::new);
+        event.registerEntityRenderer(WEntities.MOLOTOV.get(), ThrownItemRenderer::new);
         WarStuff.LOGGER.info("WarStuff: рендереры летящих предметов зарегистрированы для 3 типов сущностей");
     }
 

@@ -15,6 +15,7 @@ import warstuff.entity.EntityBomb;
 import warstuff.entity.EntityDynamite;
 import warstuff.entity.EntityGrenade;
 import warstuff.item.wMedKit;
+import warstuff.item.wMolotov;
 import warstuff.item.wThrowable;
 import warstuff.item.wWaterCanteen;
 
@@ -71,6 +72,9 @@ public final class WItems {
     public static DeferredItem<Item> HEAVY_PLATING;
     public static DeferredItem<Item> RAW_CARBON;
     public static DeferredItem<Item> CARBON_PLATING;
+
+    /** Коктейль Молотова - новинка 2.1, в 1.7.10 его не было. */
+    public static DeferredItem<Item> MOLOTOV;
 
     private WItems() {
     }
@@ -190,6 +194,8 @@ public final class WItems {
         blockItem(WBlocks.WFWINDOW);
         blockItem(WBlocks.WDWINDOW);
         blockItem(WBlocks.WSWINDOW);
+
+        MOLOTOV = item("wmolotov", props -> new wMolotov(props.stacksTo(16)));
     }
 
     private static DeferredItem<ArmorItem> armor(String name, net.minecraft.core.Holder<net.minecraft.world.item.ArmorMaterial> material,

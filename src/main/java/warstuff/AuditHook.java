@@ -29,6 +29,7 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import warstuff.entity.EntityGrenade;
+import warstuff.entity.EntityMolotov;
 import warstuff.registry.WBlocks;
 import warstuff.registry.WItems;
 
@@ -115,6 +116,7 @@ public final class AuditHook {
         checkCanteen();
         checkArmor();
         prepareExplosions();
+        checkMolotov();
     }
 
     private static AABB wideArea() {
@@ -322,5 +324,35 @@ public final class AuditHook {
 
         System.out.println("WARSTUFF-AUDIT smoke grenade_exploded " + (grenadeGone && grenadeCratered)
                 + " (gone=" + grenadeGone + ", crater=" + grenadeCratered + ")");
+    }
+
+    /**
+     * Коктейль Молотова: разбивается о землю, оставляет огонь и накладывает эффект горения.
+     * Сущность тикаем вручную - на сервере без игроков чанки не тикают.
+     */
+    private static void checkMolotov() {
+        level.getEntitiesOfClass(EntityMolotov.class, wideArea()).forEach(Entity::discard);
+        BlockPos origin = platform(nearSpawn(20, -20));
+        EntityMolotov molotov = new EntityMolotov(level, fakePlayer());
+        molotov.setPos(origin.getX() + 0.5, origin.getY() + 3.0, origin.getZ() + 0.5);
+        molotov.setDeltaMovement(0.0, -1.0, 0.0);
+        level.addFreshEntity(molotov);
+        for (int i = 0; i < 40 && !molotov.isRemoved(); i++) {
+            molotov.tick();
+        }
+
+        boolean fire = false;
+        for (int dx = -3; dx <= 3 && !fire; dx++) {
+            for (int dy = -1; dy <= 2 && !fire; dy++) {
+                for (int dz = -3; dz <= 3 && !fire; dz++) {
+                    if (level.getBlockState(origin.offset(dx, dy, dz)).is(Blocks.FIRE)) {
+                        fire = true;
+                    }
+                }
+            }
+        }
+
+        System.out.println("WARSTUFF-AUDIT smoke molotov " + (molotov.isRemoved() && fire)
+                + " (gone=" + molotov.isRemoved() + ", fire=" + fire + ")");
     }
 }

@@ -29,6 +29,16 @@ public class WRecipeProvider extends RecipeProvider {
 
     @Override
     protected void buildRecipes(RecipeOutput recipeOutput) {
+        // Коктейль Молотова - новинка 2.1: бутылка + уголь (горючее) + тряпка (нить).
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, item("warstuff:wmolotov"), 1)
+                .pattern(" S ")
+                .pattern(" C ")
+                .pattern(" B ")
+                .define('S', ing("minecraft:string"))
+                .define('C', ing("minecraft:coal"))
+                .define('B', ing("minecraft:glass_bottle"))
+                .unlockedBy("has_b", has(item("minecraft:glass_bottle")))
+                .save(recipeOutput, ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "wmolotov"));
         ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, item("warstuff:wfhelmet"), 1)
                 .pattern("XXX")
                 .pattern("X X")

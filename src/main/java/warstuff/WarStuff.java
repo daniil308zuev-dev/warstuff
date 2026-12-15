@@ -12,6 +12,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import org.slf4j.Logger;
 import warstuff.registry.WBlocks;
 import warstuff.registry.WCreativeTab;
+import warstuff.registry.WEffects;
 import warstuff.registry.WEntities;
 import warstuff.registry.WItems;
 import warstuff.registry.WMaterials;
@@ -42,6 +43,7 @@ public final class WarStuff {
         ARMOR_MATERIALS.register(modBus);
         CREATIVE_TABS.register(modBus);
         WParticles.PARTICLES.register(modBus);
+        WEffects.EFFECTS.register(modBus);
 
         // Порядок важен: предметы ссылаются на блоки, вкладка — на предметы.
         WMaterials.init();
