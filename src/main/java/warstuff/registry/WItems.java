@@ -17,7 +17,6 @@ import warstuff.entity.EntityGrenade;
 import warstuff.item.wMedKit;
 import warstuff.item.wThrowable;
 import warstuff.item.wWaterCanteen;
-import warstuff.weapon.itemRifle;
 
 /**
  * 38 предметов и 55 block item'ов WarStuff.
@@ -72,9 +71,6 @@ public final class WItems {
     public static DeferredItem<Item> HEAVY_PLATING;
     public static DeferredItem<Item> RAW_CARBON;
     public static DeferredItem<Item> CARBON_PLATING;
-
-    public static DeferredItem<Item> M32;
-    public static DeferredItem<Item> M32_BULLET;
 
     private WItems() {
     }
@@ -194,10 +190,6 @@ public final class WItems {
         blockItem(WBlocks.WFWINDOW);
         blockItem(WBlocks.WDWINDOW);
         blockItem(WBlocks.WSWINDOW);
-
-        // В 1.7.10 M32 не задавал setMaxStackSize, то есть стак 64 (как у предмета по умолчанию).
-        M32 = item("wm32", itemRifle::new);
-        M32_BULLET = item("wm32bullet", Item::new);
     }
 
     private static DeferredItem<ArmorItem> armor(String name, net.minecraft.core.Holder<net.minecraft.world.item.ArmorMaterial> material,

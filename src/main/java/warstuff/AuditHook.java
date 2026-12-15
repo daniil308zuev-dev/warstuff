@@ -31,7 +31,6 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import warstuff.entity.EntityGrenade;
 import warstuff.registry.WBlocks;
 import warstuff.registry.WItems;
-import warstuff.weapon.EntityBullet;
 
 /**
  * Приёмочная сверка мода против 1.7.10 — в живом сервере, без игрока и без ручных команд.
@@ -49,7 +48,6 @@ public final class AuditHook {
 
     private static ServerLevel level;
     private static BlockPos grenadeCrater;
-    private static BlockPos bulletCrater;
     private static int ticks;
     /** 0 — тесты ещё не запускались, 1 — ждём взрывов, 2 — отчёт выдан. */
     private static int phase;
@@ -115,7 +113,6 @@ public final class AuditHook {
         checkLight();
         checkMedkit();
         checkCanteen();
-        checkRifle();
         checkArmor();
         prepareExplosions();
     }
@@ -274,27 +271,6 @@ public final class AuditHook {
                 + " (duration=" + useDuration + ", empty=" + empty + ")");
     }
 
-    /** M32: тратит патрон и создаёт пулю. */
-    private static void checkRifle() {
-        // Мир переиспользуется между прогонами: убираем чужие пули, иначе счёт неоднозначен.
-        level.getEntitiesOfClass(EntityBullet.class, wideArea()).forEach(Entity::discard);
-        FakePlayer player = fakePlayer();
-        // Патроны кладём в обычный слот (20), а не в руку: setItemInHand перезаписывает
-        // выбранный слот хотбара, и патроны бы просто исчезли.
-        player.getInventory().setItem(20, new ItemStack(WItems.M32_BULLET.get(), 2));
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(WItems.M32.get()));
-        WItems.M32.get().use(level, player, InteractionHand.MAIN_HAND);
-
-        int left = player.getInventory().getItem(20).getCount();
-        // discard() только помечает сущность удалённой, а в списке она живёт до следующего тика,
-        // поэтому считаем именно «живые» сущности.
-        long spawned = level.getEntitiesOfClass(EntityBullet.class, wideArea()).stream()
-                .filter(bullet -> !bullet.isRemoved())
-                .count();
-        System.out.println("WARSTUFF-AUDIT smoke rifle " + (left == 1 && spawned == 1)
-                + " (bullets=" + left + ", entity=" + (spawned == 1) + ")");
-    }
-
     /**
      * Шлем: 2 брони от материала WsArmor.
      *
@@ -313,11 +289,10 @@ public final class AuditHook {
     /**
      * Взрывы проверяются ручным тиком: на выделенном сервере без игроков чанки не тикают
      * сущности вообще, поэтому полагаться на серверный цикл нельзя. Тикаем сами ровно столько,
-     * сколько нужно фитилю (50 тиков) и полёту пули.
+     * сколько нужно фитилю (50 тиков).
      */
     private static void prepareExplosions() {
         level.getEntitiesOfClass(EntityGrenade.class, wideArea()).forEach(Entity::discard);
-        level.getEntitiesOfClass(EntityBullet.class, wideArea()).forEach(Entity::discard);
 
         grenadeCrater = platform(nearSpawn(-20, -20));
         EntityGrenade grenade = new EntityGrenade(level, fakePlayer(), 3.5F);
@@ -328,16 +303,7 @@ public final class AuditHook {
             grenade.tick();
         }
 
-        bulletCrater = platform(nearSpawn(-20, 20));
-        EntityBullet bullet = new EntityBullet(level, fakePlayer());
-        bullet.setPos(bulletCrater.getX() + 0.5, bulletCrater.getY() + 2.0, bulletCrater.getZ() + 0.5);
-        bullet.setDeltaMovement(0.0, -1.0, 0.0);
-        level.addFreshEntity(bullet);
-        for (int i = 0; i < 40 && !bullet.isRemoved(); i++) {
-            bullet.tick();
-        }
-
-        reportExplosions(grenade, bullet);
+        reportExplosions(grenade);
     }
 
     private static BlockPos platform(BlockPos center) {
@@ -350,15 +316,11 @@ public final class AuditHook {
         return center;
     }
 
-    private static void reportExplosions(EntityGrenade grenade, EntityBullet bullet) {
+    private static void reportExplosions(EntityGrenade grenade) {
         boolean grenadeGone = grenade.isRemoved();
-        boolean bulletGone = bullet.isRemoved();
         boolean grenadeCratered = !level.getBlockState(grenadeCrater).is(Blocks.STONE);
-        boolean bulletCratered = !level.getBlockState(bulletCrater).is(Blocks.STONE);
 
         System.out.println("WARSTUFF-AUDIT smoke grenade_exploded " + (grenadeGone && grenadeCratered)
                 + " (gone=" + grenadeGone + ", crater=" + grenadeCratered + ")");
-        System.out.println("WARSTUFF-AUDIT smoke bullet_exploded " + (bulletGone && bulletCratered)
-                + " (gone=" + bulletGone + ", crater=" + bulletCratered + ")");
     }
 }

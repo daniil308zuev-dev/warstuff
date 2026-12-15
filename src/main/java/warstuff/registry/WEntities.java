@@ -10,15 +10,13 @@ import warstuff.WarStuff;
 import warstuff.entity.EntityBomb;
 import warstuff.entity.EntityDynamite;
 import warstuff.entity.EntityGrenade;
-import warstuff.weapon.EntityBullet;
 
 /**
  * Сущности мода.
  *
- * <p>1.7.10 регистрировал только пулю ({@code registerModEntity(EntityBullet, "wM32Bullet", 1, ..., 120, 3, true)}),
- * а бомба, динамит и граната существовали без регистрации — в одиночной игре это работало, в
- * сетевой нет. В 1.21.1 без {@link EntityType} сущность не создать, поэтому зарегистрированы все
- * четыре; параметры пули взяты из оригинала (радиус 120, интервал 3).</p>
+ * <p>1.7.10 регистрировал только пулю M32, а бомба, динамит и граната существовали без
+ * регистрации. В 1.21.1 без {@link EntityType} сущность не создать, поэтому бомба, динамит и
+ * граната зарегистрированы. Пуля M32 удалена из мода вместе со стволом и патроном (не нужны).</p>
  */
 public final class WEntities {
     /**
@@ -30,7 +28,6 @@ public final class WEntities {
     public static DeferredHolder<EntityType<?>, EntityType<EntityBomb>> BOMB;
     public static DeferredHolder<EntityType<?>, EntityType<EntityDynamite>> DYNAMITE;
     public static DeferredHolder<EntityType<?>, EntityType<EntityGrenade>> GRENADE;
-    public static DeferredHolder<EntityType<?>, EntityType<EntityBullet>> BULLET;
 
     private WEntities() {
     }
@@ -48,12 +45,6 @@ public final class WEntities {
                 .sized(0.2F, 0.2F)
                 .clientTrackingRange(4)
                 .updateInterval(10));
-        // 1.7.10 trackingRange=120 блоков; в 1.21.1 clientTrackingRange измеряется в чанках
-        // (8 чанков = 128 блоков — ближайшее к оригиналу), updateInterval=3 как в оригинале.
-        BULLET = register("bullet", EntityType.Builder.<EntityBullet>of(EntityBullet::new, MobCategory.MISC)
-                .sized(0.25F, 0.25F)
-                .clientTrackingRange(8)
-                .updateInterval(3));
     }
 
     private static <T extends Entity> DeferredHolder<EntityType<?>, EntityType<T>> register(String name, EntityType.Builder<T> builder) {
