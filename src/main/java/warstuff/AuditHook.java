@@ -9,6 +9,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
@@ -30,7 +32,9 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import warstuff.entity.EntityGrenade;
 import warstuff.entity.EntityMolotov;
+import warstuff.entity.EntitySmokeGrenade;
 import warstuff.registry.WBlocks;
+import warstuff.registry.WEffects;
 import warstuff.registry.WItems;
 
 /**
@@ -117,6 +121,7 @@ public final class AuditHook {
         checkArmor();
         prepareExplosions();
         checkMolotov();
+        checkSmokeGrenade();
     }
 
     private static AABB wideArea() {
@@ -354,5 +359,41 @@ public final class AuditHook {
 
         System.out.println("WARSTUFF-AUDIT smoke molotov " + (molotov.isRemoved() && fire)
                 + " (gone=" + molotov.isRemoved() + ", fire=" + fire + ")");
+    }
+
+    /**
+     * Дымовая граната: после фитиля не взрывается, а дымит; живые в облаке получают
+     * слепоту и собственный эффект warstuff:smoked. Свидетель - стойка для брони.
+     */
+    private static void checkSmokeGrenade() {
+        level.getEntitiesOfClass(EntitySmokeGrenade.class, wideArea()).forEach(Entity::discard);
+        BlockPos origin = platform(nearSpawn(28, -28));
+        EntitySmokeGrenade smoke = new EntitySmokeGrenade(level, fakePlayer(), 0.0F);
+        smoke.setPos(origin.getX() + 0.5, origin.getY() + 1.0, origin.getZ() + 0.5);
+        level.addFreshEntity(smoke);
+
+        ArmorStand witness = new ArmorStand(EntityType.ARMOR_STAND, level);
+        witness.setPos(origin.getX() + 2.0, origin.getY() + 1.0, origin.getZ() + 0.5);
+        level.addFreshEntity(witness);
+
+        // фитиль 50 тиков, затем облако
+        for (int i = 0; i < 60; i++) {
+            smoke.tick();
+        }
+        boolean smoking = smoke.isSmoking();
+        for (int i = 0; i < 20; i++) {
+            smoke.tick();
+        }
+        boolean effects = witness.hasEffect(MobEffects.BLINDNESS) && witness.hasEffect(WEffects.SMOKED);
+        boolean alive = !smoke.isRemoved();
+        boolean noCrater = level.getBlockState(origin).is(Blocks.STONE);
+
+        System.out.println("WARSTUFF-AUDIT smoke smoke_grenade "
+                + (smoking && effects && alive && noCrater)
+                + " (smoking=" + smoking + ", effects=" + effects + ", alive=" + alive
+                + ", noCrater=" + noCrater + ")");
+
+        witness.discard();
+        smoke.discard();
     }
 }

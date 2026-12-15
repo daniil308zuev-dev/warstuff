@@ -11,6 +11,7 @@ import warstuff.entity.EntityBomb;
 import warstuff.entity.EntityDynamite;
 import warstuff.entity.EntityGrenade;
 import warstuff.entity.EntityMolotov;
+import warstuff.entity.EntitySmokeGrenade;
 
 /**
  * Сущности мода.
@@ -30,6 +31,7 @@ public final class WEntities {
     public static DeferredHolder<EntityType<?>, EntityType<EntityDynamite>> DYNAMITE;
     public static DeferredHolder<EntityType<?>, EntityType<EntityGrenade>> GRENADE;
     public static DeferredHolder<EntityType<?>, EntityType<EntityMolotov>> MOLOTOV;
+    public static DeferredHolder<EntityType<?>, EntityType<EntitySmokeGrenade>> SMOKE_GRENADE;
 
     private WEntities() {
     }
@@ -51,6 +53,10 @@ public final class WEntities {
                 .sized(0.25F, 0.25F)
                 .clientTrackingRange(4)
                 .updateInterval(4));
+        SMOKE_GRENADE = register("smokegrenade", EntityType.Builder.<EntitySmokeGrenade>of(EntitySmokeGrenade::new, MobCategory.MISC)
+                .sized(0.25F, 0.25F)
+                .clientTrackingRange(64)
+                .updateInterval(2));
     }
 
     private static <T extends Entity> DeferredHolder<EntityType<?>, EntityType<T>> register(String name, EntityType.Builder<T> builder) {

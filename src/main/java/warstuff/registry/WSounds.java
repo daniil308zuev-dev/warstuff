@@ -27,6 +27,9 @@ public final class WSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> EXPLOSION_DYNAMITE = register("explosion.dynamite");
     public static final DeferredHolder<SoundEvent, SoundEvent> EXPLOSION_BOMB = register("explosion.bomb");
 
+    /** Шипение выпуска дыма у дымовой гранаты. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SMOKE_HISS = register("smoke.hiss");
+
     private WSounds() {
     }
 

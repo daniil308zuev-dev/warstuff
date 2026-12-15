@@ -15,6 +15,10 @@ public final class WParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SHRAPNEL =
             PARTICLES.register("shrapnel", () -> new SimpleParticleType(false));
 
+    /** Свой дым дымовой гранаты: крупный растущий клуб. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SMOKE =
+            PARTICLES.register("smoke", () -> new SimpleParticleType(false));
+
     private WParticles() {
     }
 }

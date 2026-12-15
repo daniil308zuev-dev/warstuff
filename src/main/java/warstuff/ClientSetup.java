@@ -7,6 +7,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import warstuff.client.ShrapnelParticle;
+import warstuff.client.SmokeCloudParticle;
 import warstuff.registry.WEntities;
 import warstuff.registry.WParticles;
 
@@ -27,11 +28,13 @@ public final class ClientSetup {
         event.registerEntityRenderer(WEntities.DYNAMITE.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(WEntities.GRENADE.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(WEntities.MOLOTOV.get(), ThrownItemRenderer::new);
-        WarStuff.LOGGER.info("WarStuff: рендереры летящих предметов зарегистрированы (бомба, динамит, граната, молотов)");
+        event.registerEntityRenderer(WEntities.SMOKE_GRENADE.get(), ThrownItemRenderer::new);
+        WarStuff.LOGGER.info("WarStuff: рендереры летящих предметов зарегистрированы (бомба, динамит, граната, молотов, дымовая)");
     }
 
     @SubscribeEvent
     public static void registerParticles(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(WParticles.SHRAPNEL.get(), ShrapnelParticle.Provider::new);
+        event.registerSpriteSet(WParticles.SMOKE.get(), SmokeCloudParticle.Provider::new);
     }
 }

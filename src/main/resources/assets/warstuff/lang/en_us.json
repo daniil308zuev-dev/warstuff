@@ -55,6 +55,7 @@
   "block.warstuff.wssmalltent": "Snow Small Tent",
   "block.warstuff.wswindow": "Snow Window",
   "effect.warstuff.burning": "Burning",
+  "effect.warstuff.smoked": "In Smoke",
   "item.warstuff.wbigmedkit": "Big Medical Kit",
   "item.warstuff.wbomb": "Bomb",
   "item.warstuff.wcarbonplating": "Carbon Plating",
@@ -90,6 +91,7 @@
   "item.warstuff.wshelmet": "Snow Helmet",
   "item.warstuff.wslegs": "Snow Legs",
   "item.warstuff.wsmallmedkit": "Small Medical Kit",
+  "item.warstuff.wsmokegrenade": "Smoke Grenade",
   "item.warstuff.wwatercanteenempty": "Empty Water Canteen",
   "item.warstuff.wwatercanteenfull": "Full Water Canteen",
   "subtitles.warstuff.explosion_bomb": "Bomb booms",
@@ -98,5 +100,6 @@
   "subtitles.warstuff.molotov_break": "Glass shatters",
   "subtitles.warstuff.molotov_ignite": "Fire flares",
   "subtitles.warstuff.molotov_throw": "Bottle flies",
+  "subtitles.warstuff.smoke_hiss": "Smoke hisses",
   "itemGroup.wTab": "WarStuff"
 }

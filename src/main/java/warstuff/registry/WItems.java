@@ -16,6 +16,7 @@ import warstuff.entity.EntityDynamite;
 import warstuff.entity.EntityGrenade;
 import warstuff.item.wMedKit;
 import warstuff.item.wMolotov;
+import warstuff.entity.EntitySmokeGrenade;
 import warstuff.item.wThrowable;
 import warstuff.item.wWaterCanteen;
 
@@ -75,6 +76,9 @@ public final class WItems {
 
     /** Коктейль Молотова - новинка 2.1, в 1.7.10 его не было. */
     public static DeferredItem<Item> MOLOTOV;
+
+    /** Дымовая граната - новинка 2.1: не взрывается, а выпускает облако дыма. */
+    public static DeferredItem<Item> SMOKE_GRENADE;
 
     private WItems() {
     }
@@ -196,6 +200,8 @@ public final class WItems {
         blockItem(WBlocks.WSWINDOW);
 
         MOLOTOV = item("wmolotov", props -> new wMolotov(props.stacksTo(16)));
+        SMOKE_GRENADE = item("wsmokegrenade",
+                props -> new wThrowable(props.stacksTo(16), 0.0F, EntitySmokeGrenade::new));
     }
 
     private static DeferredItem<ArmorItem> armor(String name, net.minecraft.core.Holder<net.minecraft.world.item.ArmorMaterial> material,

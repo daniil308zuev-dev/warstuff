@@ -34,5 +34,11 @@
     "sounds": [
       "warstuff:explosion_bomb"
     ]
+  },
+  "smoke.hiss": {
+    "subtitle": "subtitles.warstuff.smoke_hiss",
+    "sounds": [
+      "warstuff:smoke_hiss"
+    ]
   }
 }

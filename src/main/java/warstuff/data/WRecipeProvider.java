@@ -39,6 +39,16 @@ public class WRecipeProvider extends RecipeProvider {
                 .define('B', ing("minecraft:glass_bottle"))
                 .unlockedBy("has_b", has(item("minecraft:glass_bottle")))
                 .save(recipeOutput, ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "wmolotov"));
+        // Дымовая граната - новинка 2.1: порох (фитиль) + шерсть (дым) + железо (корпус).
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, item("warstuff:wsmokegrenade"), 1)
+                .pattern(" G ")
+                .pattern(" W ")
+                .pattern(" I ")
+                .define('G', ing("minecraft:gunpowder"))
+                .define('W', ing("minecraft:white_wool"))
+                .define('I', ing("minecraft:iron_ingot"))
+                .unlockedBy("has_i", has(item("minecraft:iron_ingot")))
+                .save(recipeOutput, ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "wsmokegrenade"));
         ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, item("warstuff:wfhelmet"), 1)
                 .pattern("XXX")
                 .pattern("X X")

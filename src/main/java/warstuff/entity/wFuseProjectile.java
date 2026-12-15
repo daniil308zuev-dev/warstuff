@@ -63,12 +63,20 @@ public abstract class wFuseProjectile extends ThrowableItemProjectile {
         this.setDeltaMovement(motion);
 
         if (this.fuse++ >= FUSE_TICKS) {
-            this.discard();
-            if (!this.level().isClientSide) {
-                this.explode();
-            }
+            this.onFuseEnd();
         } else if (this.level().isClientSide) {
             this.level().addParticle(ParticleTypes.SMOKE, this.getX(), this.getY() + 0.5, this.getZ(), 0.0, 0.0, 0.0);
+        }
+    }
+
+    /**
+     * Что делать, когда фитиль догорел: по умолчанию снаряд исчезает и взрывается.
+     * Дымовая граната переопределяет это и переходит в режим дымления, не взрываясь.
+     */
+    protected void onFuseEnd() {
+        this.discard();
+        if (!this.level().isClientSide) {
+            this.explode();
         }
     }
 
