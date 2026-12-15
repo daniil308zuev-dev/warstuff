@@ -3,7 +3,7 @@
   "textures": {
     "particle": "minecraft:block/red_concrete",
     "red": "minecraft:block/red_concrete",
-    "tan": "minecraft:block/smooth_sandstone"
+    "tan": "minecraft:block/sandstone_top"
   },
   "elements": [
     {

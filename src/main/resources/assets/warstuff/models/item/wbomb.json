@@ -4,7 +4,7 @@
     "particle": "minecraft:block/black_concrete",
     "black": "minecraft:block/black_concrete",
     "darkmetal": "minecraft:block/gray_concrete",
-    "tan": "minecraft:block/smooth_sandstone"
+    "tan": "minecraft:block/sandstone_top"
   },
   "elements": [
     {
