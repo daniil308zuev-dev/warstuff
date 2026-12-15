@@ -1,6 +1,8 @@
 package warstuff.entity;
 
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.Holder;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
@@ -10,6 +12,7 @@ import net.minecraft.world.phys.Vec3;
 import warstuff.registry.WEntities;
 import warstuff.registry.WItems;
 import warstuff.registry.WParticles;
+import warstuff.registry.WSounds;
 
 /** Граната 1.7.10: та же физика, взрыв на 3.5 (M67 - 4.0). Эффект - осколки + урон осколками. */
 public class EntityGrenade extends wFuseProjectile {
@@ -28,6 +31,12 @@ public class EntityGrenade extends wFuseProjectile {
     @Override
     protected Item getDefaultItem() {
         return WItems.GRENADE.get();
+    }
+
+    /** Граната: резкий хлопок со звоном осколков. */
+    @Override
+    protected Holder<SoundEvent> explosionSound() {
+        return WSounds.EXPLOSION_GRENADE;
     }
 
     /** Граната - осколочная: разброс мелких осколков плюс урон осколками в радиусе. */

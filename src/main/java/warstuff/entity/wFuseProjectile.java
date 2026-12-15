@@ -2,8 +2,10 @@ package warstuff.entity;
 
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
@@ -12,6 +14,7 @@ import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import warstuff.registry.WSounds;
 
 /**
  * Общая физика бомбы, динамита и гранаты.
@@ -71,11 +74,20 @@ public abstract class wFuseProjectile extends ThrowableItemProjectile {
 
     private void explode() {
         Level lvl = this.level();
-        // Без огня: гранаты и динамит не поджигают (флаг fire=false).
-        lvl.explode(null, this.getX(), this.getY(), this.getZ(), this.damage, false, Level.ExplosionInteraction.TNT);
+        // Без огня (fire=false) и со своим звуком взрыва вместо ванильного GENERIC_EXPLODE.
+        lvl.explode(null, null, null,
+                this.getX(), this.getY(), this.getZ(), this.damage, false,
+                Level.ExplosionInteraction.TNT,
+                ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER,
+                explosionSound());
         if (lvl instanceof ServerLevel serverLevel) {
             explodeEffect(serverLevel);
         }
+    }
+
+    /** Свой звук взрыва; подклассы подменяют его под свой характер. */
+    protected Holder<SoundEvent> explosionSound() {
+        return WSounds.EXPLOSION_BOMB;
     }
 
     /** Эффект взрыва по умолчанию (бомба): умеренная пыль и обломки, без осколков. */

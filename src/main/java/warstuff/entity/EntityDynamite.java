@@ -1,6 +1,8 @@
 package warstuff.entity;
 
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.Holder;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
@@ -8,6 +10,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import warstuff.registry.WEntities;
 import warstuff.registry.WItems;
+import warstuff.registry.WSounds;
 
 /** Динамит 1.7.10: та же физика, взрыв на 2.5 (связка - 10.5). Эффект - сильный выброс пыли и искры. */
 public class EntityDynamite extends wFuseProjectile {
@@ -26,6 +29,12 @@ public class EntityDynamite extends wFuseProjectile {
     @Override
     protected Item getDefaultItem() {
         return WItems.DYNAMITE.get();
+    }
+
+    /** Динамит: глубокий фугас с длинным гулом. */
+    @Override
+    protected Holder<SoundEvent> explosionSound() {
+        return WSounds.EXPLOSION_DYNAMITE;
     }
 
     /** Динамит - фугас: много пыли/обломков и искры, но без осколочного урона. */

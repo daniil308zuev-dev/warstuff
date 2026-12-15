@@ -16,5 +16,23 @@
     "sounds": [
       "warstuff:molotov_ignite"
     ]
+  },
+  "explosion.grenade": {
+    "subtitle": "subtitles.warstuff.explosion_grenade",
+    "sounds": [
+      "warstuff:explosion_grenade"
+    ]
+  },
+  "explosion.dynamite": {
+    "subtitle": "subtitles.warstuff.explosion_dynamite",
+    "sounds": [
+      "warstuff:explosion_dynamite"
+    ]
+  },
+  "explosion.bomb": {
+    "subtitle": "subtitles.warstuff.explosion_bomb",
+    "sounds": [
+      "warstuff:explosion_bomb"
+    ]
   }
 }

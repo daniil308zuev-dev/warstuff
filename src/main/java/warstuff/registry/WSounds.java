@@ -22,6 +22,11 @@ public final class WSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> MOLOTOV_BREAK = register("molotov.break");
     public static final DeferredHolder<SoundEvent, SoundEvent> MOLOTOV_IGNITE = register("molotov.ignite");
 
+    /** Свои взрывы: граната (резкий с осколками), динамит (глубокий фугас), бомба (округлый). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> EXPLOSION_GRENADE = register("explosion.grenade");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EXPLOSION_DYNAMITE = register("explosion.dynamite");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EXPLOSION_BOMB = register("explosion.bomb");
+
     private WSounds() {
     }
 
