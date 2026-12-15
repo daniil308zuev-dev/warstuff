@@ -99,17 +99,18 @@ public class EntitySmokeGrenade extends wFuseProjectile {
 
     /** Плотное облако: своя частица дыма плюс ванильный белый дым для объёма. */
     private void emitSmoke(ServerLevel level) {
-        double spread = RADIUS * 0.55;
+        // Плотное пятно: частицы ближе к центру, их больше за тик.
+        double spread = RADIUS * 0.45;
         level.sendParticles(WParticles.SMOKE.get(),
                 this.getX(), this.getY() + 0.5, this.getZ(),
-                6, spread, 0.7, spread, 0.012);
+                9, spread, 0.75, spread, 0.010);
         level.sendParticles(ParticleTypes.WHITE_SMOKE,
                 this.getX(), this.getY() + 0.4, this.getZ(),
-                3, spread * 0.7, 0.5, spread * 0.7, 0.008);
-        if (this.random.nextInt(4) == 0) {
+                4, spread * 0.8, 0.55, spread * 0.8, 0.006);
+        if (this.random.nextInt(3) == 0) {
             level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE,
                     this.getX(), this.getY() + 0.3, this.getZ(),
-                    1, spread * 0.4, 0.2, spread * 0.4, 0.004);
+                    1, spread * 0.5, 0.25, spread * 0.5, 0.003);
         }
     }
 

@@ -24,13 +24,13 @@ public class SmokeCloudParticle extends TextureSheetParticle {
         this.xd = vx * 0.15;
         this.yd = vy * 0.1 + 0.012;
         this.zd = vz * 0.15;
-        this.lifetime = 50 + this.random.nextInt(40);
-        this.quadSize = 0.8F + this.random.nextFloat() * 0.9F;
+        this.lifetime = 60 + this.random.nextInt(50);
+        this.quadSize = 1.15F + this.random.nextFloat() * 1.05F;
         float grey = 0.66F + this.random.nextFloat() * 0.16F;
         this.rCol = grey;
         this.gCol = grey;
         this.bCol = Math.min(1.0F, grey * 1.02F);
-        this.alpha = 0.55F;
+        this.alpha = 0.88F;
         this.setSpriteFromAge(sprites);
     }
 
@@ -51,7 +51,7 @@ public class SmokeCloudParticle extends TextureSheetParticle {
 
         this.setSpriteFromAge(this.sprites);
         this.move(this.xd, this.yd, this.zd);
-        this.quadSize *= 1.013F;
+        this.quadSize *= 1.012F;
         this.xd *= 0.95;
         this.zd *= 0.95;
         this.yd = this.yd * 0.97 + 0.003;
@@ -61,7 +61,8 @@ public class SmokeCloudParticle extends TextureSheetParticle {
         }
 
         float progress = (float) this.age / (float) this.lifetime;
-        this.setAlpha(0.62F * (1.0F - progress));
+        // плотный клуб держится дольше и только к концу рассеивается
+        this.setAlpha(0.88F * (1.0F - progress * progress));
     }
 
     public static class Provider implements ParticleProvider<SimpleParticleType> {
