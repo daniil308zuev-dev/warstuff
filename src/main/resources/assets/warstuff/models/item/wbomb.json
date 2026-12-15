@@ -1,10 +1,10 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "warstuff:item3d/black",
-    "black": "warstuff:item3d/black",
-    "darkmetal": "warstuff:item3d/darkmetal",
-    "tan": "warstuff:item3d/tan"
+    "particle": "minecraft:block/black_concrete",
+    "black": "minecraft:block/black_concrete",
+    "darkmetal": "minecraft:block/gray_concrete",
+    "tan": "minecraft:block/smooth_sandstone"
   },
   "elements": [
     {

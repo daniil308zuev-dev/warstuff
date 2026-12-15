@@ -1,10 +1,10 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "warstuff:item3d/metal",
-    "metal": "warstuff:item3d/metal",
-    "darkmetal": "warstuff:item3d/darkmetal",
-    "handleolive": "warstuff:item3d/handleolive"
+    "particle": "minecraft:block/iron_block",
+    "metal": "minecraft:block/iron_block",
+    "darkmetal": "minecraft:block/gray_concrete",
+    "handleolive": "minecraft:block/green_terracotta"
   },
   "elements": [
     {

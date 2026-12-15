@@ -1,9 +1,9 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "warstuff:item3d/red",
-    "red": "warstuff:item3d/red",
-    "tan": "warstuff:item3d/tan"
+    "particle": "minecraft:block/red_concrete",
+    "red": "minecraft:block/red_concrete",
+    "tan": "minecraft:block/smooth_sandstone"
   },
   "elements": [
     {

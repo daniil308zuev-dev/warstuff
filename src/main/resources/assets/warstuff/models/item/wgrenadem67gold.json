@@ -1,10 +1,10 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "warstuff:item3d/gold",
-    "gold": "warstuff:item3d/gold",
-    "golddark": "warstuff:item3d/golddark",
-    "metal": "warstuff:item3d/metal"
+    "particle": "minecraft:block/gold_block",
+    "gold": "minecraft:block/gold_block",
+    "golddark": "minecraft:block/yellow_terracotta",
+    "metal": "minecraft:block/iron_block"
   },
   "elements": [
     {

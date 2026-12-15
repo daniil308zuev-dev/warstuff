@@ -1,10 +1,10 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "warstuff:item3d/olivedark",
-    "olivedark": "warstuff:item3d/olivedark",
-    "darkmetal": "warstuff:item3d/darkmetal",
-    "metal": "warstuff:item3d/metal"
+    "particle": "minecraft:block/green_concrete",
+    "olivedark": "minecraft:block/green_concrete",
+    "darkmetal": "minecraft:block/gray_concrete",
+    "metal": "minecraft:block/iron_block"
   },
   "elements": [
     {
