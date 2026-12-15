@@ -18,12 +18,8 @@ public class EntityDynamite extends wFuseProjectile {
         super(type, level);
     }
 
-    public EntityDynamite(Level level, Player thrower, float damage) {
-        this(WEntities.DYNAMITE.get(), level, thrower, damage);
-    }
-
-    private EntityDynamite(EntityType<? extends EntityDynamite> type, Level level, Player thrower, float damage) {
-        super(type, level, thrower, damage);
+    public EntityDynamite(Level level, Player thrower, ThrowStats stats) {
+        super(WEntities.DYNAMITE.get(), level, thrower, stats.blastRadius(), stats.fuseTicks());
     }
 
     @Override

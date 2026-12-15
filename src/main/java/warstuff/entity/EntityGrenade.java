@@ -2,6 +2,7 @@ package warstuff.entity;
 
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.Holder;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
@@ -16,20 +17,21 @@ import warstuff.registry.WSounds;
 
 /** Граната 1.7.10: та же физика, взрыв на 3.5 (M67 - 4.0). Эффект - осколки + урон осколками. */
 public class EntityGrenade extends wFuseProjectile {
-    /** Радиус и максимальный урон осколков (механика 2.1, в 1.7.10 её не было). */
+    /** Значения осколков по умолчанию (M67); конкретные цифры приходят из {@link ThrowStats}. */
     public static final double FRAGMENT_RADIUS = 6.0;
     public static final float FRAGMENT_DAMAGE = 6.0F;
+
+    private float fragmentDamage = FRAGMENT_DAMAGE;
+    private double fragmentRadius = FRAGMENT_RADIUS;
 
     public EntityGrenade(EntityType<? extends EntityGrenade> type, Level level) {
         super(type, level);
     }
 
-    public EntityGrenade(Level level, Player thrower, float damage) {
-        this(WEntities.GRENADE.get(), level, thrower, damage);
-    }
-
-    private EntityGrenade(EntityType<? extends EntityGrenade> type, Level level, Player thrower, float damage) {
-        super(type, level, thrower, damage);
+    public EntityGrenade(Level level, Player thrower, ThrowStats stats) {
+        super(WEntities.GRENADE.get(), level, thrower, stats.blastRadius(), stats.fuseTicks());
+        this.fragmentDamage = stats.fragmentDamage();
+        this.fragmentRadius = stats.fragmentRadius();
     }
 
     @Override
@@ -52,6 +54,22 @@ public class EntityGrenade extends wFuseProjectile {
             level.sendParticles(WParticles.SHRAPNEL.get(), this.getX(), this.getY(), this.getZ(), 0, dir.x, dir.y, dir.z, 0.5);
         }
         burst(level, ParticleTypes.SMOKE, 10, 0.4);
-        fragmentDamage(level, FRAGMENT_RADIUS, FRAGMENT_DAMAGE);
+        fragmentDamage(level, this.fragmentRadius, this.fragmentDamage);
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putFloat("FragDamage", this.fragmentDamage);
+        tag.putDouble("FragRadius", this.fragmentRadius);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("FragDamage")) {
+            this.fragmentDamage = tag.getFloat("FragDamage");
+            this.fragmentRadius = tag.getDouble("FragRadius");
+        }
     }
 }

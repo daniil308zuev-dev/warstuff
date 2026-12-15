@@ -43,10 +43,8 @@ public class EntitySmokeGrenade extends wFuseProjectile {
         super(type, level);
     }
 
-    public EntitySmokeGrenade(Level level, Player thrower, float damage) {
-        this(WEntities.SMOKE_GRENADE.get(), level);
-        this.setOwner(thrower);
-        this.setPos(thrower.getX(), thrower.getEyeY() - 0.1, thrower.getZ());
+    public EntitySmokeGrenade(Level level, Player thrower, ThrowStats stats) {
+        super(WEntities.SMOKE_GRENADE.get(), level, thrower, 0.0F, stats.fuseTicks());
     }
 
     @Override

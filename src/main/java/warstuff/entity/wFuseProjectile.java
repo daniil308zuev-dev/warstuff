@@ -29,10 +29,11 @@ import warstuff.registry.WSounds;
  * динамит - сильный выброс пыли и искры, граната - разброс осколков плюс урон осколками.</p>
  */
 public abstract class wFuseProjectile extends ThrowableItemProjectile {
-    /** Время фитиля в тиках (50 = 2.5 с), как в 1.7.10. */
+    /** Фитиль по умолчанию (50 тиков = 2.5 с), как в 1.7.10. */
     public static final int FUSE_TICKS = 50;
 
     private int fuse;
+    private int fuseTicks = FUSE_TICKS;
     private float damage;
 
     protected wFuseProjectile(EntityType<? extends wFuseProjectile> type, Level level) {
@@ -40,10 +41,16 @@ public abstract class wFuseProjectile extends ThrowableItemProjectile {
     }
 
     protected wFuseProjectile(EntityType<? extends wFuseProjectile> type, Level level, Player thrower, float damage) {
+        this(type, level, thrower, damage, FUSE_TICKS);
+    }
+
+    protected wFuseProjectile(EntityType<? extends wFuseProjectile> type, Level level, Player thrower,
+            float damage, int fuseTicks) {
         this(type, level);
         this.setOwner(thrower);
         this.setPos(thrower.getX(), thrower.getEyeY() - 0.1, thrower.getZ());
         this.damage = damage;
+        this.fuseTicks = fuseTicks;
     }
 
     @Override
@@ -63,7 +70,7 @@ public abstract class wFuseProjectile extends ThrowableItemProjectile {
 
         this.setDeltaMovement(motion);
 
-        if (this.fuse++ >= FUSE_TICKS) {
+        if (this.fuse++ >= this.fuseTicks) {
             this.onFuseEnd();
         } else if (this.level().isClientSide) {
             this.level().addParticle(ParticleTypes.SMOKE, this.getX(), this.getY() + 0.5, this.getZ(), 0.0, 0.0, 0.0);
@@ -141,6 +148,7 @@ public abstract class wFuseProjectile extends ThrowableItemProjectile {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putByte("Fuse", (byte) this.fuse);
+        tag.putInt("FuseTicks", this.fuseTicks);
         tag.putFloat("Damage", this.damage);
     }
 
@@ -148,6 +156,8 @@ public abstract class wFuseProjectile extends ThrowableItemProjectile {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         this.fuse = tag.getByte("Fuse");
+        int savedFuseTicks = tag.getInt("FuseTicks");
+        this.fuseTicks = savedFuseTicks > 0 ? savedFuseTicks : FUSE_TICKS;
         this.damage = tag.getFloat("Damage");
     }
 }

@@ -9,6 +9,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import warstuff.entity.ThrowStats;
 import warstuff.entity.wFuseProjectile;
 
 /**
@@ -19,31 +20,36 @@ import warstuff.entity.wFuseProjectile;
  * разброс совпадают с {@code EntityThrowable}: 1.5 блока за тик, разброс 1.0. Предмет
  * расходуется и в творческом режиме — как в оригинале.</p>
  *
- * <p>В тултипе показываются характеристики: время фитиля, радиус взрыва (если он есть) и
- * дополнительные строки, которые передаёт предмет (осколки у гранат, дым у дымовой).</p>
+ * <p>Характеристики приходят из {@link ThrowStats}: из них же строятся строки тултипа
+ * (фитиль, радиус взрыва, осколки), поэтому подсказка всегда совпадает с поведением.</p>
  */
 public class wThrowable extends Item {
-    private final float damage;
+    private final ThrowStats stats;
     private final ProjectileFactory factory;
     private final TooltipAppender extraTooltip;
 
-    public wThrowable(Properties properties, float damage, ProjectileFactory factory) {
-        this(properties, damage, factory, null);
+    public wThrowable(Properties properties, ThrowStats stats, ProjectileFactory factory) {
+        this(properties, stats, factory, null);
     }
 
-    public wThrowable(Properties properties, float damage, ProjectileFactory factory,
+    public wThrowable(Properties properties, ThrowStats stats, ProjectileFactory factory,
             TooltipAppender extraTooltip) {
         super(properties);
-        this.damage = damage;
+        this.stats = stats;
         this.factory = factory;
         this.extraTooltip = extraTooltip;
+    }
+
+    /** Характеристики снаряда (используются в том числе аудитом). */
+    public ThrowStats stats() {
+        return this.stats;
     }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (!level.isClientSide) {
-            wFuseProjectile projectile = this.factory.create(level, player, this.damage);
+            wFuseProjectile projectile = this.factory.create(level, player, this.stats);
             // Снаряд несёт брошенный предмет, чтобы рисоваться его летящей текстурой.
             projectile.setItem(stack);
             projectile.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, 1.5F, 1.0F);
@@ -57,9 +63,13 @@ public class wThrowable extends Item {
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context,
             List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(WTooltip.stat("tooltip.warstuff.fuse", WTooltip.num(wFuseProjectile.FUSE_TICKS / 20.0)));
-        if (this.damage > 0.0F) {
-            tooltip.add(WTooltip.stat("tooltip.warstuff.blast_radius", WTooltip.num(this.damage)));
+        tooltip.add(WTooltip.stat("tooltip.warstuff.fuse", WTooltip.num(this.stats.fuseTicks() / 20.0)));
+        if (this.stats.hasBlast()) {
+            tooltip.add(WTooltip.stat("tooltip.warstuff.blast_radius", WTooltip.num(this.stats.blastRadius())));
+        }
+        if (this.stats.hasFragments()) {
+            tooltip.add(WTooltip.stat("tooltip.warstuff.fragments",
+                    WTooltip.num(this.stats.fragmentDamage()), WTooltip.num(this.stats.fragmentRadius())));
         }
         if (this.extraTooltip != null) {
             this.extraTooltip.append(tooltip);
@@ -69,7 +79,7 @@ public class wThrowable extends Item {
 
     @FunctionalInterface
     public interface ProjectileFactory {
-        wFuseProjectile create(Level level, Player thrower, float damage);
+        wFuseProjectile create(Level level, Player thrower, ThrowStats stats);
     }
 
     /** Дополнительные строки тултипа под конкретный снаряд. */

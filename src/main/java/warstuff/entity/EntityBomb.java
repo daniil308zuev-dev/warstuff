@@ -13,12 +13,8 @@ public class EntityBomb extends wFuseProjectile {
         super(type, level);
     }
 
-    public EntityBomb(Level level, Player thrower, float damage) {
-        this(WEntities.BOMB.get(), level, thrower, damage);
-    }
-
-    private EntityBomb(EntityType<? extends EntityBomb> type, Level level, Player thrower, float damage) {
-        super(type, level, thrower, damage);
+    public EntityBomb(Level level, Player thrower, ThrowStats stats) {
+        super(WEntities.BOMB.get(), level, thrower, stats.blastRadius(), stats.fuseTicks());
     }
 
     @Override

@@ -20,6 +20,7 @@ import warstuff.entity.EntityGrenade;
 import warstuff.item.wMedKit;
 import warstuff.item.wMolotov;
 import warstuff.entity.EntitySmokeGrenade;
+import warstuff.entity.ThrowStats;
 import warstuff.item.wThrowable;
 import warstuff.item.wWaterCanteen;
 import warstuff.item.WTooltip;
@@ -129,17 +130,27 @@ public final class WItems {
         KNIFE2 = item("wknife2", props -> sword(props, WMaterials.TACTICAL_KNIFE));
         KNIFE3 = item("wknife3", props -> sword(props, WMaterials.ARMY_KNIFE));
 
-        BOMB = item("wbomb", props -> new wThrowable(props.stacksTo(1), 1.5F, EntityBomb::new));
-        DYNAMITE = item("wdynamite", props -> new wThrowable(props.stacksTo(1), 2.5F, EntityDynamite::new));
-        GRENADE = item("wgrenade", props -> new wThrowable(props.stacksTo(1), 3.5F, EntityGrenade::new, fragments()));
-        GRENADE_M67 = item("wgrenadem67", props -> new wThrowable(props.stacksTo(1), 4.0F, EntityGrenade::new, fragments()));
-        GRENADE_M67_GOLD = item("wgrenadem67gold", props -> new wThrowable(props.stacksTo(1), 4.0F, EntityGrenade::new, fragments()));
-        DYNAMITE_BUNDLE = item("wdynamitebundle", props -> new wThrowable(props.stacksTo(1), 10.5F, EntityDynamite::new));
+        // Взрывчатка: ThrowStats(радиус взрыва, фитиль в тиках, урон осколков, радиус осколков).
+        // Бомба и динамит - без осколков. Гранаты различаются мощностью и осколками:
+        // Mk2 - лёгкая, M67 - базовая, золотая M67 - усиленная с коротким фитилём.
+        BOMB = item("wbomb", props -> new wThrowable(props.stacksTo(1),
+                new ThrowStats(1.5F, 50, 0.0F, 0.0), EntityBomb::new));
+        DYNAMITE = item("wdynamite", props -> new wThrowable(props.stacksTo(1),
+                new ThrowStats(2.5F, 50, 0.0F, 0.0), EntityDynamite::new));
+        GRENADE = item("wgrenade", props -> new wThrowable(props.stacksTo(1),
+                new ThrowStats(3.5F, 50, 5.0F, 5.0), EntityGrenade::new));
+        GRENADE_M67 = item("wgrenadem67", props -> new wThrowable(props.stacksTo(1),
+                new ThrowStats(4.0F, 50, 6.0F, 6.0), EntityGrenade::new));
+        GRENADE_M67_GOLD = item("wgrenadem67gold", props -> new wThrowable(props.stacksTo(1),
+                new ThrowStats(4.5F, 40, 8.0F, 7.0), EntityGrenade::new));
+        DYNAMITE_BUNDLE = item("wdynamitebundle", props -> new wThrowable(props.stacksTo(1),
+                new ThrowStats(10.5F, 50, 0.0F, 0.0), EntityDynamite::new));
 
         // Новинки 2.1 стоят рядом с остальной взрывчаткой, а не в конце вкладки.
         MOLOTOV = item("wmolotov", props -> new wMolotov(props.stacksTo(16)));
         SMOKE_GRENADE = item("wsmokegrenade",
-                props -> new wThrowable(props.stacksTo(16), 0.0F, EntitySmokeGrenade::new, smokeTooltip()));
+                props -> new wThrowable(props.stacksTo(16), new ThrowStats(0.0F, 50, 0.0F, 0.0),
+                        EntitySmokeGrenade::new, smokeTooltip()));
 
         blockItem(WBlocks.WKEEPCLEAR1);
         blockItem(WBlocks.WKEEPCLEAR2);
@@ -231,12 +242,6 @@ public final class WItems {
                 props -> new wHintBlockItem(block.get(), props, tooltipKey));
         ALL.add(item);
         return item;
-    }
-
-    /** Строка об осколках для гранат. */
-    private static wThrowable.TooltipAppender fragments() {
-        return tooltip -> tooltip.add(WTooltip.stat("tooltip.warstuff.fragments",
-                WTooltip.num(EntityGrenade.FRAGMENT_DAMAGE), WTooltip.num(EntityGrenade.FRAGMENT_RADIUS)));
     }
 
     /** Строки о зоне задымления для дымовой гранаты. */

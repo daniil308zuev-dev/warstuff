@@ -39,6 +39,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import warstuff.entity.EntityGrenade;
 import warstuff.entity.EntityMolotov;
 import warstuff.entity.EntitySmokeGrenade;
+import warstuff.entity.ThrowStats;
+import warstuff.item.wThrowable;
 import warstuff.registry.WBlocks;
 import warstuff.registry.WEffects;
 import warstuff.registry.WItems;
@@ -129,6 +131,7 @@ public final class AuditHook {
         checkMolotov();
         checkSmokeGrenade();
         checkTooltips();
+        checkGrenadeTiers();
     }
 
     private static AABB wideArea() {
@@ -309,7 +312,8 @@ public final class AuditHook {
         level.getEntitiesOfClass(EntityGrenade.class, wideArea()).forEach(Entity::discard);
 
         grenadeCrater = platform(nearSpawn(-20, -20));
-        EntityGrenade grenade = new EntityGrenade(level, fakePlayer(), 3.5F);
+        EntityGrenade grenade = new EntityGrenade(level, fakePlayer(),
+                ((wThrowable) WItems.GRENADE.get()).stats());
         grenade.setPos(grenadeCrater.getX() + 0.5, grenadeCrater.getY() + 2.0, grenadeCrater.getZ() + 0.5);
         grenade.setDeltaMovement(0.0, 0.0, 0.0);
         level.addFreshEntity(grenade);
@@ -375,7 +379,8 @@ public final class AuditHook {
     private static void checkSmokeGrenade() {
         level.getEntitiesOfClass(EntitySmokeGrenade.class, wideArea()).forEach(Entity::discard);
         BlockPos origin = platform(nearSpawn(28, -28));
-        EntitySmokeGrenade smoke = new EntitySmokeGrenade(level, fakePlayer(), 0.0F);
+        EntitySmokeGrenade smoke = new EntitySmokeGrenade(level, fakePlayer(),
+                ((wThrowable) WItems.SMOKE_GRENADE.get()).stats());
         smoke.setPos(origin.getX() + 0.5, origin.getY() + 1.0, origin.getZ() + 0.5);
         level.addFreshEntity(smoke);
 
@@ -467,5 +472,75 @@ public final class AuditHook {
 
         System.out.println("WARSTUFF-AUDIT smoke tooltips " + (stats && knifeAttr && armorAttr)
                 + " (stats=" + stats + ", knifeAttr=" + knifeAttr + ", armorAttr=" + armorAttr + ")");
+    }
+
+    /** Аргументы строки тултипа с данным ключом (для проверки конкретных цифр). */
+    private static List<String> tooltipStatArgs(ItemStack stack, String key) {
+        List<Component> lines = stack.getTooltipLines(Item.TooltipContext.of(level), null,
+                TooltipFlag.Default.NORMAL);
+        for (Component line : lines) {
+            if (line.getContents() instanceof TranslatableContents tc && tc.getKey().equals(key)) {
+                List<String> args = new ArrayList<>();
+                for (Object arg : tc.getArgs()) {
+                    args.add(String.valueOf(arg));
+                }
+                return args;
+            }
+        }
+        return List.of();
+    }
+
+    /**
+     * Гранаты различаются по мощности и осколкам (2.1): Mk2 - лёгкая, M67 - базовая,
+     * золотая M67 - усиленная с коротким фитилём. Проверяем цифры в ThrowStats, аргументы
+     * тултипа и реальное время фитиля: за 45 тиков золотая (40) уже взорвалась, а Mk2 (50)
+     * ещё нет.
+     */
+    private static void checkGrenadeTiers() {
+        wThrowable mk2Item = (wThrowable) WItems.GRENADE.get();
+        wThrowable m67Item = (wThrowable) WItems.GRENADE_M67.get();
+        wThrowable goldItem = (wThrowable) WItems.GRENADE_M67_GOLD.get();
+
+        boolean statsOk = mk2Item.stats().equals(new ThrowStats(3.5F, 50, 5.0F, 5.0))
+                && m67Item.stats().equals(new ThrowStats(4.0F, 50, 6.0F, 6.0))
+                && goldItem.stats().equals(new ThrowStats(4.5F, 40, 8.0F, 7.0));
+
+        boolean tooltipOk = tooltipStatArgs(new ItemStack(mk2Item), "tooltip.warstuff.fuse").equals(List.of("2.5"))
+                && tooltipStatArgs(new ItemStack(mk2Item), "tooltip.warstuff.blast_radius").equals(List.of("3.5"))
+                && tooltipStatArgs(new ItemStack(mk2Item), "tooltip.warstuff.fragments").equals(List.of("5", "5"))
+                && tooltipStatArgs(new ItemStack(m67Item), "tooltip.warstuff.fuse").equals(List.of("2.5"))
+                && tooltipStatArgs(new ItemStack(m67Item), "tooltip.warstuff.blast_radius").equals(List.of("4"))
+                && tooltipStatArgs(new ItemStack(m67Item), "tooltip.warstuff.fragments").equals(List.of("6", "6"))
+                && tooltipStatArgs(new ItemStack(goldItem), "tooltip.warstuff.fuse").equals(List.of("2"))
+                && tooltipStatArgs(new ItemStack(goldItem), "tooltip.warstuff.blast_radius").equals(List.of("4.5"))
+                && tooltipStatArgs(new ItemStack(goldItem), "tooltip.warstuff.fragments").equals(List.of("8", "7"));
+
+        // Проверка фитиля на практике.
+        level.getEntitiesOfClass(EntityGrenade.class, wideArea()).forEach(Entity::discard);
+        BlockPos goldPos = platform(nearSpawn(-40, -40));
+        EntityGrenade gold = new EntityGrenade(level, fakePlayer(), goldItem.stats());
+        gold.setPos(goldPos.getX() + 0.5, goldPos.getY() + 2.0, goldPos.getZ() + 0.5);
+        gold.setDeltaMovement(0.0, 0.0, 0.0);
+        level.addFreshEntity(gold);
+
+        BlockPos mk2Pos = platform(nearSpawn(-40, -60));
+        EntityGrenade mk2 = new EntityGrenade(level, fakePlayer(), mk2Item.stats());
+        mk2.setPos(mk2Pos.getX() + 0.5, mk2Pos.getY() + 2.0, mk2Pos.getZ() + 0.5);
+        mk2.setDeltaMovement(0.0, 0.0, 0.0);
+        level.addFreshEntity(mk2);
+
+        for (int i = 0; i < 45; i++) {
+            if (!gold.isRemoved()) {
+                gold.tick();
+            }
+            if (!mk2.isRemoved()) {
+                mk2.tick();
+            }
+        }
+        boolean fuseOk = gold.isRemoved() && !mk2.isRemoved();
+        mk2.discard();
+
+        System.out.println("WARSTUFF-AUDIT smoke grenade_tiers " + (statsOk && tooltipOk && fuseOk)
+                + " (stats=" + statsOk + ", tooltip=" + tooltipOk + ", fuse=" + fuseOk + ")");
     }
 }
