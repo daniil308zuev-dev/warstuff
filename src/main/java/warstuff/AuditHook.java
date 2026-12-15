@@ -17,6 +17,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -201,6 +203,32 @@ public final class AuditHook {
                 && c.getItem(26).is(Items.PORKCHOP) && c.getItem(26).getCount() == 8
                 && c.getItem(18).is(Items.TORCH) && c.getItem(18).getCount() == 16;
         System.out.println("WARSTUFF-AUDIT smoke bigtent_loot " + bigOk);
+
+        // Малая палатка: два сундука склеены в двойной (западный LEFT, восточный RIGHT).
+        BlockPos smallOrigin = nearSpawn(10, 10);
+        boolean doubleChest = level.getBlockState(smallOrigin.offset(-1, 0, 1))
+                    .getValue(BlockStateProperties.CHEST_TYPE) == ChestType.LEFT
+                && level.getBlockState(smallOrigin.offset(0, 0, 1))
+                    .getValue(BlockStateProperties.CHEST_TYPE) == ChestType.RIGHT;
+        System.out.println("WARSTUFF-AUDIT smoke smalltent_doublechest " + doubleChest);
+
+        // Тыквы смотрят в комнату: у северной стены — на юг, у южной — на север.
+        boolean smallJack = level.getBlockState(smallOrigin.offset(1, 0, -2))
+                    .getValue(BlockStateProperties.HORIZONTAL_FACING) == Direction.SOUTH
+                && level.getBlockState(smallOrigin.offset(1, 0, 1))
+                    .getValue(BlockStateProperties.HORIZONTAL_FACING) == Direction.NORTH;
+        System.out.println("WARSTUFF-AUDIT smoke smalltent_jackfacing " + smallJack);
+
+        BlockPos bigOrigin = nearSpawn(40, 10);
+        boolean bigJack = level.getBlockState(bigOrigin.offset(4, 0, -2))
+                    .getValue(BlockStateProperties.HORIZONTAL_FACING) == Direction.SOUTH
+                && level.getBlockState(bigOrigin.offset(-4, 0, -2))
+                    .getValue(BlockStateProperties.HORIZONTAL_FACING) == Direction.SOUTH
+                && level.getBlockState(bigOrigin.offset(4, 0, 2))
+                    .getValue(BlockStateProperties.HORIZONTAL_FACING) == Direction.NORTH
+                && level.getBlockState(bigOrigin.offset(-4, 0, 2))
+                    .getValue(BlockStateProperties.HORIZONTAL_FACING) == Direction.NORTH;
+        System.out.println("WARSTUFF-AUDIT smoke bigtent_jackfacing " + bigJack);
     }
 
     private static void checkLight() {

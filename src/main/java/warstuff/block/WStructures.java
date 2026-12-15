@@ -1,10 +1,12 @@
 package warstuff.block;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /**
  * Таблицы структур палаток и бункеров, извлечённые из 1.7.10 без правок.
@@ -24,6 +26,7 @@ final class WStructures {
     private static final int CRAFTING_TABLE = 4;
     private static final int FURNACE = 5;
     private static final int JACK_O_LANTERN = 6;
+    private static final int JACK_O_LANTERN_SOUTH = 10;
     private static final int LADDER = 7;
     private static final int WALL_TORCH = 8;
     private static final int TRAPDOOR = 9;
@@ -78,7 +81,7 @@ final class WStructures {
             0, 0, 0, 1,
             0, 0, 2, 0,
             1, 0, -3, 0,
-            1, 0, -2, 6,
+            1, 0, -2, 10,
             1, 0, -1, 1,
             1, 0, 0, 1,
             1, 0, 1, 6,
@@ -326,7 +329,7 @@ final class WStructures {
             5, 0, 2, 0,
             5, 0, 3, 0,
             4, 0, -3, 0,
-            4, 0, -2, 6,
+            4, 0, -2, 10,
             4, 0, -1, 1,
             4, 0, 0, 1,
             4, 0, 1, 1,
@@ -424,7 +427,7 @@ final class WStructures {
             -3, 0, 5, 0,
             -3, 0, 6, 0,
             -4, 0, -3, 0,
-            -4, 0, -2, 6,
+            -4, 0, -2, 10,
             -4, 0, -1, 1,
             -4, 0, 0, 1,
             -4, 0, 1, 1,
@@ -1000,6 +1003,9 @@ final class WStructures {
             case CRAFTING_TABLE -> Blocks.CRAFTING_TABLE.defaultBlockState();
             case FURNACE -> Blocks.FURNACE.defaultBlockState();
             case JACK_O_LANTERN -> Blocks.JACK_O_LANTERN.defaultBlockState();
+            // Тыква у северной стены смотрит на юг, в комнату (в оригинале все были meta 2 = север).
+            case JACK_O_LANTERN_SOUTH -> Blocks.JACK_O_LANTERN.defaultBlockState()
+                    .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH);
             case LADDER -> Blocks.LADDER.defaultBlockState();
             case WALL_TORCH -> Blocks.WALL_TORCH.defaultBlockState();
             case TRAPDOOR -> Blocks.OAK_TRAPDOOR.defaultBlockState();
