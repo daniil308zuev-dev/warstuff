@@ -130,6 +130,11 @@ public final class WItems {
         GRENADE_M67_GOLD = item("wgrenadem67gold", props -> new wThrowable(props.stacksTo(1), 4.0F, EntityGrenade::new));
         DYNAMITE_BUNDLE = item("wdynamitebundle", props -> new wThrowable(props.stacksTo(1), 10.5F, EntityDynamite::new));
 
+        // Новинки 2.1 стоят рядом с остальной взрывчаткой, а не в конце вкладки.
+        MOLOTOV = item("wmolotov", props -> new wMolotov(props.stacksTo(16)));
+        SMOKE_GRENADE = item("wsmokegrenade",
+                props -> new wThrowable(props.stacksTo(16), 0.0F, EntitySmokeGrenade::new));
+
         blockItem(WBlocks.WKEEPCLEAR1);
         blockItem(WBlocks.WKEEPCLEAR2);
         blockItem(WBlocks.WHAZARDGLASS);
@@ -199,9 +204,6 @@ public final class WItems {
         blockItem(WBlocks.WDWINDOW);
         blockItem(WBlocks.WSWINDOW);
 
-        MOLOTOV = item("wmolotov", props -> new wMolotov(props.stacksTo(16)));
-        SMOKE_GRENADE = item("wsmokegrenade",
-                props -> new wThrowable(props.stacksTo(16), 0.0F, EntitySmokeGrenade::new));
     }
 
     private static DeferredItem<ArmorItem> armor(String name, net.minecraft.core.Holder<net.minecraft.world.item.ArmorMaterial> material,
