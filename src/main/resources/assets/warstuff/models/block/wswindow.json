@@ -2,5 +2,6 @@
   "parent": "minecraft:block/cube_all",
   "textures": {
     "all": "warstuff:block/wswindow"
-  }
+  },
+  "render_type": "minecraft:translucent"
 }

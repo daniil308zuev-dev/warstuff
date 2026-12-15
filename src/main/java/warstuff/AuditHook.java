@@ -12,8 +12,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -106,6 +108,7 @@ public final class AuditHook {
         // поэтому финальных камуфляжных клеток 211 (см. .legacy/structures.csv).
         checkStructure("bunker_camo", WBlocks.WSBUNKER.get(), WBlocks.SCAMO.get(), nearSpawn(70, 10),
                 211, -8, 3, -4, 4, -3, 3);
+        checkTentLoot();
 
         checkLight();
         checkMedkit();
@@ -177,6 +180,27 @@ public final class AuditHook {
         }
 
         System.out.println("WARSTUFF-AUDIT smoke " + key + " " + count + " (ожидалось " + expectedCamo + ")");
+    }
+
+    /** Лут сундуков палаток: малая — сундук в (0,0,+1), большая — в самом блоке (0,0,0). */
+    private static void checkTentLoot() {
+        BlockPos smallChest = nearSpawn(10, 10).offset(0, 0, 1);
+        boolean smallOk = level.getBlockEntity(smallChest) instanceof ChestBlockEntity c
+                && c.getItem(20).is(Items.RED_BED)
+                && c.getItem(21).is(Items.OAK_DOOR)
+                && c.getItem(23).is(Items.COAL) && c.getItem(23).getCount() == 16
+                && c.getItem(24).is(Items.PORKCHOP) && c.getItem(24).getCount() == 8
+                && c.getItem(13).is(Items.TORCH) && c.getItem(13).getCount() == 16;
+        System.out.println("WARSTUFF-AUDIT smoke smalltent_loot " + smallOk);
+
+        BlockPos bigChest = nearSpawn(40, 10);
+        boolean bigOk = level.getBlockEntity(bigChest) instanceof ChestBlockEntity c
+                && c.getItem(19).is(Items.RED_BED) && c.getItem(20).is(Items.RED_BED)
+                && c.getItem(21).is(Items.OAK_DOOR) && c.getItem(24).is(Items.OAK_DOOR)
+                && c.getItem(25).is(Items.COAL) && c.getItem(25).getCount() == 16
+                && c.getItem(26).is(Items.PORKCHOP) && c.getItem(26).getCount() == 8
+                && c.getItem(18).is(Items.TORCH) && c.getItem(18).getCount() == 16;
+        System.out.println("WARSTUFF-AUDIT smoke bigtent_loot " + bigOk);
     }
 
     private static void checkLight() {

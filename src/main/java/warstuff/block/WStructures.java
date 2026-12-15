@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
 final class WStructures {
     private static final int CAMO = 0;
     private static final int AIR = 1;
-    private static final int BIRCH_FENCE = 2;
+    private static final int OAK_FENCE = 2;
     private static final int CHEST = 3;
     private static final int CRAFTING_TABLE = 4;
     private static final int FURNACE = 5;
@@ -28,7 +28,7 @@ final class WStructures {
     private static final int WALL_TORCH = 8;
     private static final int TRAPDOOR = 9;
 
-    /** wSmallTent: 143 блоков. */
+    /** wSmallTent: 144 блока (143 из таблицы + сундук с лутом, который оригинал ставил последним). */
     static final int[] SMALL_TENT_PARTS = {
             0, -1, -3, 0,
             0, -1, -2, 0,
@@ -173,9 +173,10 @@ final class WStructures {
             1, 3, 0, 0,
             -1, 3, -1, 0,
             -1, 3, 0, 0,
+            0, 0, 1, 3,
     };
 
-    /** wBigTent: 477 блоков. */
+    /** wBigTent: 478 блоков (477 из таблицы + сундук с лутом, который оригинал ставил последним). */
     static final int[] BIG_TENT_PARTS = {
             6, -1, -3, 0,
             6, -1, -2, 0,
@@ -654,6 +655,7 @@ final class WStructures {
             -4, 3, 0, 0,
             -5, 3, 0, 0,
             -6, 3, 0, 0,
+            0, 0, 0, 3,
     };
 
     /** wBunker: 319 блоков. */
@@ -993,7 +995,7 @@ final class WStructures {
         return switch (code) {
             case CAMO -> camo.defaultBlockState();
             case AIR -> Blocks.AIR.defaultBlockState();
-            case BIRCH_FENCE -> Blocks.BIRCH_FENCE.defaultBlockState();
+            case OAK_FENCE -> Blocks.OAK_FENCE.defaultBlockState();
             case CHEST -> Blocks.CHEST.defaultBlockState();
             case CRAFTING_TABLE -> Blocks.CRAFTING_TABLE.defaultBlockState();
             case FURNACE -> Blocks.FURNACE.defaultBlockState();

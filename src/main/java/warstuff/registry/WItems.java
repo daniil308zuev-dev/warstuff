@@ -195,7 +195,8 @@ public final class WItems {
         blockItem(WBlocks.WDWINDOW);
         blockItem(WBlocks.WSWINDOW);
 
-        M32 = item("wm32", props -> new itemRifle(props.stacksTo(1)));
+        // В 1.7.10 M32 не задавал setMaxStackSize, то есть стак 64 (как у предмета по умолчанию).
+        M32 = item("wm32", itemRifle::new);
         M32_BULLET = item("wm32bullet", Item::new);
     }
 

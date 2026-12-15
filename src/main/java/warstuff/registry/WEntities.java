@@ -48,9 +48,11 @@ public final class WEntities {
                 .sized(0.2F, 0.2F)
                 .clientTrackingRange(4)
                 .updateInterval(10));
+        // 1.7.10 trackingRange=120 блоков; в 1.21.1 clientTrackingRange измеряется в чанках
+        // (8 чанков = 128 блоков — ближайшее к оригиналу), updateInterval=3 как в оригинале.
         BULLET = register("bullet", EntityType.Builder.<EntityBullet>of(EntityBullet::new, MobCategory.MISC)
                 .sized(0.25F, 0.25F)
-                .clientTrackingRange(120)
+                .clientTrackingRange(8)
                 .updateInterval(3));
     }
 

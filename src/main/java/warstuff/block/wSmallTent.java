@@ -1,6 +1,12 @@
 package warstuff.block;
 
-/** Палатка 5x7x3: 143 блока, извлечённых из {@code wSmallTent} 1.7.10. */
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+
+/** Палатка 5x7x3: 144 блока, извлечённых из {@code wSmallTent} 1.7.10 (включая сундук с лутом). */
 public final class wSmallTent extends wStructureBlock {
     public wSmallTent(Properties properties, int camo) {
         super(properties, camo);
@@ -9,5 +15,23 @@ public final class wSmallTent extends wStructureBlock {
     @Override
     protected int[] parts() {
         return WStructures.SMALL_TENT_PARTS;
+    }
+
+    /**
+     * Лут сундука из оригинала: кровать, 2 двери, 16 угля, 8 свинины, 16 факелов.
+     * Сундук стоит в {@code (0, 0, +1)} относительно блока-палатки; слоты как в
+     * {@code TileEntityChest.setInventorySlotContents} 1.7.10.
+     */
+    @Override
+    protected void fillLoot(ServerLevel level, BlockPos origin) {
+        BlockPos chestPos = origin.offset(0, 0, 1);
+        if (level.getBlockEntity(chestPos) instanceof ChestBlockEntity chest) {
+            chest.setItem(20, new ItemStack(Items.RED_BED));
+            chest.setItem(21, new ItemStack(Items.OAK_DOOR));
+            chest.setItem(22, new ItemStack(Items.OAK_DOOR));
+            chest.setItem(23, new ItemStack(Items.COAL, 16));
+            chest.setItem(24, new ItemStack(Items.PORKCHOP, 8));
+            chest.setItem(13, new ItemStack(Items.TORCH, 16));
+        }
     }
 }

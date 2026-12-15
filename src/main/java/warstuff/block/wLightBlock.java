@@ -16,7 +16,11 @@ import net.minecraft.world.phys.BlockHitResult;
 /**
  * Углеродный светильник: по клику переключается на парный блок.
  *
- * <p>1.7.10 ставил замену с флагом 0 (без обновления соседей) — здесь это {@link Block#UPDATE_NONE}.</p>
+ * <p>1.7.10 ставил замену с флагом 0 и полагался на то, что {@code onBlockActivated}
+ * выполнялся и на клиенте (клиент сам менял свой блок). В 1.21.1 переключение идёт только
+ * на сервере, поэтому с флагом 0 клиент не получил бы обновление и светильник «не менялся»
+ * бы глазами. Здесь {@link Block#UPDATE_CLIENTS}: блок синхронизируется клиентам и свет
+ * пересчитывается, соседи не будятся — как и задумывал оригинал.</p>
  */
 public final class wLightBlock extends Block {
     private final Supplier<Block> replacement;
@@ -28,13 +32,17 @@ public final class wLightBlock extends Block {
 
     private void toggle(Level level, BlockPos pos) {
         if (level instanceof ServerLevel) {
-            level.setBlock(pos, this.replacement.get().defaultBlockState(), Block.UPDATE_NONE);
+            level.setBlock(pos, this.replacement.get().defaultBlockState(), Block.UPDATE_CLIENTS);
         }
     }
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
+        // Как в 1.7.10: сидя с предметом в руке, игрок ставит предмет, а не переключает светильник.
+        if (player.isSecondaryUseActive()) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
         toggle(level, pos);
         return ItemInteractionResult.SUCCESS;
     }

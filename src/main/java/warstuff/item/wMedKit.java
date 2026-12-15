@@ -31,6 +31,7 @@ public class wMedKit extends Item {
         }
 
         stack.shrink(1);
-        return InteractionResultHolder.consume(stack);
+        // success, а не consume: оригинал возвращал стак и делал взмах руки.
+        return InteractionResultHolder.success(stack);
     }
 }

@@ -27,7 +27,10 @@ public class itemRifle extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (level.isClientSide) {
-            return InteractionResultHolder.pass(stack);
+            // Клиент решает, будет ли взмах руки, как оригинал (creative || есть патрон).
+            boolean canFire = player.getAbilities().instabuild
+                    || player.getInventory().contains(new ItemStack(WItems.M32_BULLET.get()));
+            return canFire ? InteractionResultHolder.success(stack) : InteractionResultHolder.pass(stack);
         }
 
         if (!player.getAbilities().instabuild && !consumeBullet(player)) {

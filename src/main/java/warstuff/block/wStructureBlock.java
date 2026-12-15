@@ -42,14 +42,26 @@ abstract class wStructureBlock extends Block {
     private InteractionResult deploy(Level level, BlockPos pos) {
         if (level instanceof ServerLevel serverLevel) {
             WStructures.place(serverLevel, pos, parts(), camoBlock());
+            fillLoot(serverLevel, pos);
         }
 
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
+    /**
+     * Наполняет сундук структуры лутом, как оригинал делал через {@code TileEntityChest}
+     * сразу после установки блока сундука. По умолчанию сундуков нет (бункер).
+     */
+    protected void fillLoot(ServerLevel level, BlockPos origin) {
+    }
+
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
+        // Как в 1.7.10: сидя с предметом в руке, игрок ставит предмет, а не разворачивает палатку.
+        if (player.isSecondaryUseActive()) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
         InteractionResult result = deploy(level, pos);
         return result == InteractionResult.SUCCESS ? ItemInteractionResult.SUCCESS : ItemInteractionResult.CONSUME;
     }

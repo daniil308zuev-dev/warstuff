@@ -215,8 +215,9 @@ public final class WBlocks {
     }
 
     private static BlockBehaviour.Properties groundProps(float hardness) {
+        // Material.ground в 1.7.10 имел цвет карты dirt (не stone).
         return BlockBehaviour.Properties.of()
-                .mapColor(MapColor.STONE)
+                .mapColor(MapColor.DIRT)
                 .sound(SoundType.GRAVEL)
                 .destroyTime(hardness)
                 .explosionResistance(hardness * 5.0F);
