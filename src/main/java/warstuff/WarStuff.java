@@ -17,6 +17,7 @@ import warstuff.registry.WEntities;
 import warstuff.registry.WItems;
 import warstuff.registry.WMaterials;
 import warstuff.registry.WParticles;
+import warstuff.registry.WSounds;
 
 /**
  * WarStuff: палатки, бункеры, камуфляж и снаряжение.
@@ -44,6 +45,7 @@ public final class WarStuff {
         CREATIVE_TABS.register(modBus);
         WParticles.PARTICLES.register(modBus);
         WEffects.EFFECTS.register(modBus);
+        WSounds.SOUNDS.register(modBus);
 
         // Порядок важен: предметы ссылаются на блоки, вкладка — на предметы.
         WMaterials.init();

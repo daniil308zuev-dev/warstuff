@@ -1,0 +1,32 @@
+package warstuff.registry;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import warstuff.WarStuff;
+
+/**
+ * Свои звуки мода (файлы в {@code assets/warstuff/sounds/*.ogg}, имена в {@code sounds.json}).
+ *
+ * <p>Синтезированы с нуля: бросок бутылки, разбитие стекла и вспышка огня. Ванильные звуки
+ * не использовались, потому что бросок зелья опыта звучит как выстрел из лука, а огненный
+ * заряд - как фаербол ифрита.</p>
+ */
+public final class WSounds {
+    public static final DeferredRegister<SoundEvent> SOUNDS =
+            DeferredRegister.create(Registries.SOUND_EVENT, WarStuff.MOD_ID);
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> MOLOTOV_THROW = register("molotov.throw");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MOLOTOV_BREAK = register("molotov.break");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MOLOTOV_IGNITE = register("molotov.ignite");
+
+    private WSounds() {
+    }
+
+    private static DeferredHolder<SoundEvent, SoundEvent> register(String name) {
+        return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(
+                ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, name)));
+    }
+}

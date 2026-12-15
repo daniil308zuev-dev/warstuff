@@ -1,0 +1,20 @@
+{
+  "molotov.throw": {
+    "subtitle": "subtitles.warstuff.molotov_throw",
+    "sounds": [
+      "warstuff:molotov_throw"
+    ]
+  },
+  "molotov.break": {
+    "subtitle": "subtitles.warstuff.molotov_break",
+    "sounds": [
+      "warstuff:molotov_break"
+    ]
+  },
+  "molotov.ignite": {
+    "subtitle": "subtitles.warstuff.molotov_ignite",
+    "sounds": [
+      "warstuff:molotov_ignite"
+    ]
+  }
+}

@@ -3,7 +3,6 @@ package warstuff.entity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
@@ -20,6 +19,7 @@ import net.minecraft.world.phys.Vec3;
 import warstuff.registry.WEffects;
 import warstuff.registry.WEntities;
 import warstuff.registry.WItems;
+import warstuff.registry.WSounds;
 
 /**
  * Коктейль Молотова: разбивается при первом попадании.
@@ -95,9 +95,8 @@ public class EntityMolotov extends ThrowableItemProjectile {
         level.sendParticles(ParticleTypes.FLAME, center.x, center.y, center.z, 45, 1.2, 0.7, 1.2, 0.05);
         level.sendParticles(ParticleTypes.LARGE_SMOKE, center.x, center.y, center.z, 20, 1.0, 0.6, 1.0, 0.02);
         level.sendParticles(ParticleTypes.LAVA, center.x, center.y, center.z, 10, 0.7, 0.4, 0.7, 0.0);
-        // Звон стекла и вспышка огня. Фаербольный FIRECHARGE_USE не используем: он звучит как
-        // выстрел ифрита, а не как разбившаяся бутылка.
-        level.playSound(null, center.x, center.y, center.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.7F, 1.1F);
-        level.playSound(null, center.x, center.y, center.z, SoundEvents.FIRE_AMBIENT, SoundSource.PLAYERS, 0.9F, 1.3F);
+        // Свои звуки: звон стекла и вспышка огня (вместо ванильных фаербола и стрелы).
+        level.playSound(null, center.x, center.y, center.z, WSounds.MOLOTOV_BREAK.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+        level.playSound(null, center.x, center.y, center.z, WSounds.MOLOTOV_IGNITE.get(), SoundSource.PLAYERS, 0.9F, 1.0F);
     }
 }

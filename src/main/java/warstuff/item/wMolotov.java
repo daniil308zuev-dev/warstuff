@@ -2,13 +2,13 @@ package warstuff.item;
 
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import warstuff.entity.EntityMolotov;
+import warstuff.registry.WSounds;
 
 /**
  * Коктейль Молотова - метательный предмет.
@@ -30,9 +30,9 @@ public class wMolotov extends Item {
             molotov.setItem(stack);
             molotov.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, 1.5F, 1.0F);
             level.addFreshEntity(molotov);
-            // Свист брошенной бутылки (как у зелья опыта), без «фаербола».
+            // Свой звук броска: короткий свист, не выстрел из лука.
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                    SoundEvents.EXPERIENCE_BOTTLE_THROW, SoundSource.PLAYERS, 0.6F, 1.0F);
+                    WSounds.MOLOTOV_THROW.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
             stack.shrink(1);
         }
 
