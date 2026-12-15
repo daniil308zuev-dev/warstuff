@@ -71,7 +71,8 @@ public abstract class wFuseProjectile extends ThrowableItemProjectile {
 
     private void explode() {
         Level lvl = this.level();
-        lvl.explode(null, this.getX(), this.getY(), this.getZ(), this.damage, true, Level.ExplosionInteraction.TNT);
+        // Без огня: гранаты и динамит не поджигают (флаг fire=false).
+        lvl.explode(null, this.getX(), this.getY(), this.getZ(), this.damage, false, Level.ExplosionInteraction.TNT);
         if (lvl instanceof ServerLevel serverLevel) {
             explodeEffect(serverLevel);
         }

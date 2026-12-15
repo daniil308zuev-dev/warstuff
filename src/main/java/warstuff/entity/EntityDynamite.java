@@ -33,6 +33,5 @@ public class EntityDynamite extends wFuseProjectile {
     protected void explodeEffect(ServerLevel level) {
         burst(level, ParticleTypes.ASH, 60, 1.6);
         burst(level, ParticleTypes.SMOKE, 30, 0.8);
-        burst(level, ParticleTypes.FLAME, 15, 1.0);
     }
 }

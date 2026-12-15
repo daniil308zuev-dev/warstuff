@@ -15,6 +15,7 @@ import warstuff.registry.WCreativeTab;
 import warstuff.registry.WEntities;
 import warstuff.registry.WItems;
 import warstuff.registry.WMaterials;
+import warstuff.registry.WParticles;
 
 /**
  * WarStuff: палатки, бункеры, камуфляж и снаряжение.
@@ -40,6 +41,7 @@ public final class WarStuff {
         ENTITY_TYPES.register(modBus);
         ARMOR_MATERIALS.register(modBus);
         CREATIVE_TABS.register(modBus);
+        WParticles.PARTICLES.register(modBus);
 
         // Порядок важен: предметы ссылаются на блоки, вкладка — на предметы.
         WMaterials.init();

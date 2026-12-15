@@ -4,8 +4,11 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import warstuff.client.ShrapnelParticle;
 import warstuff.registry.WEntities;
+import warstuff.registry.WParticles;
 
 /**
  * Клиентская регистрация рендереров (в 1.7.10 — {@code ClientProxy.registerRenderers}).
@@ -24,5 +27,10 @@ public final class ClientSetup {
         event.registerEntityRenderer(WEntities.DYNAMITE.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(WEntities.GRENADE.get(), ThrownItemRenderer::new);
         WarStuff.LOGGER.info("WarStuff: рендереры летящих предметов зарегистрированы для 3 типов сущностей");
+    }
+
+    @SubscribeEvent
+    public static void registerParticles(RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(WParticles.SHRAPNEL.get(), ShrapnelParticle.Provider::new);
     }
 }
