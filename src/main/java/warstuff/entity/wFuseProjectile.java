@@ -1,27 +1,31 @@
 package warstuff.entity;
 
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.ThrowableProjectile;
+import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.core.particles.ParticleTypes;
 
 /**
  * Общая физика бомбы, динамита и гранаты.
  *
  * <p>1.7.10 целиком перекрывал {@code onUpdate}: гравитация 0.04, трение 0.98, отскок от земли
- * 0.7/-0.5, фитиль 50 тиков и дымный след. Всё это перенесено без изменений; столкновения
- * обрабатываются обычным {@link #move}, как и в оригинале.</p>
+ * 0.7/-0.5, фитиль 50 тиков и дымный след. Всё это перенесено без изменений.</p>
  *
- * <p>Отличие: урон в 1.7.10 лежал в {@code public static float damage} трёх классов, то есть был
- * общим для всех сущностей сразу. Здесь он хранится в самой сущности — иначе брошенная бомба и
- * граната перетирали бы урон друг друга.</p>
+ * <p>Снаряд теперь {@link ThrowableItemProjectile}: несёт предмет и рисуется летящей текстурой
+ * ({@code ThrownItemRenderer}), а не невидимым, как в 1.7.10.</p>
+ *
+ * <p>Эффект взрыва задаётся подклассом через {@link #explodeEffect}: бомба - пыль/обломки,
+ * динамит - сильный выброс пыли и искры, граната - разброс осколков плюс урон осколками.</p>
  */
-public abstract class wFuseProjectile extends ThrowableProjectile {
+public abstract class wFuseProjectile extends ThrowableItemProjectile {
     private static final int FUSE_TICKS = 50;
 
     private int fuse;
@@ -36,10 +40,6 @@ public abstract class wFuseProjectile extends ThrowableProjectile {
         this.setOwner(thrower);
         this.setPos(thrower.getX(), thrower.getEyeY() - 0.1, thrower.getZ());
         this.damage = damage;
-    }
-
-    @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
     }
 
     @Override
@@ -70,18 +70,60 @@ public abstract class wFuseProjectile extends ThrowableProjectile {
     }
 
     private void explode() {
-        this.level().explode(null, this.getX(), this.getY(), this.getZ(), this.damage, true, Level.ExplosionInteraction.TNT);
+        Level lvl = this.level();
+        lvl.explode(null, this.getX(), this.getY(), this.getZ(), this.damage, true, Level.ExplosionInteraction.TNT);
+        if (lvl instanceof ServerLevel serverLevel) {
+            explodeEffect(serverLevel);
+        }
+    }
+
+    /** Эффект взрыва по умолчанию (бомба): умеренная пыль и обломки, без осколков. */
+    protected void explodeEffect(ServerLevel level) {
+        burst(level, ParticleTypes.SMOKE, 20, 0.6);
+        burst(level, ParticleTypes.ASH, 30, 1.2);
+    }
+
+    /** Разброс частиц во все стороны от точки взрыва. */
+    protected void burst(ServerLevel level, ParticleOptions particle, int count, double speed) {
+        for (int i = 0; i < count; i++) {
+            Vec3 dir = randomDir();
+            level.sendParticles(particle, this.getX(), this.getY(), this.getZ(), 0, dir.x, dir.y, dir.z, speed);
+        }
+    }
+
+    /** Случайное направление на сфере. */
+    protected Vec3 randomDir() {
+        double theta = this.random.nextDouble() * Math.PI * 2.0;
+        double z = this.random.nextDouble() * 2.0 - 1.0;
+        double r = Math.sqrt(Math.max(0.0, 1.0 - z * z));
+        return new Vec3(r * Math.cos(theta), z, r * Math.sin(theta));
+    }
+
+    /** Урон осколками: живые сущности в радиусе получают урон, спадающий с расстоянием. */
+    protected void fragmentDamage(ServerLevel level, double radius, float maxDamage) {
+        AABB box = new AABB(this.getX() - radius, this.getY() - radius, this.getZ() - radius,
+                this.getX() + radius, this.getY() + radius, this.getZ() + radius);
+        for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, box)) {
+            double dist = entity.distanceTo(this);
+            if (dist > radius) {
+                continue;
+            }
+            float amount = (float) (maxDamage * (1.0 - dist / radius));
+            if (amount > 0.0F) {
+                entity.hurt(level.damageSources().explosion(this, this.getOwner()), amount);
+            }
+        }
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putByte("Fuse", (byte) this.fuse);
         tag.putFloat("Damage", this.damage);
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         this.fuse = tag.getByte("Fuse");
         this.damage = tag.getFloat("Damage");

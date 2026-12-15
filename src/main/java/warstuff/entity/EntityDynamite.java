@@ -1,11 +1,15 @@
 package warstuff.entity;
 
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import warstuff.registry.WEntities;
+import warstuff.registry.WItems;
 
-/** Динамит 1.7.10: та же физика, взрыв на 2.5 (связка — 10.5). */
+/** Динамит 1.7.10: та же физика, взрыв на 2.5 (связка - 10.5). Эффект - сильный выброс пыли и искры. */
 public class EntityDynamite extends wFuseProjectile {
     public EntityDynamite(EntityType<? extends EntityDynamite> type, Level level) {
         super(type, level);
@@ -17,5 +21,18 @@ public class EntityDynamite extends wFuseProjectile {
 
     private EntityDynamite(EntityType<? extends EntityDynamite> type, Level level, Player thrower, float damage) {
         super(type, level, thrower, damage);
+    }
+
+    @Override
+    protected Item getDefaultItem() {
+        return WItems.DYNAMITE.get();
+    }
+
+    /** Динамит - фугас: много пыли/обломков и искры, но без осколочного урона. */
+    @Override
+    protected void explodeEffect(ServerLevel level) {
+        burst(level, ParticleTypes.ASH, 60, 1.6);
+        burst(level, ParticleTypes.SMOKE, 30, 0.8);
+        burst(level, ParticleTypes.FLAME, 15, 1.0);
     }
 }
