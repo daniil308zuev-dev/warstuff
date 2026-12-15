@@ -95,7 +95,9 @@ public class EntityMolotov extends ThrowableItemProjectile {
         level.sendParticles(ParticleTypes.FLAME, center.x, center.y, center.z, 45, 1.2, 0.7, 1.2, 0.05);
         level.sendParticles(ParticleTypes.LARGE_SMOKE, center.x, center.y, center.z, 20, 1.0, 0.6, 1.0, 0.02);
         level.sendParticles(ParticleTypes.LAVA, center.x, center.y, center.z, 10, 0.7, 0.4, 0.7, 0.0);
-        level.playSound(null, center.x, center.y, center.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.0F, 1.0F);
-        level.playSound(null, center.x, center.y, center.z, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 1.0F, 1.2F);
+        // Звон стекла и вспышка огня. Фаербольный FIRECHARGE_USE не используем: он звучит как
+        // выстрел ифрита, а не как разбившаяся бутылка.
+        level.playSound(null, center.x, center.y, center.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.7F, 1.1F);
+        level.playSound(null, center.x, center.y, center.z, SoundEvents.FIRE_AMBIENT, SoundSource.PLAYERS, 0.9F, 1.3F);
     }
 }
