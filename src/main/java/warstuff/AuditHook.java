@@ -229,6 +229,16 @@ public final class AuditHook {
                 && level.getBlockState(bigOrigin.offset(-4, 0, 2))
                     .getValue(BlockStateProperties.HORIZONTAL_FACING) == Direction.NORTH;
         System.out.println("WARSTUFF-AUDIT smoke bigtent_jackfacing " + bigJack);
+
+        // Печки у северной стены смотрят на юг, в комнату.
+        boolean smallFurnace = level.getBlockState(smallOrigin.offset(0, 0, -2))
+                .getValue(BlockStateProperties.HORIZONTAL_FACING) == Direction.SOUTH;
+        System.out.println("WARSTUFF-AUDIT smoke smalltent_furnacefacing " + smallFurnace);
+        boolean bigFurnace = level.getBlockState(bigOrigin.offset(2, 0, -4))
+                    .getValue(BlockStateProperties.HORIZONTAL_FACING) == Direction.SOUTH
+                && level.getBlockState(bigOrigin.offset(-2, 0, -4))
+                    .getValue(BlockStateProperties.HORIZONTAL_FACING) == Direction.SOUTH;
+        System.out.println("WARSTUFF-AUDIT smoke bigtent_furnacefacing " + bigFurnace);
     }
 
     private static void checkLight() {

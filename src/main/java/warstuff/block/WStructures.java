@@ -25,6 +25,7 @@ final class WStructures {
     private static final int CHEST = 3;
     private static final int CRAFTING_TABLE = 4;
     private static final int FURNACE = 5;
+    private static final int FURNACE_SOUTH = 11;
     private static final int JACK_O_LANTERN = 6;
     private static final int JACK_O_LANTERN_SOUTH = 10;
     private static final int LADDER = 7;
@@ -76,7 +77,7 @@ final class WStructures {
             -3, -1, 1, 0,
             -3, -1, 2, 0,
             0, 0, -3, 0,
-            0, 0, -2, 5,
+            0, 0, -2, 11,
             0, 0, -1, 1,
             0, 0, 0, 1,
             0, 0, 2, 0,
@@ -350,7 +351,7 @@ final class WStructures {
             3, 0, 6, 0,
             2, 0, -6, 1,
             2, 0, -5, 0,
-            2, 0, -4, 5,
+            2, 0, -4, 11,
             2, 0, -3, 1,
             2, 0, -2, 1,
             2, 0, -1, 1,
@@ -402,7 +403,7 @@ final class WStructures {
             -1, 0, 6, 1,
             -2, 0, -6, 1,
             -2, 0, -5, 0,
-            -2, 0, -4, 5,
+            -2, 0, -4, 11,
             -2, 0, -3, 1,
             -2, 0, -2, 1,
             -2, 0, -1, 1,
@@ -1002,6 +1003,9 @@ final class WStructures {
             case CHEST -> Blocks.CHEST.defaultBlockState();
             case CRAFTING_TABLE -> Blocks.CRAFTING_TABLE.defaultBlockState();
             case FURNACE -> Blocks.FURNACE.defaultBlockState();
+            // Печка у северной стены смотрит на юг, в комнату (в оригинале meta 2 = север).
+            case FURNACE_SOUTH -> Blocks.FURNACE.defaultBlockState()
+                    .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH);
             case JACK_O_LANTERN -> Blocks.JACK_O_LANTERN.defaultBlockState();
             // Тыква у северной стены смотрит на юг, в комнату (в оригинале все были meta 2 = север).
             case JACK_O_LANTERN_SOUTH -> Blocks.JACK_O_LANTERN.defaultBlockState()
