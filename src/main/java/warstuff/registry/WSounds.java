@@ -30,6 +30,11 @@ public final class WSounds {
     /** Шипение выпуска дыма у дымовой гранаты. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SMOKE_HISS = register("smoke.hiss");
 
+    /** Разворот палатки: ткань, стойки, удар по земле. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> TENT_DEPLOY = register("tent.deploy");
+    /** Разворот бункера: тяжёлый удар, укладка блоков, скрип. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BUNKER_DEPLOY = register("bunker.deploy");
+
     private WSounds() {
     }
 

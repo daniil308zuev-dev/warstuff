@@ -132,6 +132,7 @@ public final class AuditHook {
         checkSmokeGrenade();
         checkTooltips();
         checkGrenadeTiers();
+        checkDeploySounds();
     }
 
     private static AABB wideArea() {
@@ -542,5 +543,15 @@ public final class AuditHook {
 
         System.out.println("WARSTUFF-AUDIT smoke grenade_tiers " + (statsOk && tooltipOk && fuseOk)
                 + " (stats=" + statsOk + ", tooltip=" + tooltipOk + ", fuse=" + fuseOk + ")");
+    }
+
+    /** Свои звуки разворота конструкций зарегистрированы (файлы проверяет validate_assets.py). */
+    private static void checkDeploySounds() {
+        boolean tent = BuiltInRegistries.SOUND_EVENT.get(
+                ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "tent.deploy")) != null;
+        boolean bunker = BuiltInRegistries.SOUND_EVENT.get(
+                ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "bunker.deploy")) != null;
+        System.out.println("WARSTUFF-AUDIT smoke deploy_sounds " + (tent && bunker)
+                + " (tent=" + tent + ", bunker=" + bunker + ")");
     }
 }

@@ -1,7 +1,10 @@
 package warstuff.block;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -12,6 +15,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import warstuff.registry.WBlocks;
+import warstuff.registry.WSounds;
 
 /**
  * Общая часть палаток и бункеров: по клику разворачивают зашитую структуру из блоков камуфляжа.
@@ -30,6 +34,21 @@ abstract class wStructureBlock extends Block {
 
     protected abstract int[] parts();
 
+    /** Звук разворота; бункер подменяет его на более тяжёлый. */
+    protected Holder<SoundEvent> deploySound() {
+        return WSounds.TENT_DEPLOY;
+    }
+
+    /** Громкость звука разворота (большая палатка громче). */
+    protected float deployVolume() {
+        return 0.9F;
+    }
+
+    /** Высота звука разворота (большая палатка звучит ниже). */
+    protected float deployPitch() {
+        return 1.0F;
+    }
+
     private Block camoBlock() {
         return switch (this.camo) {
             case 0 -> WBlocks.FCAMO.get();
@@ -43,6 +62,8 @@ abstract class wStructureBlock extends Block {
         if (level instanceof ServerLevel serverLevel) {
             WStructures.place(serverLevel, pos, parts(), camoBlock());
             fillLoot(serverLevel, pos);
+            serverLevel.playSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                    this.deploySound().value(), SoundSource.BLOCKS, this.deployVolume(), this.deployPitch());
         }
 
         return InteractionResult.sidedSuccess(level.isClientSide);

@@ -40,5 +40,17 @@
     "sounds": [
       "warstuff:smoke_hiss"
     ]
+  },
+  "tent.deploy": {
+    "subtitle": "subtitles.warstuff.tent_deploy",
+    "sounds": [
+      "warstuff:tent_deploy"
+    ]
+  },
+  "bunker.deploy": {
+    "subtitle": "subtitles.warstuff.bunker_deploy",
+    "sounds": [
+      "warstuff:bunker_deploy"
+    ]
   }
 }

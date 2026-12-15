@@ -17,6 +17,16 @@ public final class wBigTent extends wStructureBlock {
         return WStructures.BIG_TENT_PARTS;
     }
 
+    @Override
+    protected float deployVolume() {
+        return 1.0F;
+    }
+
+    @Override
+    protected float deployPitch() {
+        return 0.90F;
+    }
+
     /**
      * Лут сундука из оригинала: 2 кровати, 4 двери, 16 угля, 8 свинины, 16 факелов.
      * Сундук стоит в самом блоке-палатке {@code (0, 0, 0)}; слоты как в
