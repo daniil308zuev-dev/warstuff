@@ -3,6 +3,7 @@ package warstuff.effect;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.core.particles.ParticleTypes;
 
 /**
  * Свой эффект мода - «Горение».
@@ -18,7 +19,8 @@ public class BurningMobEffect extends MobEffect {
     private static final int EXTRA_FIRE_TICKS = 60;
 
     public BurningMobEffect() {
-        super(MobEffectCategory.HARMFUL, COLOR);
+        // Третьим аргументом задаём частицу эффекта: на горящей сущности видно пламя.
+        super(MobEffectCategory.HARMFUL, COLOR, ParticleTypes.SMALL_FLAME);
     }
 
     @Override
