@@ -8,6 +8,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -41,14 +43,14 @@ import warstuff.registry.WItems;
  * <p>Одна и та же раскладка используется для разворачивания, проверки целостности при
  * сворачивании и для аудита, поэтому постройка и её «паспорт» не могут разойтись.</p>
  */
-final class CampStructures {
+public final class CampStructures {
     /**
      * Один блок раскладки: смещение от origin, состояние и признак декорации.
      * Декорация (маскировка бункера: камуфляжные кочки, сети, трава) не входит в проверку
      * целостности: её можно сломать или не ставить, лагерь всё равно считается целым и
      * сворачивается; при сворачивании уцелевшая декорация убирается.
      */
-    record Placement(int dx, int dy, int dz, BlockState state, boolean decor) {
+    public record Placement(int dx, int dy, int dz, BlockState state, boolean decor) {
         BlockPos pos(BlockPos origin) {
             return origin.offset(this.dx, this.dy, this.dz);
         }
@@ -463,7 +465,7 @@ final class CampStructures {
 
     // ------------------------------------------------------------------ общий API
 
-    static List<Placement> build(CampType type, int color) {
+    public static List<Placement> build(CampType type, int color) {
         return switch (type) {
             case SMALL_TENT -> smallTent(color);
             case BIG_TENT -> bigTent(color);
@@ -488,8 +490,30 @@ final class CampStructures {
         return item;
     }
 
-    /** Наполняет сундук лагеря лутом после завершения разворачивания. */
-    static void fillLoot(ServerLevel level, BlockPos origin, CampType type, int color) {
+    /**
+     * Ставит замаскированный бункер в мире при генерации (2.5). В отличие от разворачивания
+     * игроком, бункер из мира не записывается в {@link CampData} и не сворачивается: это
+     * постоянная постройка. Трава ставится только туда, где она может расти (на травяных
+     * блоках или подходящем грунте), чтобы не пропадать от обновлений.
+     */
+    public static void placeGenerated(LevelAccessor level, BlockPos origin, int color) {
+        for (Placement p : build(CampType.BUNKER, color)) {
+            BlockPos pos = p.pos(origin);
+            if (isPlantState(p.state()) && !p.state().canSurvive(level, pos)) {
+                continue;
+            }
+            level.setBlock(pos, p.state(), Block.UPDATE_CLIENTS);
+        }
+        fillLoot(level, origin, CampType.BUNKER, color);
+    }
+
+    /** Трава/папоротник маскировки (для проверки опоры при генерации). */
+    public static boolean isPlantState(BlockState state) {
+        return state.is(Blocks.SHORT_GRASS) || state.is(Blocks.FERN);
+    }
+
+    /** Наполняет сундук лагеря лутом после завершения разворачивания (или генерации). */
+    public static void fillLoot(BlockGetter level, BlockPos origin, CampType type, int color) {
         BlockPos chestPos = switch (type) {
             case SMALL_TENT -> origin.offset(1, 0, -2);
             case BIG_TENT -> origin.offset(-2, 0, -4);

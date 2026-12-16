@@ -120,6 +120,7 @@
   "subtitles.warstuff.tent_deploy": "Tent unfurls",
   "tooltip.warstuff.blast_radius": "Blast radius: %s",
   "tooltip.warstuff.blind_time": "Blindness: up to %s s",
+  "tooltip.warstuff.bunker_creative": "Not craftable: creative only; found in the wild as bunkers",
   "tooltip.warstuff.bunker_hatch": "Entrance: camouflaged hatch in the centre of the roof, ladder leads down",
   "tooltip.warstuff.burn_time": "Sets on fire for %s s",
   "tooltip.warstuff.camp_fold": "Sneak + right-click the camp wall to fold",

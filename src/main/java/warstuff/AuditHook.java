@@ -53,6 +53,7 @@ import warstuff.entity.ThrowStats;
 import warstuff.item.wThrowable;
 import warstuff.block.CampDeployer;
 import warstuff.block.CampHatchBlock;
+import warstuff.block.CampStructures;
 import warstuff.block.CampType;
 import warstuff.registry.WBlocks;
 import warstuff.registry.WEffects;
@@ -126,6 +127,7 @@ public final class AuditHook {
 
     private static void runWorldTests() {
         checkCamps();
+        checkCampWorldgen();
 
         checkLight();
         checkMedkit();
@@ -390,6 +392,69 @@ public final class AuditHook {
                 + (pendingAfterClick && originCleared && partial && finished)
                 + " (queued=" + pendingAfterClick + ", originAir=" + originCleared
                 + ", partial=" + partial + ", finished=" + finished + ")");
+    }
+
+    /**
+     * Бункер 2.5 в мире: предмет не крафтится (рецептов бункера нет, только палатки), а
+     * замаскированные бункеры появляются генерацией. Проверяем отсутствие рецептов бункера и
+     * работу генератора: раскладка встаёт целиком, трава садится только на опору, сундук
+     * получает лут, а сгенерированный бункер не сворачивается (в CampData его нет).
+     */
+    private static void checkCampWorldgen() {
+        int tentRecipes = 0;
+        int bunkerRecipes = 0;
+        for (var holder : level.getServer().getRecipeManager().getRecipes()) {
+            if (!holder.id().getNamespace().equals(WarStuff.MOD_ID)) {
+                continue;
+            }
+            String path = holder.id().getPath();
+            if (path.endsWith("tent")) {
+                tentRecipes++;
+            }
+            if (path.endsWith("bunker")) {
+                bunkerRecipes++;
+            }
+        }
+        System.out.println("WARSTUFF-AUDIT smoke camp_craft " + (tentRecipes == 6 && bunkerRecipes == 0)
+                + " (tents=" + tentRecipes + ", bunkers=" + bunkerRecipes + ")");
+
+        BlockPos gen = nearSpawn(100, 10);
+        forceChunks(gen.offset(-5, 0, -5), gen.offset(5, 0, 5));
+        clearBox(gen, -4, 4, -5, 1, -4, 4);
+        // Ровная земля под площадкой (как в обычном мире), чтобы трава снаружи нашла опору.
+        for (int x = -4; x <= 4; x++) {
+            for (int z = -4; z <= 4; z++) {
+                level.setBlock(gen.offset(x, -1, z), Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+        CampStructures.placeGenerated(level, gen, 0);
+        boolean genIntact = CampDeployer.isIntact(level, gen, CampType.BUNKER, 0);
+        int camo = countBlock(gen, -4, 4, -5, 1, -4, 4, WBlocks.FCAMO.get());
+        int nets = countBlock(gen, -4, 4, -5, 1, -4, 4, WBlocks.FCAMONET.get());
+        int plants = countBlock(gen, -4, 4, -5, 1, -4, 4, Blocks.SHORT_GRASS)
+                + countBlock(gen, -4, 4, -5, 1, -4, 4, Blocks.FERN);
+        BlockPos genHatch = gen.offset(0, -1, 0);
+        boolean hatch = level.getBlockState(genHatch).is(WBlocks.WCAMOHATCH_F.get())
+                && level.getBlockState(genHatch).getValue(TrapDoorBlock.HALF) == Half.TOP;
+        Map<Item, Integer> expectedLoot = Map.of(
+                Items.IRON_INGOT, 8, Items.COAL, 16, Items.COOKED_PORKCHOP, 8,
+                Items.TORCH, 8, WItems.F_CAMO_CLOTH.get(), 4);
+        boolean loot = chestContents(gen.offset(1, -4, -2)).equals(expectedLoot)
+                && level.getBlockState(gen.offset(1, -4, -2)).is(Blocks.CHEST);
+        // Сгенерированный бункер - постоянная постройка мира: Shift+ПКМ по люку его не сворачивает.
+        FakePlayer visitor = fakePlayer();
+        visitor.getInventory().clearContent();
+        visitor.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        visitor.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        sneakRightClick(genHatch, visitor);
+        boolean notFoldable = level.getBlockState(genHatch).is(WBlocks.WCAMOHATCH_F.get())
+                && CampDeployer.isIntact(level, gen, CampType.BUNKER, 0)
+                && visitor.getInventory().isEmpty();
+        System.out.println("WARSTUFF-AUDIT smoke camp_gen "
+                + (genIntact && camo == 151 && nets == 25 && plants == 24 && hatch && loot && notFoldable)
+                + " (intact=" + genIntact + ", camo=" + camo + ", nets=" + nets
+                + ", plants=" + plants + ", hatch=" + hatch + ", loot=" + loot
+                + ", notFoldable=" + notFoldable + ")");
     }
 
     private static boolean isPlant(BlockState state) {
@@ -706,7 +771,7 @@ public final class AuditHook {
                 && hasAll(mre, "tooltip.warstuff.hunger", "tooltip.warstuff.saturation")
                 && hasAll(tent, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold")
                 && hasAll(bunker, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold",
-                        "tooltip.warstuff.bunker_hatch")
+                        "tooltip.warstuff.bunker_hatch", "tooltip.warstuff.bunker_creative")
                 && hasAll(light, "tooltip.warstuff.toggle");
         boolean knifeAttr = knife.stream().anyMatch(k -> k.startsWith("item.modifiers."));
         boolean armorAttr = armor.stream().anyMatch(k -> k.startsWith("item.modifiers."));

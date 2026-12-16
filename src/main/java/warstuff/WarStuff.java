@@ -14,6 +14,7 @@ import warstuff.registry.WBlocks;
 import warstuff.registry.WCreativeTab;
 import warstuff.registry.WEffects;
 import warstuff.registry.WEntities;
+import warstuff.registry.WFeatures;
 import warstuff.registry.WItems;
 import warstuff.registry.WMaterials;
 import warstuff.registry.WParticles;
@@ -46,6 +47,7 @@ public final class WarStuff {
         WParticles.PARTICLES.register(modBus);
         WEffects.EFFECTS.register(modBus);
         WSounds.SOUNDS.register(modBus);
+        WFeatures.FEATURES.register(modBus);
 
         // Порядок важен: предметы ссылаются на блоки, вкладка — на предметы.
         WMaterials.init();

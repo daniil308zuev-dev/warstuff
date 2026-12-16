@@ -16,8 +16,9 @@ import net.minecraft.world.level.ItemLike;
 import warstuff.WarStuff;
 
 /**
- * 90 рецептов WarStuff 1.7.10 из {@code wRecipes.wRecipes()}: оригинальные сохранены,
- * новинки 2.1 (молотов, дымовая, флешбанг) добавлены, палатки и бункер в 2.2 получили новый крафт.
+ * 90 рецептов: оригинальные из {@code wRecipes.wRecipes()} сохранены, новинки 2.1 (молотов,
+ * дымовая, флешбанг) добавлены, палатки в 2.2/2.5 получили новый крафт, а бункеры в 2.5
+ * вообще убраны из крафта (только креатив и генерация в мире).
  *
  * <p>Файл сгенерирован {@code .legacy/tools/extract_recipes.py} из {@code .legacy/recipes.csv},
  * чтобы исключить ручной перенос 90 сеток. Формы, количества и ингредиенты сверяются с
@@ -192,7 +193,7 @@ public class WRecipeProvider extends RecipeProvider {
                 .define('Y', ing("warstuff:wscamocloth"))
                 .unlockedBy("has_x", has(item("minecraft:string")))
                 .save(recipeOutput, ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "scamonet"));
-        // Палатки и бункер (2.2): ткань, палки и железо вместо кубов камуфляжа.
+        // Палатки (2.2/2.5): ткань и палки вместо кубов камуфляжа. Бункер не крафтится.
         // Малая палатка: 3 камуфляжной ткани + 2 палки.
         ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, item("warstuff:wfsmalltent"), 1)
                 .pattern("CCC")
@@ -243,34 +244,8 @@ public class WRecipeProvider extends RecipeProvider {
                 .define('S', ing("minecraft:stick"))
                 .unlockedBy("has_cloth", has(item("warstuff:wscamocloth")))
                 .save(recipeOutput, ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "wsbigtent"));
-        // Бункер: 4 железных слитка + 4 каменных кирпича + камуфляжная ткань.
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, item("warstuff:wfbunker"), 1)
-                .pattern("IBI")
-                .pattern("BCB")
-                .pattern("IBI")
-                .define('I', ing("minecraft:iron_ingot"))
-                .define('B', ing("minecraft:stone_bricks"))
-                .define('C', ing("warstuff:wfcamocloth"))
-                .unlockedBy("has_iron", has(item("minecraft:iron_ingot")))
-                .save(recipeOutput, ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "wfbunker"));
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, item("warstuff:wdbunker"), 1)
-                .pattern("IBI")
-                .pattern("BCB")
-                .pattern("IBI")
-                .define('I', ing("minecraft:iron_ingot"))
-                .define('B', ing("minecraft:stone_bricks"))
-                .define('C', ing("warstuff:wdcamocloth"))
-                .unlockedBy("has_iron", has(item("minecraft:iron_ingot")))
-                .save(recipeOutput, ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "wdbunker"));
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, item("warstuff:wsbunker"), 1)
-                .pattern("IBI")
-                .pattern("BCB")
-                .pattern("IBI")
-                .define('I', ing("minecraft:iron_ingot"))
-                .define('B', ing("minecraft:stone_bricks"))
-                .define('C', ing("warstuff:wscamocloth"))
-                .unlockedBy("has_iron", has(item("minecraft:iron_ingot")))
-                .save(recipeOutput, ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "wsbunker"));
+        // Бункеры (wfbunker/wdbunker/wsbunker) не крафтятся: предмет только для креатива,
+        // а в мире такие бункеры появляются генерацией (см. CampBunkerFeature).
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, item("warstuff:wsmallmedkit"), 1)
                 .pattern("XSX")
                 .pattern("SYS")
