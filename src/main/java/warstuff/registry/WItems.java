@@ -27,16 +27,17 @@ import warstuff.item.wWaterCanteen;
 import warstuff.item.WTooltip;
 import warstuff.item.wFood;
 import warstuff.item.wHintBlockItem;
+import warstuff.item.BunkerLocatorItem;
 
 /**
- * 39 предметов и 55 block item'ов WarStuff.
+ * 40 предметов и 55 block item'ов WarStuff.
  *
  * <p>Порядок регистрации повторяет 1.7.10 ({@code .legacy/registry.csv}), потому что он же
  * задаёт порядок предметов в творческой вкладке. Характеристики — из
  * {@code .legacy/resolved/warstuff/warstuff.java}.</p>
  */
 public final class WItems {
-    /** Все предметы в порядке 1.7.10 — ровно 94 записи для вкладки (три новинки 2.1 вставлены к взрывчатке). */
+    /** Все предметы в порядке 1.7.10 — 95 записей для вкладки (новинки 2.1 у взрывчатки, детектор 2.7 у лагерей). */
     public static final List<DeferredItem<?>> ALL = new ArrayList<>();
 
     public static DeferredItem<ArmorItem> WF_HELMET;
@@ -72,6 +73,7 @@ public final class WItems {
     public static DeferredItem<Item> F_CAMO_CLOTH;
     public static DeferredItem<Item> D_CAMO_CLOTH;
     public static DeferredItem<Item> S_CAMO_CLOTH;
+    public static DeferredItem<Item> BUNKER_LOCATOR;
 
     public static DeferredItem<Item> MRE;
     public static DeferredItem<Item> WATER_CANTEEN_FULL;
@@ -127,6 +129,8 @@ public final class WItems {
                 "tooltip.warstuff.bunker_hatch", "tooltip.warstuff.bunker_creative");
         blockItem(WBlocks.WSBUNKER, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold",
                 "tooltip.warstuff.bunker_hatch", "tooltip.warstuff.bunker_creative");
+        // Новинка 2.7: креативный детектор бункеров (не крафтится, только вкладка WarStuff).
+        BUNKER_LOCATOR = item("wbunkerlocator", props -> new BunkerLocatorItem(props.stacksTo(1)));
 
         SMALL_MEDKIT = item("wsmallmedkit", props -> new wMedKit(props.stacksTo(1), 4));
         BIG_MEDKIT = item("wbigmedkit", props -> new wMedKit(props.stacksTo(1), 6));

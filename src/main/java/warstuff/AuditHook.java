@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -24,6 +26,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.ChestType;
@@ -58,6 +61,7 @@ import warstuff.block.CampType;
 import warstuff.registry.WBlocks;
 import warstuff.registry.WEffects;
 import warstuff.registry.WItems;
+import warstuff.worldgen.BunkerLocator;
 
 /**
  * Приёмочная сверка мода против 1.7.10 — в живом сервере, без игрока и без ручных команд.
@@ -455,6 +459,43 @@ public final class AuditHook {
                 + " (intact=" + genIntact + ", camo=" + camo + ", nets=" + nets
                 + ", plants=" + plants + ", hatch=" + hatch + ", loot=" + loot
                 + ", notFoldable=" + notFoldable + ")");
+
+        // Детектор бункеров и команда поиска (2.7): находят сгенерированный бункер.
+        BunkerLocator.Search search = BunkerLocator.findNearest(level, gen.offset(0, 0, 3), 1);
+        boolean locator = search.found() != null
+                && search.found().origin().equals(gen)
+                && search.found().color() == 0
+                && search.found().distance() < 5.0;
+        boolean commandTree = level.getServer().getCommands().getDispatcher().getRoot().getChild("warstuffbunker") != null
+                && level.getServer().getCommands().getDispatcher().getRoot().getChild("wsbunker") != null;
+        CommandSourceStack auditSource = level.getServer().createCommandSourceStack()
+                .withPosition(Vec3.atCenterOf(gen.offset(0, 0, 3))).withPermission(4);
+        int commandResult = -1;
+        try {
+            commandResult = level.getServer().getCommands().getDispatcher()
+                    .execute("warstuffbunker find 1", auditSource);
+        } catch (CommandSyntaxException exception) {
+            commandResult = -1;
+        }
+        boolean commandWorks = commandResult == 1;
+        FakePlayer scout = fakePlayer();
+        GameType previousMode = scout.gameMode.getGameModeForPlayer();
+        scout.setGameMode(GameType.CREATIVE);
+        scout.setPos(gen.getX() + 0.5, gen.getY(), gen.getZ() + 3.5);
+        scout.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(WItems.BUNKER_LOCATOR.get()));
+        var useResult = WItems.BUNKER_LOCATOR.get().use(level, scout, InteractionHand.MAIN_HAND);
+        boolean itemWorks = useResult.getResult().consumesAction()
+                && scout.getCooldowns().isOnCooldown(WItems.BUNKER_LOCATOR.get());
+        // Вернуть общего FakePlayer в исходное состояние, иначе следующие тесты (фляга) увидят креатив.
+        scout.setGameMode(previousMode);
+        scout.getAbilities().instabuild = false;
+        scout.getCooldowns().removeCooldown(WItems.BUNKER_LOCATOR.get());
+        scout.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        scout.setPos(level.getSharedSpawnPos().getX() + 0.5, TEST_Y, level.getSharedSpawnPos().getZ() + 0.5);
+        System.out.println("WARSTUFF-AUDIT smoke camp_locate "
+                + (locator && commandTree && commandWorks && itemWorks)
+                + " (locator=" + locator + ", commandTree=" + commandTree
+                + ", commandWorks=" + commandWorks + ", itemWorks=" + itemWorks + ")");
     }
 
     private static boolean isPlant(BlockState state) {
@@ -752,6 +793,7 @@ public final class AuditHook {
                 ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "wcarbonlighton"))));
         List<String> knife = tooltipKeys(new ItemStack(WItems.KNIFE.get()));
         List<String> armor = tooltipKeys(new ItemStack(WItems.WF_BODY.get()));
+        List<String> locator = tooltipKeys(new ItemStack(WItems.BUNKER_LOCATOR.get()));
 
         boolean stats = hasAll(bomb, "tooltip.warstuff.fuse", "tooltip.warstuff.blast_radius",
                         "tooltip.warstuff.throwable")
@@ -772,12 +814,14 @@ public final class AuditHook {
                 && hasAll(tent, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold")
                 && hasAll(bunker, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold",
                         "tooltip.warstuff.bunker_hatch", "tooltip.warstuff.bunker_creative")
-                && hasAll(light, "tooltip.warstuff.toggle");
+                && hasAll(light, "tooltip.warstuff.toggle")
+                && hasAll(locator, "tooltip.warstuff.locator_find", "tooltip.warstuff.locator_tp");
         boolean knifeAttr = knife.stream().anyMatch(k -> k.startsWith("item.modifiers."));
         boolean armorAttr = armor.stream().anyMatch(k -> k.startsWith("item.modifiers."));
 
         System.out.println("WARSTUFF-AUDIT smoke tooltips " + (stats && knifeAttr && armorAttr)
-                + " (stats=" + stats + ", knifeAttr=" + knifeAttr + ", armorAttr=" + armorAttr + ")");
+                + " (stats=" + stats + ", knifeAttr=" + knifeAttr + ", armorAttr=" + armorAttr
+                + ", locator=" + hasAll(locator, "tooltip.warstuff.locator_find", "tooltip.warstuff.locator_tp") + ")");
     }
 
     /** Аргументы строки тултипа с данным ключом (для проверки конкретных цифр). */
