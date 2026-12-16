@@ -169,6 +169,8 @@ public final class CampDeployer {
                 boxes.add(new int[]{-3, 3, -5, 4, -10, 3});
                 // 2.5: заросли маскировки вокруг крыши
                 boxes.add(new int[]{-4, 4, -1, 2, -4, 4});
+                // 2.8: тот же бункер 7x7, но с полом на dy=-6 (комната выше на блок)
+                boxes.add(new int[]{-4, 4, -6, 2, -4, 4});
             }
         }
         Set<Block> legacy = legacyBlocks();
@@ -178,6 +180,22 @@ public final class CampDeployer {
                     for (int dz = box[4]; dz <= box[5]; dz++) {
                         BlockPos pos = origin.offset(dx, dy, dz);
                         if (legacy.contains(level.getBlockState(pos).getBlock())) {
+                            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                        }
+                    }
+                }
+            }
+        }
+        // У старой маскировки бункера (2.5) на крыше оставались трава и папоротник, которые
+        // не входят в список блоков лагеря; убираем их в пределах новой площадки, чтобы над
+        // новой крышей не висели растения со старых кочек.
+        if (type == CampType.BUNKER) {
+            for (int dx = -4; dx <= 4; dx++) {
+                for (int dy = 0; dy <= 1; dy++) {
+                    for (int dz = -4; dz <= 4; dz++) {
+                        BlockPos pos = origin.offset(dx, dy, dz);
+                        BlockState state = level.getBlockState(pos);
+                        if (state.is(Blocks.SHORT_GRASS) || state.is(Blocks.FERN)) {
                             level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
                         }
                     }

@@ -33,6 +33,7 @@ import warstuff.block.CampStructures;
  * биомные фичи не запускает вовсе).</p>
  */
 public class CampBunkerFeature extends Feature<NoneFeatureConfiguration> {
+    /** Половина стороны площадки: крыша 7x7 плюс кольцо маскировки 9x9. */
     private static final int RADIUS = 4;
 
     public CampBunkerFeature(Codec<NoneFeatureConfiguration> codec) {
@@ -65,10 +66,10 @@ public class CampBunkerFeature extends Feature<NoneFeatureConfiguration> {
             }
         }
 
-        // В низких мирах (например, суперфлэт с землёй на y=-60) пол бункера (dy=-5) не
+        // В низких мирах (например, суперфлэт с землёй на y=-60) пол бункера (dy=-6) не
         // помещается над бедроком. Тогда поднимаем постройку на нужную высоту и насыпаем
         // земляное основание по краю площадки, чтобы маскировка и трава снаружи легли на грунт.
-        int lift = Math.max(0, level.getMinBuildHeight() + 5 - origin.getY());
+        int lift = Math.max(0, level.getMinBuildHeight() + 6 - origin.getY());
         if (lift > 8) {
             return false;
         }

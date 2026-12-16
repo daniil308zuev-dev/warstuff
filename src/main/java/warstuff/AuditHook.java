@@ -246,19 +246,20 @@ public final class AuditHook {
                 + ", bedsFlush=" + bigBedsFlush + ", doubleChest=" + bigDoubleChest
                 + ", furniture=" + bigFurniture + ", lantern=" + bigLantern + ")");
 
-        // Бункер (снег): 7x7 по центру точки установки (x,z=-3..3), пол на y=-5, крыша-камуфляж
-        // на y=-1 вровень с землёй; люк в центре (0,-1,0) с half=top, под ним лестница вниз;
-        // снаружи вместо мешков-окантовки - заросший бугор маскировки: травяные кочки,
-        // камуфляж, сети и трава (декорации необязательны для целостности).
+        // Бункер (снег): снаружи как в 2.5 - 7x7 по центру точки установки (x,z=-3..3), крыша
+        // на y=-1 вровень с землёй; внутри с 2.8 комната выше: пол на y=-6, помещение 5x5x4
+        // (y=-5..-2); люк в центре (0,-1,0) с half=top, под ним лестница вниз; снаружи вместо
+        // мешков-окантовки - заросший бугор маскировки: травяные кочки, камуфляж, сети и трава
+        // (декорации необязательны для целостности).
         BlockPos bunker = nearSpawn(70, 10);
-        deployCamp(bunker, WBlocks.WSBUNKER.get(), CampType.BUNKER, 2, -4, 4, -5, 1, -4, 4);
+        deployCamp(bunker, WBlocks.WSBUNKER.get(), CampType.BUNKER, 2, -4, 4, -6, 1, -4, 4);
         boolean bunkerIntact = CampDeployer.isIntact(level, bunker, CampType.BUNKER, 2);
-        int camo = countBlock(bunker, -4, 4, -5, 1, -4, 4, WBlocks.SCAMO.get());
-        int nets = countBlock(bunker, -4, 4, -5, 1, -4, 4, WBlocks.SCAMONET.get());
-        int sandbags = countBlock(bunker, -4, 4, -5, 1, -4, 4, WBlocks.WSSANDBAGS.get());
-        int plants = countBlock(bunker, -4, 4, -5, 1, -4, 4, Blocks.SHORT_GRASS)
-                + countBlock(bunker, -4, 4, -5, 1, -4, 4, Blocks.FERN);
-        int ladders = countBlock(bunker, -4, 4, -5, 1, -4, 4, Blocks.LADDER);
+        int camo = countBlock(bunker, -4, 4, -6, 1, -4, 4, WBlocks.SCAMO.get());
+        int nets = countBlock(bunker, -4, 4, -6, 1, -4, 4, WBlocks.SCAMONET.get());
+        int sandbags = countBlock(bunker, -4, 4, -6, 1, -4, 4, WBlocks.WSSANDBAGS.get());
+        int plants = countBlock(bunker, -4, 4, -6, 1, -4, 4, Blocks.SHORT_GRASS)
+                + countBlock(bunker, -4, 4, -6, 1, -4, 4, Blocks.FERN);
+        int ladders = countBlock(bunker, -4, 4, -6, 1, -4, 4, Blocks.LADDER);
         BlockPos hatchPos = bunker.offset(0, -1, 0);
         BlockState hatchState = level.getBlockState(hatchPos);
         boolean hatchFlush = hatchState.is(WBlocks.WCAMOHATCH_S.get())
@@ -271,16 +272,19 @@ public final class AuditHook {
         boolean hatchOpened = level.getBlockState(hatchPos).getValue(TrapDoorBlock.OPEN);
         boolean ladderMatches = level.getBlockState(bunker.offset(0, -2, 0)).is(Blocks.LADDER)
                 && level.getBlockState(bunker.offset(0, -2, 0)).getValue(LadderBlock.FACING) == Direction.NORTH
+                && level.getBlockState(bunker.offset(0, -5, 0)).is(Blocks.LADDER)
+                && level.getBlockState(bunker.offset(0, -5, 0)).getValue(LadderBlock.FACING) == Direction.NORTH
                 && level.getBlockState(hatchPos).getValue(TrapDoorBlock.FACING) == Direction.NORTH
                 && level.getBlockState(bunker.offset(0, -2, 1)).is(WBlocks.SCAMO.get())
-                && level.getBlockState(bunker.offset(0, -4, 1)).is(WBlocks.SCAMO.get());
+                && level.getBlockState(bunker.offset(0, -5, 1)).is(WBlocks.SCAMO.get());
         rightClick(hatchPos);
         boolean hatchClosed = !level.getBlockState(hatchPos).getValue(TrapDoorBlock.OPEN);
-        boolean underground = level.getBlockState(bunker.offset(0, -1, -2)).is(WBlocks.SCAMO.get())
-                && level.getBlockState(bunker.offset(0, 0, -2)).is(Blocks.GRASS_BLOCK)
-                && level.getBlockState(bunker.offset(0, -3, -1)).isAir()
-                && level.getBlockState(bunker.offset(0, -4, 1)).is(WBlocks.SCAMO.get())
-                && level.getBlockState(bunker.offset(0, -4, 0)).is(Blocks.LADDER);
+        boolean underground = level.getBlockState(bunker.offset(0, -6, 2)).is(WBlocks.WREINFORCEDSTONE.get())
+                && level.getBlockState(bunker.offset(0, -5, 2)).isAir()
+                && level.getBlockState(bunker.offset(0, -2, 2)).isAir()
+                && level.getBlockState(bunker.offset(0, -1, 2)).is(WBlocks.SCAMO.get())
+                && level.getBlockState(bunker.offset(0, -5, 0)).is(Blocks.LADDER)
+                && level.getBlockState(bunker.offset(0, -5, 1)).is(WBlocks.SCAMO.get());
         boolean decor = level.getBlockState(bunker.offset(-2, 0, -3)).is(WBlocks.SCAMO.get())
                 && level.getBlockState(bunker.offset(-1, 0, -3)).is(WBlocks.SCAMONET.get())
                 && level.getBlockState(bunker.offset(-3, 0, -3)).is(Blocks.GRASS_BLOCK)
@@ -295,19 +299,20 @@ public final class AuditHook {
         level.setBlock(bunker.offset(-4, 0, -1), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         boolean decorOptional = level.getBlockState(bunker.offset(-4, 0, -1)).isAir()
                 && CampDeployer.isIntact(level, bunker, CampType.BUNKER, 2);
-        boolean bunkerBedsFlush = level.getBlockState(bunker.offset(-2, -4, -2)).is(Blocks.RED_BED)
-                && level.getBlockState(bunker.offset(-2, -4, -3)).is(WBlocks.SCAMO.get())
-                && level.getBlockState(bunker.offset(-3, -4, -2)).is(WBlocks.SCAMO.get())
-                && level.getBlockState(bunker.offset(2, -4, -2)).is(Blocks.RED_BED)
-                && level.getBlockState(bunker.offset(2, -4, -3)).is(WBlocks.SCAMO.get())
-                && level.getBlockState(bunker.offset(3, -4, -2)).is(WBlocks.SCAMO.get());
-        boolean bunkerFurniture = level.getBlockState(bunker.offset(-1, -4, -2)).is(Blocks.FURNACE)
-                && level.getBlockState(bunker.offset(0, -4, -2)).is(Blocks.CRAFTING_TABLE)
-                && level.getBlockState(bunker.offset(1, -4, -2)).is(Blocks.CHEST);
-        boolean bunkerLantern = level.getBlockState(bunker.offset(-1, -2, -1)).is(Blocks.LANTERN);
+        boolean bunkerBedsFlush = level.getBlockState(bunker.offset(-2, -5, -2)).is(Blocks.RED_BED)
+                && level.getBlockState(bunker.offset(-2, -5, -3)).is(WBlocks.SCAMO.get())
+                && level.getBlockState(bunker.offset(-3, -5, -2)).is(WBlocks.SCAMO.get())
+                && level.getBlockState(bunker.offset(2, -5, -2)).is(Blocks.RED_BED)
+                && level.getBlockState(bunker.offset(2, -5, -3)).is(WBlocks.SCAMO.get())
+                && level.getBlockState(bunker.offset(3, -5, -2)).is(WBlocks.SCAMO.get());
+        boolean bunkerFurniture = level.getBlockState(bunker.offset(-1, -5, -2)).is(Blocks.FURNACE)
+                && level.getBlockState(bunker.offset(0, -5, -2)).is(Blocks.CRAFTING_TABLE)
+                && level.getBlockState(bunker.offset(1, -5, -2)).is(Blocks.CHEST);
+        boolean bunkerLantern = level.getBlockState(bunker.offset(-1, -2, -1)).is(Blocks.LANTERN)
+                && level.getBlockState(bunker.offset(1, -2, 2)).is(Blocks.LANTERN);
         System.out.println("WARSTUFF-AUDIT smoke bunker "
-                + (bunkerIntact && camo == 151 && nets == 25 && plants == 24 && sandbags == 0
-                        && ladders == 3 && hatchFlush && hatchOpened && hatchClosed && ladderMatches
+                + (bunkerIntact && camo == 172 && nets == 25 && plants == 24 && sandbags == 0
+                        && ladders == 4 && hatchFlush && hatchOpened && hatchClosed && ladderMatches
                         && underground && decor && decorOptional && bunkerBedsFlush && bunkerFurniture
                         && bunkerLantern)
                 + " (intact=" + bunkerIntact + ", camo=" + camo + ", nets=" + nets
@@ -424,7 +429,7 @@ public final class AuditHook {
 
         BlockPos gen = nearSpawn(100, 10);
         forceChunks(gen.offset(-5, 0, -5), gen.offset(5, 0, 5));
-        clearBox(gen, -4, 4, -5, 1, -4, 4);
+        clearBox(gen, -4, 4, -6, 1, -4, 4);
         // Ровная земля под площадкой (как в обычном мире), чтобы трава снаружи нашла опору.
         for (int x = -4; x <= 4; x++) {
             for (int z = -4; z <= 4; z++) {
@@ -433,18 +438,18 @@ public final class AuditHook {
         }
         CampStructures.placeGenerated(level, gen, 0);
         boolean genIntact = CampDeployer.isIntact(level, gen, CampType.BUNKER, 0);
-        int camo = countBlock(gen, -4, 4, -5, 1, -4, 4, WBlocks.FCAMO.get());
-        int nets = countBlock(gen, -4, 4, -5, 1, -4, 4, WBlocks.FCAMONET.get());
-        int plants = countBlock(gen, -4, 4, -5, 1, -4, 4, Blocks.SHORT_GRASS)
-                + countBlock(gen, -4, 4, -5, 1, -4, 4, Blocks.FERN);
+        int camo = countBlock(gen, -4, 4, -6, 1, -4, 4, WBlocks.FCAMO.get());
+        int nets = countBlock(gen, -4, 4, -6, 1, -4, 4, WBlocks.FCAMONET.get());
+        int plants = countBlock(gen, -4, 4, -6, 1, -4, 4, Blocks.SHORT_GRASS)
+                + countBlock(gen, -4, 4, -6, 1, -4, 4, Blocks.FERN);
         BlockPos genHatch = gen.offset(0, -1, 0);
         boolean hatch = level.getBlockState(genHatch).is(WBlocks.WCAMOHATCH_F.get())
                 && level.getBlockState(genHatch).getValue(TrapDoorBlock.HALF) == Half.TOP;
         Map<Item, Integer> expectedLoot = Map.of(
                 Items.IRON_INGOT, 8, Items.COAL, 16, Items.COOKED_PORKCHOP, 8,
                 Items.TORCH, 8, WItems.F_CAMO_CLOTH.get(), 4);
-        boolean loot = chestContents(gen.offset(1, -4, -2)).equals(expectedLoot)
-                && level.getBlockState(gen.offset(1, -4, -2)).is(Blocks.CHEST);
+        boolean loot = chestContents(gen.offset(1, -5, -2)).equals(expectedLoot)
+                && level.getBlockState(gen.offset(1, -5, -2)).is(Blocks.CHEST);
         // Сгенерированный бункер - постоянная постройка мира: Shift+ПКМ по люку его не сворачивает.
         FakePlayer visitor = fakePlayer();
         visitor.getInventory().clearContent();
@@ -455,7 +460,7 @@ public final class AuditHook {
                 && CampDeployer.isIntact(level, gen, CampType.BUNKER, 0)
                 && visitor.getInventory().isEmpty();
         System.out.println("WARSTUFF-AUDIT smoke camp_gen "
-                + (genIntact && camo == 151 && nets == 25 && plants == 24 && hatch && loot && notFoldable)
+                + (genIntact && camo == 172 && nets == 25 && plants == 24 && hatch && loot && notFoldable)
                 + " (intact=" + genIntact + ", camo=" + camo + ", nets=" + nets
                 + ", plants=" + plants + ", hatch=" + hatch + ", loot=" + loot
                 + ", notFoldable=" + notFoldable + ")");
@@ -588,7 +593,7 @@ public final class AuditHook {
                 Items.TORCH, 8, WItems.S_CAMO_CLOTH.get(), 4);
         boolean smallOk = chestContents(small.offset(1, 0, -2)).equals(smallExpected);
         boolean bigOk = chestContents(big.offset(-2, 0, -4)).equals(bigExpected);
-        boolean bunkerOk = chestContents(bunker.offset(1, -4, -2)).equals(bunkerExpected);
+        boolean bunkerOk = chestContents(bunker.offset(1, -5, -2)).equals(bunkerExpected);
         System.out.println("WARSTUFF-AUDIT smoke camp_loot " + (smallOk && bigOk && bunkerOk)
                 + " (small=" + smallOk + ", big=" + bigOk + ", bunker=" + bunkerOk + ")");
     }
