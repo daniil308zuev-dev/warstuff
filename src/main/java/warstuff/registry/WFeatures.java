@@ -13,8 +13,10 @@ import warstuff.worldgen.CampBunkerFeature;
  *
  * <p>Зарегистрирована одна фича {@code warstuff:camp_bunker}: генерация замаскированного
  * бункера в мире. Подключается к биомам через biome_modifier
- * {@code data/warstuff/neoforge/biome_modifier/add_camp_bunker.json} и placed_feature
- * {@code data/warstuff/worldgen/placed_feature/camp_bunker.json}.</p>
+ * {@code data/warstuff/neoforge/biome_modifier/add_camp_bunker.json} (шаг
+ * {@code local_modifications}, чтобы фича работала и в плоских мирах с включёнными
+ * фичами) и placed_feature {@code data/warstuff/worldgen/placed_feature/camp_bunker.json}
+ * (редкость 1 попытка на 30 чанков).</p>
  */
 public final class WFeatures {
     public static final DeferredRegister<Feature<?>> FEATURES =

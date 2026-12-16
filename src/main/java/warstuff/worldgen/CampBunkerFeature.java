@@ -7,6 +7,7 @@ import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.Feature;
@@ -23,6 +24,13 @@ import warstuff.block.CampStructures;
  * (лес/пустыня/снег) и ставит ту же раскладку, что и при разворачивании, вместе с лутом в
  * сундуке. В {@code CampData} такой бункер не записывается: это постоянная постройка мира,
  * свернуть её нельзя (в отличие от лагеря, развёрнутого из ящика).</p>
+ *
+ * <p>В низких мирах (например, суперфлэт с землёй на y=-60) пол бункера не помещается над
+ * бедроком: тогда бункер поднимается на нужную высоту, а по краю площадки насыпается
+ * земляное основание. Фича подключена к шагу {@code local_modifications}: плоские миры
+ * пропускают шаг {@code surface_structures}, а при {@code features=true} шаг
+ * {@code local_modifications} выполняется (классический суперфлэт с {@code features=false}
+ * биомные фичи не запускает вовсе).</p>
  */
 public class CampBunkerFeature extends Feature<NoneFeatureConfiguration> {
     private static final int RADIUS = 4;
@@ -36,7 +44,7 @@ public class CampBunkerFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = context.level();
         BlockPos origin = context.origin();
 
-        if (origin.getY() < level.getMinBuildHeight() + 8 || origin.getY() > level.getMaxBuildHeight() - 10) {
+        if (origin.getY() > level.getMaxBuildHeight() - 10) {
             return false;
         }
         Holder<Biome> biome = level.getBiome(origin);
@@ -57,8 +65,32 @@ public class CampBunkerFeature extends Feature<NoneFeatureConfiguration> {
             }
         }
 
+        // В низких мирах (например, суперфлэт с землёй на y=-60) пол бункера (dy=-5) не
+        // помещается над бедроком. Тогда поднимаем постройку на нужную высоту и насыпаем
+        // земляное основание по краю площадки, чтобы маскировка и трава снаружи легли на грунт.
+        int lift = Math.max(0, level.getMinBuildHeight() + 5 - origin.getY());
+        if (lift > 8) {
+            return false;
+        }
+        BlockPos buildOrigin = origin.above(lift);
+        if (lift > 0) {
+            for (int x = -RADIUS; x <= RADIUS; x++) {
+                for (int z = -RADIUS; z <= RADIUS; z++) {
+                    if (Math.abs(x) != RADIUS && Math.abs(z) != RADIUS) {
+                        continue;
+                    }
+                    for (int dy = -lift; dy <= -1; dy++) {
+                        BlockState fill = dy == -1
+                                ? Blocks.GRASS_BLOCK.defaultBlockState()
+                                : Blocks.DIRT.defaultBlockState();
+                        level.setBlock(buildOrigin.offset(x, dy, z), fill, Block.UPDATE_CLIENTS);
+                    }
+                }
+            }
+        }
+
         int color = colorFor(biome.value());
-        CampStructures.placeGenerated(level, origin, color);
+        CampStructures.placeGenerated(level, buildOrigin, color);
         return true;
     }
 

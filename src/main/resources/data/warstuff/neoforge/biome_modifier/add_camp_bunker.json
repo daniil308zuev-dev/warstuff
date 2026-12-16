@@ -1,6 +1,6 @@
-{
+﻿{
   "type": "neoforge:add_features",
   "biomes": "#minecraft:is_overworld",
   "features": "warstuff:camp_bunker",
-  "step": "surface_structures"
+  "step": "local_modifications"
 }
