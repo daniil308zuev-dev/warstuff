@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "side=east,profile=p1": {
+      "model": "warstuff:block/wtentroof_d_east_p1"
+    },
+    "side=east,profile=p2": {
+      "model": "warstuff:block/wtentroof_d_east_p2"
+    },
+    "side=east,profile=p3": {
+      "model": "warstuff:block/wtentroof_d_east_p3"
+    },
+    "side=east,profile=p4": {
+      "model": "warstuff:block/wtentroof_d_east_p4"
+    },
+    "side=west,profile=p1": {
+      "model": "warstuff:block/wtentroof_d_west_p1"
+    },
+    "side=west,profile=p2": {
+      "model": "warstuff:block/wtentroof_d_west_p2"
+    },
+    "side=west,profile=p3": {
+      "model": "warstuff:block/wtentroof_d_west_p3"
+    },
+    "side=west,profile=p4": {
+      "model": "warstuff:block/wtentroof_d_west_p4"
+    }
+  }
+}

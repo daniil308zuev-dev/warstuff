@@ -1,10 +1,7 @@
 package warstuff.block;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -14,15 +11,17 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
-import warstuff.registry.WBlocks;
-import warstuff.registry.WSounds;
 
 /**
- * Общая часть палаток и бункеров: по клику разворачивают зашитую структуру из блоков камуфляжа.
+ * Ящик лагеря (палатки и бункер).
  *
- * <p>В 1.7.10 это был {@code onBlockActivated}, который срабатывал независимо от предмета в руке,
- * поэтому здесь перекрыты и {@link #useItemOn}, и {@link #useWithoutItem} — иначе с блоком в руке
- * игра поставила бы блок вместо разворачивания палатки.</p>
+ * <p>ПКМ по поставленному ящику разворачивает постройку волной (см. {@link CampDeployer}).
+ * В развёрнутом лагере тот же ящик стоит внутри у входа как маркер: ПКМ по нему сворачивает
+ * лагерь обратно в предмет. Повреждённый лагерь свернуть нельзя - сначала нужно убрать
+ * лишние/восстановить разрушенные блоки (целостность проверяет {@link CampDeployer}).</p>
+ *
+ * <p>Приседание + ПКМ пропускает действие, чтобы можно было поставить блок вплотную к ящику.
+ * Сломанный ящик (свёрнутый или маркер) возвращает предмет лагеря.</p>
  */
 abstract class wStructureBlock extends Block {
     private final int camo;
@@ -32,63 +31,42 @@ abstract class wStructureBlock extends Block {
         this.camo = camo;
     }
 
-    protected abstract int[] parts();
+    protected abstract CampType campType();
 
-    /** Звук разворота; бункер подменяет его на более тяжёлый. */
-    protected Holder<SoundEvent> deploySound() {
-        return WSounds.TENT_DEPLOY;
-    }
-
-    /** Громкость звука разворота (большая палатка громче). */
-    protected float deployVolume() {
-        return 0.9F;
-    }
-
-    /** Высота звука разворота (большая палатка звучит ниже). */
-    protected float deployPitch() {
-        return 1.0F;
-    }
-
-    private Block camoBlock() {
-        return switch (this.camo) {
-            case 0 -> WBlocks.FCAMO.get();
-            case 1 -> WBlocks.DCAMO.get();
-            case 2 -> WBlocks.SCAMO.get();
-            default -> throw new IllegalStateException("Неизвестный индекс камуфляжа: " + this.camo);
-        };
-    }
-
-    private InteractionResult deploy(Level level, BlockPos pos) {
+    private InteractionResult deployOrFold(Level level, BlockPos pos, Player player) {
         if (level instanceof ServerLevel serverLevel) {
-            WStructures.place(serverLevel, pos, parts(), camoBlock());
-            fillLoot(serverLevel, pos);
-            serverLevel.playSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
-                    this.deploySound().value(), SoundSource.BLOCKS, this.deployVolume(), this.deployPitch());
+            CampType type = this.campType();
+            if (CampDeployer.isCampMarker(serverLevel, pos, type, this.camo)) {
+                boolean folded = CampDeployer.fold(serverLevel, pos, type, this.camo, player);
+                return folded ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
+            }
+            boolean started = CampDeployer.start(serverLevel, pos, type, this.camo, player);
+            return started ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
         }
-
-        return InteractionResult.sidedSuccess(level.isClientSide);
-    }
-
-    /**
-     * Наполняет сундук структуры лутом, как оригинал делал через {@code TileEntityChest}
-     * сразу после установки блока сундука. По умолчанию сундуков нет (бункер).
-     */
-    protected void fillLoot(ServerLevel level, BlockPos origin) {
+        return InteractionResult.sidedSuccess(true);
     }
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
-        // Как в 1.7.10: сидя с предметом в руке, игрок ставит предмет, а не разворачивает палатку.
         if (player.isSecondaryUseActive()) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
-        InteractionResult result = deploy(level, pos);
+        InteractionResult result = deployOrFold(level, pos, player);
         return result == InteractionResult.SUCCESS ? ItemInteractionResult.SUCCESS : ItemInteractionResult.CONSUME;
     }
 
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        return deploy(level, pos);
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
+            BlockHitResult hit) {
+        return deployOrFold(level, pos, player);
+    }
+
+    @Override
+    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+        if (!level.isClientSide && !player.isCreative()) {
+            Block.popResource(level, pos, new ItemStack(CampStructures.foldItem(this.campType(), this.camo)));
+        }
+        return super.playerWillDestroy(level, pos, state, player);
     }
 }

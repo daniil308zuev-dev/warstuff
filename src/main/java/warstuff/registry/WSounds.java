@@ -38,6 +38,8 @@ public final class WSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> FLASHBANG_THROW = register("flashbang.throw");
     /** Подрыв флешбанга: резкий хлопок и звон в ушах. */
     public static final DeferredHolder<SoundEvent, SoundEvent> FLASHBANG_BANG = register("flashbang.bang");
+    /** Сворачивание лагеря: ткань, щелчок пряжек, укладка. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CAMP_FOLD = register("camp.fold");
 
     private WSounds() {
     }

@@ -115,15 +115,15 @@ public final class WItems {
         blockItem(WBlocks.FCAMONET);
         blockItem(WBlocks.DCAMONET);
         blockItem(WBlocks.SCAMONET);
-        blockItem(WBlocks.WFSMALLTENT, "tooltip.warstuff.deploy");
-        blockItem(WBlocks.WDSMALLTENT, "tooltip.warstuff.deploy");
-        blockItem(WBlocks.WSSMALLTENT, "tooltip.warstuff.deploy");
-        blockItem(WBlocks.WFBIGTENT, "tooltip.warstuff.deploy");
-        blockItem(WBlocks.WDBIGTENT, "tooltip.warstuff.deploy");
-        blockItem(WBlocks.WSBIGTENT, "tooltip.warstuff.deploy");
-        blockItem(WBlocks.WFBUNKER, "tooltip.warstuff.deploy");
-        blockItem(WBlocks.WDBUNKER, "tooltip.warstuff.deploy");
-        blockItem(WBlocks.WSBUNKER, "tooltip.warstuff.deploy");
+        blockItem(WBlocks.WFSMALLTENT, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold");
+        blockItem(WBlocks.WDSMALLTENT, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold");
+        blockItem(WBlocks.WSSMALLTENT, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold");
+        blockItem(WBlocks.WFBIGTENT, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold");
+        blockItem(WBlocks.WDBIGTENT, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold");
+        blockItem(WBlocks.WSBIGTENT, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold");
+        blockItem(WBlocks.WFBUNKER, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold");
+        blockItem(WBlocks.WDBUNKER, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold");
+        blockItem(WBlocks.WSBUNKER, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold");
 
         SMALL_MEDKIT = item("wsmallmedkit", props -> new wMedKit(props.stacksTo(1), 4));
         BIG_MEDKIT = item("wbigmedkit", props -> new wMedKit(props.stacksTo(1), 6));
@@ -242,11 +242,11 @@ public final class WItems {
         return item;
     }
 
-    /** BlockItem с подсказкой в тултипе (палатки, бункеры, светильник). */
-    private static DeferredItem<BlockItem> blockItem(DeferredBlock<?> block, String tooltipKey) {
+    /** BlockItem с подсказками в тултипе (палатки, бункеры, светильник). */
+    private static DeferredItem<BlockItem> blockItem(DeferredBlock<?> block, String... tooltipKeys) {
         String name = block.unwrapKey().orElseThrow().location().getPath();
         DeferredItem<BlockItem> item = WarStuff.ITEMS.registerItem(name,
-                props -> new wHintBlockItem(block.get(), props, tooltipKey));
+                props -> new wHintBlockItem(block.get(), props, tooltipKeys));
         ALL.add(item);
         return item;
     }

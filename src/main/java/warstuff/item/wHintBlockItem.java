@@ -13,16 +13,18 @@ import net.minecraft.world.level.block.Block;
  * углеволоконный светильник («ПКМ по блоку - переключить»).
  */
 public class wHintBlockItem extends BlockItem {
-    private final String tooltipKey;
+    private final String[] tooltipKeys;
 
-    public wHintBlockItem(Block block, Properties properties, String tooltipKey) {
+    public wHintBlockItem(Block block, Properties properties, String... tooltipKeys) {
         super(block, properties);
-        this.tooltipKey = tooltipKey;
+        this.tooltipKeys = tooltipKeys;
     }
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context,
             List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(WTooltip.hint(this.tooltipKey));
+        for (String key : this.tooltipKeys) {
+            tooltip.add(WTooltip.hint(key));
+        }
     }
 }

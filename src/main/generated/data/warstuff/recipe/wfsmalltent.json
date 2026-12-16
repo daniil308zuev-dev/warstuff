@@ -2,17 +2,17 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "X": {
-      "item": "minecraft:crafting_table"
+    "C": {
+      "item": "warstuff:wfcamocloth"
     },
-    "Y": {
-      "item": "warstuff:fcamo"
+    "S": {
+      "item": "minecraft:stick"
     }
   },
   "pattern": [
-    " Y ",
-    "YXY",
-    " Y "
+    "CCC",
+    " S ",
+    " S "
   ],
   "result": {
     "count": 1,

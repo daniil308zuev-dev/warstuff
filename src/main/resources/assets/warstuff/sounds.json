@@ -64,5 +64,11 @@
     "sounds": [
       "warstuff:flashbang_bang"
     ]
+  },
+  "camp.fold": {
+    "subtitle": "subtitles.warstuff.camp_fold",
+    "sounds": [
+      "warstuff:camp_fold"
+    ]
   }
 }

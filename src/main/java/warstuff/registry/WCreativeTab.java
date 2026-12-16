@@ -9,7 +9,7 @@ import warstuff.WarStuff;
 /**
  * Вкладка WarStuff.
  *
- * <p>Иконка — {@code WfBody}, как {@code wTab.getTabIconItem()} в 1.7.10. Содержимое — все 93 записи
+ * <p>Иконка — {@code WfBody}, как {@code wTab.getTabIconItem()} в 1.7.10. Содержимое — все 94 записи
  * в порядке регистрации оригинала. Ключ локализации сохранён из 1.7.10 ({@code itemGroup.wTab}).</p>
  */
 public final class WCreativeTab {

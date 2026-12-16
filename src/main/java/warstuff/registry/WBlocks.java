@@ -13,9 +13,10 @@ import warstuff.block.wBigTent;
 import warstuff.block.wBunker;
 import warstuff.block.wLightBlock;
 import warstuff.block.wSmallTent;
+import warstuff.block.TentRoofBlock;
 
 /**
- * 55 блоков WarStuff 1.7.10.
+ * 55 блоков WarStuff 1.7.10 + 6 блоков новых палаток (2.2): ткань стен и скаты крыши.
  *
  * <p>Порядок полей повторяет {@code .legacy/registry.csv}. В 1.7.10 свойства задавались
  * {@code Material} и цепочкой сеттеров: {@code setHardness(h)} заодно поднимал
@@ -46,6 +47,14 @@ public final class WBlocks {
     public static DeferredBlock<Block> WFBUNKER;
     public static DeferredBlock<Block> WDBUNKER;
     public static DeferredBlock<Block> WSBUNKER;
+
+    // Блоки новых палаток (2.2): только для построек, без предметов в творческой вкладке.
+    public static DeferredBlock<Block> WTENTCANVAS_F;
+    public static DeferredBlock<Block> WTENTCANVAS_D;
+    public static DeferredBlock<Block> WTENTCANVAS_S;
+    public static DeferredBlock<Block> WTENTROOF_F;
+    public static DeferredBlock<Block> WTENTROOF_D;
+    public static DeferredBlock<Block> WTENTROOF_S;
 
     // Hazard-блоки: Material.cloth, hardness 1.
     public static DeferredBlock<Block> WKEEPCLEAR1;
@@ -119,6 +128,13 @@ public final class WBlocks {
         WDBUNKER = tent("wdbunker", 1, wBunker::new);
         WSBUNKER = tent("wsbunker", 2, wBunker::new);
 
+        WTENTCANVAS_F = canvas("wtentcanvas_f");
+        WTENTCANVAS_D = canvas("wtentcanvas_d");
+        WTENTCANVAS_S = canvas("wtentcanvas_s");
+        WTENTROOF_F = roof("wtentroof_f");
+        WTENTROOF_D = roof("wtentroof_d");
+        WTENTROOF_S = roof("wtentroof_s");
+
         WKEEPCLEAR1 = cloth("wkeepclear1");
         WKEEPCLEAR2 = cloth("wkeepclear2");
         WHAZARDGLASS = glass("whazardglass", 1.5F);
@@ -189,6 +205,27 @@ public final class WBlocks {
                 .sound(SoundType.WOOL)
                 .destroyTime(1.0F)
                 .explosionResistance(5.0F)));
+    }
+
+    /** Ткань палатки: полный блок, только для построек (без предмета и без дропа). */
+    private static DeferredBlock<Block> canvas(String name) {
+        return add(WarStuff.BLOCKS.registerSimpleBlock(name, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.WOOL)
+                .sound(SoundType.WOOL)
+                .destroyTime(1.0F)
+                .explosionResistance(5.0F)
+                .noLootTable()));
+    }
+
+    /** Скат палатки: ступенчатый клин из ткани, только для построек. */
+    private static DeferredBlock<Block> roof(String name) {
+        return add(WarStuff.BLOCKS.registerBlock(name, TentRoofBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.WOOL)
+                .sound(SoundType.WOOL)
+                .destroyTime(1.0F)
+                .explosionResistance(5.0F)
+                .noOcclusion()
+                .noLootTable()));
     }
 
     private static DeferredBlock<Block> glass(String name, float hardness) {

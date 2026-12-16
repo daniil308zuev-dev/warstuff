@@ -2,17 +2,20 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "X": {
-      "item": "minecraft:iron_sword"
+    "B": {
+      "item": "minecraft:stone_bricks"
     },
-    "Y": {
-      "item": "warstuff:dcamo"
+    "C": {
+      "item": "warstuff:wdcamocloth"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
     }
   },
   "pattern": [
-    " Y ",
-    "YXY",
-    " Y "
+    "IBI",
+    "BCB",
+    "IBI"
   ],
   "result": {
     "count": 1,
