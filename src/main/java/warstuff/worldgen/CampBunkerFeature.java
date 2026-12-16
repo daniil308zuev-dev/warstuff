@@ -33,7 +33,7 @@ import warstuff.block.CampStructures;
  * биомные фичи не запускает вовсе).</p>
  */
 public class CampBunkerFeature extends Feature<NoneFeatureConfiguration> {
-    /** Половина стороны площадки: крыша 7x7 плюс кольцо маскировки 9x9. */
+    /** Половина стороны площадки: маскировка 9x9, под ней комната 7x7. */
     private static final int RADIUS = 4;
 
     public CampBunkerFeature(Codec<NoneFeatureConfiguration> codec) {
