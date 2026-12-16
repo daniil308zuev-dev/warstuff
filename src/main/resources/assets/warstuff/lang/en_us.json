@@ -123,6 +123,7 @@
   "tooltip.warstuff.bunker_hatch": "Entrance: camouflaged hatch on the roof, ladder leads down",
   "tooltip.warstuff.burn_time": "Sets on fire for %s s",
   "tooltip.warstuff.camp_fold": "Sneak + right-click the camp wall to fold",
+  "tooltip.warstuff.camp_looted": "Chest already searched - supplies will not reappear",
   "tooltip.warstuff.camp_place": "Place the crate, then right-click to deploy the camp",
   "tooltip.warstuff.cures": "Removes all effects",
   "tooltip.warstuff.drink": "Hold right-click to drink",

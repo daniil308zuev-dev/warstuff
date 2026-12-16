@@ -7,6 +7,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.block.Block;
+import warstuff.block.CampItems;
 
 /**
  * BlockItem с подсказкой в тултипе: палатки и бункеры («поставьте и нажмите ПКМ»),
@@ -25,6 +26,9 @@ public class wHintBlockItem extends BlockItem {
             List<Component> tooltip, TooltipFlag flag) {
         for (String key : this.tooltipKeys) {
             tooltip.add(WTooltip.hint(key));
+        }
+        if (CampItems.isLooted(stack)) {
+            tooltip.add(WTooltip.hint("tooltip.warstuff.camp_looted"));
         }
     }
 }

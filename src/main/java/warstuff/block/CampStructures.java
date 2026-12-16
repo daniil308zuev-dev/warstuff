@@ -18,10 +18,12 @@ import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.FurnaceBlock;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.LanternBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.Half;
 import warstuff.WarStuff;
 import warstuff.registry.WBlocks;
 import warstuff.registry.WItems;
@@ -125,6 +127,20 @@ final class CampStructures {
         return Blocks.LADDER.defaultBlockState()
                 .setValue(LadderBlock.FACING, Direction.NORTH)
                 .setValue(BlockStateProperties.WATERLOGGED, false);
+    }
+
+    /** Люк бункера: закрытая камуфляжная плита в верхней части клетки крыши (заподлицо с землёй). */
+    private static BlockState hatch(int color) {
+        BlockState base = switch (Math.floorMod(color, 3)) {
+            case 0 -> WBlocks.WCAMOHATCH_F.get().defaultBlockState();
+            case 1 -> WBlocks.WCAMOHATCH_D.get().defaultBlockState();
+            default -> WBlocks.WCAMOHATCH_S.get().defaultBlockState();
+        };
+        return base.setValue(TrapDoorBlock.FACING, Direction.NORTH)
+                .setValue(TrapDoorBlock.HALF, Half.TOP)
+                .setValue(TrapDoorBlock.OPEN, false)
+                .setValue(TrapDoorBlock.POWERED, false)
+                .setValue(TrapDoorBlock.WATERLOGGED, false);
     }
 
     private static BlockState crafting() {
@@ -259,15 +275,15 @@ final class CampStructures {
             b.put(2, 3, z, roof(color, TentRoofBlock.RampSide.WEST, TentRoofBlock.RampProfile.P2));
             b.put(3, 3, z, roof(color, TentRoofBlock.RampSide.WEST, TentRoofBlock.RampProfile.P1));
         }
-        // мебель: два спальных места вплотную к западной стене, изголовья к северной;
-        // печь, верстак и сундук у северной стены; фонари под потолком
+        // мебель: кровати у западной и восточной стен изголовьями к северной, между ними
+        // сундук, печь и верстак; фонари под потолком
         b.put(-3, 0, -4, bed(BedPart.HEAD, Direction.NORTH));
         b.put(-3, 0, -3, bed(BedPart.FOOT, Direction.NORTH));
-        b.put(-3, 0, -2, bed(BedPart.HEAD, Direction.NORTH));
-        b.put(-3, 0, -1, bed(BedPart.FOOT, Direction.NORTH));
+        b.put(2, 0, -4, bed(BedPart.HEAD, Direction.NORTH));
+        b.put(2, 0, -3, bed(BedPart.FOOT, Direction.NORTH));
+        b.put(-2, 0, -4, chest());
         b.put(0, 0, -4, furnace());
         b.put(1, 0, -4, crafting());
-        b.put(2, 0, -4, chest());
         b.put(-1, 2, -2, hangingLantern());
         b.put(0, 2, 1, hangingLantern());
         // расчистка: интерьер 6x9x3 и дверной проём 2x2
@@ -284,11 +300,6 @@ final class CampStructures {
         BlockState sandbag = sandbag(color);
         BlockState reinforcedStone = WBlocks.WREINFORCEDSTONE.get().defaultBlockState();
         BlockState reinforcedIron = WBlocks.WREINFORCEDIRON.get().defaultBlockState();
-        BlockState hatch = switch (Math.floorMod(color, 3)) {
-            case 0 -> WBlocks.WCAMOHATCH_F.get().defaultBlockState();
-            case 1 -> WBlocks.WCAMOHATCH_D.get().defaultBlockState();
-            default -> WBlocks.WCAMOHATCH_S.get().defaultBlockState();
-        };
 
         // Подземный бункер: x=-3..3, z=-5..1; пол на dy=-5, потолок-крыша на dy=-1
         // (верх крыши вровень с землёй, поэтому снаружи видна только камуфляжная площадка
@@ -320,9 +331,10 @@ final class CampStructures {
                 b.put(x, -1, z, camo);
             }
         }
-        // Замаскированный люк на уровне земли в точке установки (origin) и лестница под ним.
-        b.put(0, 0, 0, hatch);
-        for (int y = -4; y <= -1; y++) {
+        // Замаскированный люк (half=top) в клетке крыши (0,-1,0): закрытый лежит заподлицо
+        // с землёй, сверху не торчит. Под ним лестница вниз, в комнату.
+        b.put(0, -1, 0, hatch(color));
+        for (int y = -4; y <= -2; y++) {
             b.put(0, y, 0, ladder());
         }
         // Бруствер из мешков по краю крыши, с проходом с юга (0,0,1).
@@ -334,12 +346,12 @@ final class CampStructures {
                 }
             }
         }
-        // Мебель: два спальных места вдоль западной стены изголовьями к северной,
-        // печь/верстак/сундук у северной стены, фонари под потолком.
+        // Мебель: кровать слева (западная стена) и кровать справа от сундука (восточная
+        // стена), обе изголовьями к северной стене; между ними печь, верстак и сундук.
         b.put(-2, -4, -4, bed(BedPart.HEAD, Direction.NORTH));
         b.put(-2, -4, -3, bed(BedPart.FOOT, Direction.NORTH));
-        b.put(-2, -4, -2, bed(BedPart.HEAD, Direction.NORTH));
-        b.put(-2, -4, -1, bed(BedPart.FOOT, Direction.NORTH));
+        b.put(2, -4, -4, bed(BedPart.HEAD, Direction.NORTH));
+        b.put(2, -4, -3, bed(BedPart.FOOT, Direction.NORTH));
         b.put(-1, -4, -4, furnace());
         b.put(0, -4, -4, crafting());
         b.put(1, -4, -4, chest());
@@ -381,7 +393,7 @@ final class CampStructures {
     static void fillLoot(ServerLevel level, BlockPos origin, CampType type, int color) {
         BlockPos chestPos = switch (type) {
             case SMALL_TENT -> origin.offset(1, 0, -2);
-            case BIG_TENT -> origin.offset(2, 0, -4);
+            case BIG_TENT -> origin.offset(-2, 0, -4);
             case BUNKER -> origin.offset(1, -4, -4);
         };
         if (!(level.getBlockEntity(chestPos) instanceof ChestBlockEntity chest)) {

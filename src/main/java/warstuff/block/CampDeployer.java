@@ -57,14 +57,17 @@ public final class CampDeployer {
         final BlockPos origin;
         final CampType type;
         final int color;
+        final boolean looted;
         final List<CampStructures.Placement> queue;
         int index;
 
-        Job(ServerLevel level, BlockPos origin, CampType type, int color, List<CampStructures.Placement> queue) {
+        Job(ServerLevel level, BlockPos origin, CampType type, int color, boolean looted,
+                List<CampStructures.Placement> queue) {
             this.level = level;
             this.origin = origin;
             this.type = type;
             this.color = color;
+            this.looted = looted;
             this.queue = queue;
         }
     }
@@ -77,11 +80,12 @@ public final class CampDeployer {
             }
         }
         cleanLegacy(level, origin, type);
+        boolean looted = CampData.get(level).takePacked(origin);
         CampData.get(level).removeAt(origin);
         List<CampStructures.Placement> queue = orderForDeploy(CampStructures.build(type, color));
         // Исходный ящик убираем сразу, чтобы его нельзя было нажать повторно во время анимации.
         level.setBlock(origin, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-        JOBS.add(new Job(level, origin, type, color, queue));
+        JOBS.add(new Job(level, origin, type, color, looted, queue));
         CampData.get(level).add(new CampData.Camp(type, color, origin));
         level.playSound(null, origin.getX() + 0.5, origin.getY() + 0.5, origin.getZ() + 0.5,
                 type.deploySound().value(), SoundSource.BLOCKS, type.deployVolume(), type.deployPitch());
@@ -219,7 +223,9 @@ public final class CampDeployer {
                 level.setBlock(p.pos(job.origin), p.state(), Block.UPDATE_CLIENTS);
             }
             if (job.index >= job.queue.size()) {
-                CampStructures.fillLoot(level, job.origin, job.type, job.color);
+                if (!job.looted) {
+                    CampStructures.fillLoot(level, job.origin, job.type, job.color);
+                }
                 it.remove();
             }
         }
@@ -392,7 +398,9 @@ public final class CampDeployer {
                 WSounds.CAMP_FOLD.get(), SoundSource.BLOCKS, camp.type().foldVolume(), camp.type().foldPitch());
 
         // Возвращаем ящик-предмет игроку (или роняем, если инвентарь полон).
-        ItemStack foldStack = new ItemStack(CampStructures.foldItem(camp.type(), camp.color()));
+        // Ящик возвращается с меткой «сундук уже использован»: повторная установка даст пустой
+        // сундук, иначе лут можно было бы фармить бесконечно (свернуть - снова развернуть).
+        ItemStack foldStack = CampItems.create(camp.type(), camp.color(), true);
         if (player != null) {
             if (!player.getInventory().add(foldStack)) {
                 player.drop(foldStack, false);

@@ -123,6 +123,7 @@
   "tooltip.warstuff.bunker_hatch": "Вход: замаскированный люк на крыше, вниз ведёт лестница",
   "tooltip.warstuff.burn_time": "Поджигает на %s с",
   "tooltip.warstuff.camp_fold": "Shift+ПКМ по стене лагеря - свернуть",
+  "tooltip.warstuff.camp_looted": "Сундук уже обыскан - повторно припасы не появятся",
   "tooltip.warstuff.camp_place": "Поставьте ящик и нажмите ПКМ, чтобы развернуть лагерь",
   "tooltip.warstuff.cures": "Снимает все эффекты",
   "tooltip.warstuff.drink": "Зажмите ПКМ, чтобы выпить",

@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -57,9 +58,21 @@ abstract class wStructureBlock extends Block {
 
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide && !player.isCreative()) {
-            Block.popResource(level, pos, new ItemStack(CampStructures.foldItem(this.campType(), this.camo)));
+        if (level instanceof ServerLevel serverLevel) {
+            // Ящик помнит, был ли уже использован его сундук (см. CampItems/CampData).
+            boolean looted = CampData.get(serverLevel).takePacked(pos);
+            if (!player.isCreative()) {
+                Block.popResource(level, pos, CampItems.create(this.campType(), this.camo, looted));
+            }
         }
         return super.playerWillDestroy(level, pos, state, player);
+    }
+
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (level instanceof ServerLevel serverLevel) {
+            CampData.get(serverLevel).setPacked(pos, CampItems.isLooted(stack));
+        }
     }
 }

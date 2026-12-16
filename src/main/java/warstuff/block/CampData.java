@@ -1,7 +1,9 @@
 package warstuff.block;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -25,6 +27,8 @@ final class CampData extends SavedData {
     private static final String FILE_ID = "warstuff_camps";
 
     private final List<Camp> camps = new ArrayList<>();
+    /** Поставленные, но ещё не развёрнутые ящики: {@code looted} - сундук уже использован. */
+    private final Map<BlockPos, Boolean> packed = new HashMap<>();
 
     static CampData get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(
@@ -44,6 +48,11 @@ final class CampData extends SavedData {
             }
             data.camps.add(new Camp(type, entry.getInt("color"), BlockPos.of(entry.getLong("origin"))));
         }
+        ListTag packedList = tag.getList("packed", Tag.TAG_COMPOUND);
+        for (int i = 0; i < packedList.size(); i++) {
+            CompoundTag entry = packedList.getCompound(i);
+            data.packed.put(BlockPos.of(entry.getLong("pos")), entry.getBoolean("looted"));
+        }
         return data;
     }
 
@@ -58,6 +67,14 @@ final class CampData extends SavedData {
             list.add(entry);
         }
         tag.put("camps", list);
+        ListTag packedList = new ListTag();
+        for (Map.Entry<BlockPos, Boolean> entry : this.packed.entrySet()) {
+            CompoundTag packedTag = new CompoundTag();
+            packedTag.putLong("pos", entry.getKey().asLong());
+            packedTag.putBoolean("looted", entry.getValue());
+            packedList.add(packedTag);
+        }
+        tag.put("packed", packedList);
         return tag;
     }
 
@@ -81,5 +98,21 @@ final class CampData extends SavedData {
 
     List<Camp> camps() {
         return this.camps;
+    }
+
+    /** Запоминает поставленный ящик: понадобится при разворачивании и при поломке. */
+    void setPacked(BlockPos pos, boolean looted) {
+        this.packed.put(pos, looted);
+        this.setDirty();
+    }
+
+    /** Забирает данные поставленного ящика (по умолчанию - свежий, с лутом). */
+    boolean takePacked(BlockPos pos) {
+        Boolean looted = this.packed.remove(pos);
+        if (looted != null) {
+            this.setDirty();
+            return looted;
+        }
+        return false;
     }
 }
