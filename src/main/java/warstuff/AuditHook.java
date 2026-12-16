@@ -446,6 +446,7 @@ public final class AuditHook {
         List<String> grenade = tooltipKeys(new ItemStack(WItems.GRENADE.get()));
         List<String> molotov = tooltipKeys(new ItemStack(WItems.MOLOTOV.get()));
         List<String> smoke = tooltipKeys(new ItemStack(WItems.SMOKE_GRENADE.get()));
+        List<String> flashbang = tooltipKeys(new ItemStack(WItems.FLASHBANG.get()));
         List<String> medkit = tooltipKeys(new ItemStack(WItems.SMALL_MEDKIT.get()));
         List<String> canteen = tooltipKeys(new ItemStack(WItems.WATER_CANTEEN_FULL.get()));
         List<String> mre = tooltipKeys(new ItemStack(WItems.MRE.get()));
@@ -465,6 +466,10 @@ public final class AuditHook {
                         "tooltip.warstuff.throwable")
                 && hasAll(smoke, "tooltip.warstuff.fuse", "tooltip.warstuff.smoke_radius",
                         "tooltip.warstuff.smoke_time", "tooltip.warstuff.smoke_effect")
+                && hasAll(flashbang, "tooltip.warstuff.fuse", "tooltip.warstuff.flash_radius",
+                        "tooltip.warstuff.blind_time", "tooltip.warstuff.nausea_time",
+                        "tooltip.warstuff.stun_time", "tooltip.warstuff.no_damage",
+                        "tooltip.warstuff.throwable")
                 && hasAll(medkit, "tooltip.warstuff.heal", "tooltip.warstuff.regen")
                 && hasAll(canteen, "tooltip.warstuff.cures")
                 && hasAll(mre, "tooltip.warstuff.hunger", "tooltip.warstuff.saturation")
@@ -591,14 +596,16 @@ public final class AuditHook {
         boolean gone = flash.isRemoved();
         boolean blind = witness.hasEffect(MobEffects.BLINDNESS);
         boolean nausea = witness.hasEffect(MobEffects.CONFUSION);
+        boolean stun = witness.hasEffect(WEffects.FLASHED);
         boolean undamaged = witness.getHealth() == hpBefore;
         boolean farSafe = !farWitness.hasEffect(MobEffects.BLINDNESS)
-                && !farWitness.hasEffect(MobEffects.CONFUSION);
+                && !farWitness.hasEffect(MobEffects.CONFUSION)
+                && !farWitness.hasEffect(WEffects.FLASHED);
         boolean noCrater = level.getBlockState(origin).is(Blocks.STONE);
 
         System.out.println("WARSTUFF-AUDIT smoke flashbang "
-                + (gone && blind && nausea && undamaged && farSafe && noCrater)
-                + " (gone=" + gone + ", blind=" + blind + ", nausea=" + nausea
+                + (gone && blind && nausea && stun && undamaged && farSafe && noCrater)
+                + " (gone=" + gone + ", blind=" + blind + ", nausea=" + nausea + ", stun=" + stun
                 + ", undamaged=" + undamaged + ", farSafe=" + farSafe + ", noCrater=" + noCrater + ")");
 
         witness.discard();

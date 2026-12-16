@@ -266,6 +266,7 @@ public final class WItems {
             tooltip.add(WTooltip.stat("tooltip.warstuff.flash_radius", WTooltip.num(EntityFlashbang.RADIUS)));
             tooltip.add(WTooltip.stat("tooltip.warstuff.blind_time", WTooltip.num(EntityFlashbang.BLIND_TICKS / 20.0)));
             tooltip.add(WTooltip.stat("tooltip.warstuff.nausea_time", WTooltip.num(EntityFlashbang.NAUSEA_TICKS / 20.0)));
+            tooltip.add(WTooltip.stat("tooltip.warstuff.stun_time", WTooltip.num(EntityFlashbang.STUN_TICKS / 20.0)));
             tooltip.add(WTooltip.stat("tooltip.warstuff.no_damage"));
         };
     }

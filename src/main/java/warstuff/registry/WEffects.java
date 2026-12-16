@@ -6,6 +6,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import warstuff.WarStuff;
 import warstuff.effect.BurningMobEffect;
+import warstuff.effect.FlashedMobEffect;
 import warstuff.effect.SmokedMobEffect;
 
 /** Эффекты мода. */
@@ -20,6 +21,10 @@ public final class WEffects {
     /** В дыму: слегка замедляет и показывает иконку, пока сущность в облаке дымовой гранаты. */
     public static final DeferredHolder<MobEffect, MobEffect> SMOKED =
             EFFECTS.register("smoked", SmokedMobEffect::new);
+
+    /** Оглушение после флешбанга: удары слабее на 20%, пока звенит в ушах. */
+    public static final DeferredHolder<MobEffect, MobEffect> FLASHED =
+            EFFECTS.register("flashed", FlashedMobEffect::new);
 
     private WEffects() {
     }

@@ -4,8 +4,12 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import warstuff.client.FlashOverlay;
+import warstuff.client.FlashRingParticle;
+import warstuff.client.FlashStarParticle;
 import warstuff.client.ShrapnelParticle;
 import warstuff.client.SmokeCloudParticle;
 import warstuff.registry.WEntities;
@@ -37,5 +41,13 @@ public final class ClientSetup {
     public static void registerParticles(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(WParticles.SHRAPNEL.get(), ShrapnelParticle.Provider::new);
         event.registerSpriteSet(WParticles.SMOKE.get(), SmokeCloudParticle.Provider::new);
+        event.registerSpriteSet(WParticles.FLASH_RING.get(), FlashRingParticle.Provider::new);
+        event.registerSpriteSet(WParticles.FLASH_STAR.get(), FlashStarParticle.Provider::new);
+    }
+
+    /** Слой экранной вспышки флешбанга: рисуется поверх всего интерфейса. */
+    @SubscribeEvent
+    public static void registerGuiLayers(RegisterGuiLayersEvent event) {
+        event.registerAboveAll(FlashOverlay.layerId(), FlashOverlay::render);
     }
 }

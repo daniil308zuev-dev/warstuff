@@ -19,6 +19,14 @@ public final class WParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SMOKE =
             PARTICLES.register("smoke", () -> new SimpleParticleType(false));
 
+    /** Световое кольцо флешбанга: расширяется от центра вспышки и гаснет. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> FLASH_RING =
+            PARTICLES.register("flash_ring", () -> new SimpleParticleType(false));
+
+    /** Звезда вспышки флешбанга: яркий блик в центре подрыва. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> FLASH_STAR =
+            PARTICLES.register("flash_star", () -> new SimpleParticleType(false));
+
     private WParticles() {
     }
 }
