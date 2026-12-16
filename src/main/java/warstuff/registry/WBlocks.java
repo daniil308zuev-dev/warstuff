@@ -11,12 +11,14 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import warstuff.WarStuff;
 import warstuff.block.wBigTent;
 import warstuff.block.wBunker;
+import warstuff.block.CampHatchBlock;
 import warstuff.block.wLightBlock;
 import warstuff.block.wSmallTent;
 import warstuff.block.TentRoofBlock;
 
 /**
- * 55 блоков WarStuff 1.7.10 + 6 блоков новых палаток (2.2): ткань стен и скаты крыши.
+ * 55 блоков WarStuff 1.7.10 + 9 блоков лагерей (2.2/2.3): ткань стен, скаты крыши,
+ * замаскированные люки бункера.
  *
  * <p>Порядок полей повторяет {@code .legacy/registry.csv}. В 1.7.10 свойства задавались
  * {@code Material} и цепочкой сеттеров: {@code setHardness(h)} заодно поднимал
@@ -55,6 +57,9 @@ public final class WBlocks {
     public static DeferredBlock<Block> WTENTROOF_F;
     public static DeferredBlock<Block> WTENTROOF_D;
     public static DeferredBlock<Block> WTENTROOF_S;
+    public static DeferredBlock<Block> WCAMOHATCH_F;
+    public static DeferredBlock<Block> WCAMOHATCH_D;
+    public static DeferredBlock<Block> WCAMOHATCH_S;
 
     // Hazard-блоки: Material.cloth, hardness 1.
     public static DeferredBlock<Block> WKEEPCLEAR1;
@@ -134,6 +139,9 @@ public final class WBlocks {
         WTENTROOF_F = roof("wtentroof_f");
         WTENTROOF_D = roof("wtentroof_d");
         WTENTROOF_S = roof("wtentroof_s");
+        WCAMOHATCH_F = hatch("wcamohatch_f");
+        WCAMOHATCH_D = hatch("wcamohatch_d");
+        WCAMOHATCH_S = hatch("wcamohatch_s");
 
         WKEEPCLEAR1 = cloth("wkeepclear1");
         WKEEPCLEAR2 = cloth("wkeepclear2");
@@ -224,6 +232,17 @@ public final class WBlocks {
                 .sound(SoundType.WOOL)
                 .destroyTime(1.0F)
                 .explosionResistance(5.0F)
+                .noOcclusion()
+                .noLootTable()));
+    }
+
+    /** Замаскированный люк бункера: камуфляжная крышка с открыванием, только для построек. */
+    private static DeferredBlock<Block> hatch(String name) {
+        return add(WarStuff.BLOCKS.registerBlock(name, CampHatchBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.WOOD)
+                .sound(SoundType.WOOD)
+                .destroyTime(2.0F)
+                .explosionResistance(10.0F)
                 .noOcclusion()
                 .noLootTable()));
     }

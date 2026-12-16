@@ -72,6 +72,13 @@ final class CampData extends SavedData {
         }
     }
 
+    /** Убирает записи о лагерях в этой же точке (например, от старой версии постройки). */
+    void removeAt(BlockPos origin) {
+        if (this.camps.removeIf(camp -> camp.origin().equals(origin))) {
+            this.setDirty();
+        }
+    }
+
     List<Camp> camps() {
         return this.camps;
     }

@@ -46,6 +46,7 @@ import warstuff.entity.EntitySmokeGrenade;
 import warstuff.entity.ThrowStats;
 import warstuff.item.wThrowable;
 import warstuff.block.CampDeployer;
+import warstuff.block.CampHatchBlock;
 import warstuff.block.CampType;
 import warstuff.registry.WBlocks;
 import warstuff.registry.WEffects;
@@ -171,15 +172,11 @@ public final class AuditHook {
     }
 
     /**
-     * Лагеря 2.2: по ПКМ по ящику начинается поэтапное разворачивание; проверяем, что все
-     * блоки раскладки встают на место, сундук получает лут, целый лагерь сворачивается в
-     * предмет, а повреждённый - нет, и что анимация действительно идёт по тикам.
-     */
-    /**
-     * Лагеря 2.2: по ПКМ по ящику начинается поэтапное разворачивание; проверяем, что все
+     * Лагеря 2.3: по ПКМ по ящику начинается поэтапное разворачивание; проверяем, что все
      * блоки раскладки встают на место, сундук получает лут, кровати стоят вплотную к стенам,
-     * в малой палатке есть печь, фонари висят под потолком, бункер заглублён и имеет траншею,
-     * целый лагерь сворачивается Shift+ПКМ по стене в предмет, а повреждённый - нет.
+     * в малой палатке есть печь и фонарь на верстаке, фонари в большой и бункере висят под
+     * потолком, бункер заглублён и имеет замаскированный люк с лестницей, целый лагерь
+     * сворачивается Shift+ПКМ по стене в предмет (с засыпкой грунта), а повреждённый - нет.
      */
     private static void checkCamps() {
         // Малая палатка (лес): 6x7 снаружи, x -3..2, y -1..2, z -3..3.
@@ -192,14 +189,15 @@ public final class AuditHook {
         boolean smallBedFlush = level.getBlockState(small.offset(-2, 0, -2)).is(Blocks.RED_BED)
                 && level.getBlockState(small.offset(-2, 0, -3)).is(WBlocks.WTENTCANVAS_F.get())
                 && level.getBlockState(small.offset(-3, 0, -2)).is(WBlocks.WTENTCANVAS_F.get());
-        boolean smallLantern = level.getBlockState(small.offset(-1, 1, 0)).is(Blocks.LANTERN);
+        boolean smallLanternOnBench = level.getBlockState(small.offset(0, 1, -2)).is(Blocks.LANTERN)
+                && level.getBlockState(small.offset(0, 0, -2)).is(Blocks.CRAFTING_TABLE);
         boolean smallOriginAir = level.getBlockState(small).isAir();
         System.out.println("WARSTUFF-AUDIT smoke small_tent "
                 + (smallIntact && smallCanvas == 32 && smallRoof == 42 && smallFurnace
-                        && smallBedFlush && smallLantern && smallOriginAir)
+                        && smallBedFlush && smallLanternOnBench && smallOriginAir)
                 + " (intact=" + smallIntact + ", canvas=" + smallCanvas + ", roof=" + smallRoof
                 + ", furnace=" + smallFurnace + ", bedFlush=" + smallBedFlush
-                + ", lantern=" + smallLantern + ", originAir=" + smallOriginAir + ")");
+                + ", lanternOnBench=" + smallLanternOnBench + ", originAir=" + smallOriginAir + ")");
 
         // Большая палатка (пустыня): 8x11, x -4..3, y -1..3, z -5..5.
         BlockPos big = nearSpawn(40, 10);
@@ -216,35 +214,44 @@ public final class AuditHook {
                 + " (intact=" + bigIntact + ", canvas=" + bigCanvas + ", roof=" + bigRoof
                 + ", bedsFlush=" + bigBedsFlush + ", lantern=" + bigLantern + ")");
 
-        // Бункер (снег): 7x7 на z=-10..-4, заглублён на 3 блока; траншея-лестница z=-3..0.
+        // Бункер (снег): 7x7 на z=-5..1, пол на y=-5, крыша-камуфляж на y=-1 вровень с землёй,
+        // люк в точке установки, лестница x=0,z=0 вниз, бруствер из мешков с проходом с юга.
         BlockPos bunker = nearSpawn(70, 10);
-        deployCamp(bunker, WBlocks.WSBUNKER.get(), CampType.BUNKER, 2, -3, 3, -4, 1, -10, 0);
+        deployCamp(bunker, WBlocks.WSBUNKER.get(), CampType.BUNKER, 2, -3, 3, -5, 0, -5, 1);
         boolean bunkerIntact = CampDeployer.isIntact(level, bunker, CampType.BUNKER, 2);
-        int camo = countBlock(bunker, -3, 3, -4, 1, -10, 0, WBlocks.SCAMO.get());
-        int sandbags = countBlock(bunker, -3, 3, -4, 1, -10, 0, WBlocks.WSSANDBAGS.get());
-        int slits = countBlock(bunker, -3, 3, -4, 1, -10, 0, WBlocks.WSWINDOW.get());
-        boolean bunkerDoor = level.getBlockState(bunker.offset(0, -3, -4)).is(Blocks.IRON_DOOR)
-                && level.getBlockState(bunker.offset(0, -2, -4)).is(Blocks.IRON_DOOR)
-                && level.getBlockState(bunker.offset(0, -1, -4)).is(WBlocks.WSWINDOW.get());
-        boolean trench = level.getBlockState(bunker.offset(0, -2, 0)).is(WBlocks.WREINFORCEDSTONE.get())
-                && level.getBlockState(bunker.offset(0, -3, -1)).is(WBlocks.WREINFORCEDSTONE.get())
-                && level.getBlockState(bunker.offset(0, -4, -2)).is(WBlocks.WREINFORCEDSTONE.get())
-                && level.getBlockState(bunker.offset(0, 0, 0)).isAir();
-        boolean bunkerBedFlush = level.getBlockState(bunker.offset(-2, -3, -10)).is(WBlocks.SCAMO.get())
-                && level.getBlockState(bunker.offset(-3, -3, -9)).is(WBlocks.SCAMO.get())
-                && level.getBlockState(bunker.offset(-2, -3, -9)).is(Blocks.RED_BED);
-        boolean bunkerLantern = level.getBlockState(bunker.offset(-1, -1, -7)).is(Blocks.LANTERN);
+        int camo = countBlock(bunker, -3, 3, -5, 0, -5, 1, WBlocks.SCAMO.get());
+        int sandbags = countBlock(bunker, -3, 3, -5, 0, -5, 1, WBlocks.WSSANDBAGS.get());
+        int ladders = countBlock(bunker, -3, 3, -5, 0, -5, 1, Blocks.LADDER);
+        boolean hatch = level.getBlockState(bunker).is(WBlocks.WCAMOHATCH_S.get())
+                && !level.getBlockState(bunker).getValue(CampHatchBlock.OPEN);
+        // Люк открывается и закрывается по ПКМ.
+        rightClick(bunker);
+        boolean hatchOpened = level.getBlockState(bunker).getValue(CampHatchBlock.OPEN);
+        rightClick(bunker);
+        boolean hatchClosed = !level.getBlockState(bunker).getValue(CampHatchBlock.OPEN);
+        boolean underground = level.getBlockState(bunker.offset(0, -1, -3)).is(WBlocks.SCAMO.get())
+                && level.getBlockState(bunker.offset(0, 0, -3)).isAir()
+                && level.getBlockState(bunker.offset(0, -3, -1)).isAir()
+                && level.getBlockState(bunker.offset(0, 0, 1)).isAir()
+                && level.getBlockState(bunker.offset(3, 0, -5)).is(WBlocks.WSSANDBAGS.get())
+                && level.getBlockState(bunker.offset(0, 0, 1)).isAir();
+        boolean bunkerBedFlush = level.getBlockState(bunker.offset(-2, -4, -4)).is(Blocks.RED_BED)
+                && level.getBlockState(bunker.offset(-2, -4, -5)).is(WBlocks.SCAMO.get())
+                && level.getBlockState(bunker.offset(-3, -4, -4)).is(WBlocks.SCAMO.get());
+        boolean bunkerLantern = level.getBlockState(bunker.offset(-1, -2, -3)).is(Blocks.LANTERN);
         System.out.println("WARSTUFF-AUDIT smoke bunker "
-                + (bunkerIntact && camo == 126 && sandbags == 32 && slits == 1 && bunkerDoor
-                        && trench && bunkerBedFlush && bunkerLantern)
+                + (bunkerIntact && camo == 128 && sandbags == 23 && ladders == 4 && hatch
+                        && hatchOpened && hatchClosed && underground && bunkerBedFlush && bunkerLantern)
                 + " (intact=" + bunkerIntact + ", camo=" + camo + ", sandbags=" + sandbags
-                + ", slits=" + slits + ", door=" + bunkerDoor + ", trench=" + trench
+                + ", ladders=" + ladders + ", hatch=" + hatch + ", open=" + hatchOpened
+                + ", closed=" + hatchClosed + ", underground=" + underground
                 + ", bedFlush=" + bunkerBedFlush + ", lantern=" + bunkerLantern + ")");
 
         checkCampLoot(small, big, bunker);
 
         // Сворачивание малой палатки: Shift+ПКМ по блоку ткани, целый лагерь исчезает,
-        // игрок получает ящик. Прогоняем настоящее событие, как в игре.
+        // игрок получает ящик, а на месте пола остаётся грунт (без ямы). Прогоняем настоящее
+        // событие, как в игре.
         FakePlayer folder = fakePlayer();
         folder.getInventory().clearContent();
         folder.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
@@ -253,7 +260,7 @@ public final class AuditHook {
         sneakRightClick(smallWall, folder);
         boolean cleared = level.getBlockState(smallWall).isAir()
                 && level.getBlockState(small.offset(-2, 0, -2)).isAir()
-                && level.getBlockState(small.offset(0, -1, 0)).isAir()
+                && level.getBlockState(small.offset(0, -1, 0)).is(Blocks.GRASS_BLOCK)
                 && level.getBlockState(small.offset(1, 0, -2)).isAir();
         boolean gotItem = false;
         for (int i = 0; i < folder.getInventory().getContainerSize(); i++) {
@@ -368,7 +375,7 @@ public final class AuditHook {
                 Items.TORCH, 8, WItems.S_CAMO_CLOTH.get(), 4);
         boolean smallOk = chestContents(small.offset(1, 0, -2)).equals(smallExpected);
         boolean bigOk = chestContents(big.offset(2, 0, -4)).equals(bigExpected);
-        boolean bunkerOk = chestContents(bunker.offset(2, -3, -9)).equals(bunkerExpected);
+        boolean bunkerOk = chestContents(bunker.offset(1, -4, -4)).equals(bunkerExpected);
         System.out.println("WARSTUFF-AUDIT smoke camp_loot " + (smallOk && bigOk && bunkerOk)
                 + " (small=" + smallOk + ", big=" + bigOk + ", bunker=" + bunkerOk + ")");
     }
@@ -567,6 +574,8 @@ public final class AuditHook {
         List<String> mre = tooltipKeys(new ItemStack(WItems.MRE.get()));
         List<String> tent = tooltipKeys(new ItemStack(BuiltInRegistries.ITEM.get(
                 ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "wfsmalltent"))));
+        List<String> bunker = tooltipKeys(new ItemStack(BuiltInRegistries.ITEM.get(
+                ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "wfbunker"))));
         List<String> light = tooltipKeys(new ItemStack(BuiltInRegistries.ITEM.get(
                 ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "wcarbonlighton"))));
         List<String> knife = tooltipKeys(new ItemStack(WItems.KNIFE.get()));
@@ -589,6 +598,8 @@ public final class AuditHook {
                 && hasAll(canteen, "tooltip.warstuff.cures")
                 && hasAll(mre, "tooltip.warstuff.hunger", "tooltip.warstuff.saturation")
                 && hasAll(tent, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold")
+                && hasAll(bunker, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold",
+                        "tooltip.warstuff.bunker_hatch")
                 && hasAll(light, "tooltip.warstuff.toggle");
         boolean knifeAttr = knife.stream().anyMatch(k -> k.startsWith("item.modifiers."));
         boolean armorAttr = armor.stream().anyMatch(k -> k.startsWith("item.modifiers."));

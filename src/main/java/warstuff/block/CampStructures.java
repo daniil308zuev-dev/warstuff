@@ -15,15 +15,13 @@ import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
-import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FurnaceBlock;
+import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DoorHingeSide;
-import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import warstuff.WarStuff;
 import warstuff.registry.WBlocks;
 import warstuff.registry.WItems;
@@ -33,8 +31,9 @@ import warstuff.registry.WItems;
  *
  * <p>Раскладка строится программно: малая палатка 6x7 снаружи (внутри 4x5, стены 2, скат по
  * 3 блока), большая 8x11 (внутри 6x9, стены 3, скат по 4 блока), бункер - подземное
- * сооружение 7x7 на 3 блока ниже уровня земли с траншеей-лестницей с юга и низкой крышей
- * с бруствером из мешков. Вход у всех с юга (+Z).</p>
+ * сооружение 7x7 с камуфляжной крышей вровень с землёй, бруствером из мешков и
+ * замаскированным люком в центре крыши, под которым лестница ведёт вниз. Вход в палатки с
+ * юга (+Z), в бункер - сверху через люк.</p>
  *
  * <p>Одна и та же раскладка используется для разворачивания, проверки целостности при
  * сворачивании и для аудита, поэтому постройка и её «паспорт» не могут разойтись.</p>
@@ -76,14 +75,6 @@ final class CampStructures {
         };
     }
 
-    private static BlockState window(int color) {
-        return switch (Math.floorMod(color, 3)) {
-            case 0 -> WBlocks.WFWINDOW.get().defaultBlockState();
-            case 1 -> WBlocks.WDWINDOW.get().defaultBlockState();
-            default -> WBlocks.WSWINDOW.get().defaultBlockState();
-        };
-    }
-
     private static BlockState roof(int color, TentRoofBlock.RampSide side, TentRoofBlock.RampProfile profile) {
         BlockState base = switch (Math.floorMod(color, 3)) {
             case 0 -> WBlocks.WTENTROOF_F.get().defaultBlockState();
@@ -111,15 +102,6 @@ final class CampStructures {
                 .setValue(BlockStateProperties.LIT, false);
     }
 
-    private static BlockState door(DoubleBlockHalf half) {
-        return Blocks.IRON_DOOR.defaultBlockState()
-                .setValue(DoorBlock.FACING, Direction.SOUTH)
-                .setValue(DoorBlock.HALF, half)
-                .setValue(DoorBlock.HINGE, DoorHingeSide.LEFT)
-                .setValue(DoorBlock.OPEN, false)
-                .setValue(DoorBlock.POWERED, false);
-    }
-
     private static BlockState planks() {
         return Blocks.SPRUCE_PLANKS.defaultBlockState();
     }
@@ -131,6 +113,18 @@ final class CampStructures {
     /** Фонарь под потолком (висит на потолке, не стоит на полу). */
     private static BlockState hangingLantern() {
         return Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true);
+    }
+
+    /** Обычный фонарь, стоящий на блоке. */
+    private static BlockState standingLantern() {
+        return Blocks.LANTERN.defaultBlockState();
+    }
+
+    /** Лестница на северной стороне клетки (крепление к южной стене). */
+    private static BlockState ladder() {
+        return Blocks.LADDER.defaultBlockState()
+                .setValue(LadderBlock.FACING, Direction.NORTH)
+                .setValue(BlockStateProperties.WATERLOGGED, false);
     }
 
     private static BlockState crafting() {
@@ -212,7 +206,7 @@ final class CampStructures {
         b.put(-1, 0, -2, furnace());
         b.put(0, 0, -2, crafting());
         b.put(1, 0, -2, chest());
-        b.put(-1, 1, 0, hangingLantern());
+        b.put(0, 1, -2, standingLantern()); // фонарь на верстаке, головой не задеваешь
         // расчистка: интерьер 4x5x2 и дверной проём 2x2
         b.fillAir(-2, 1, 0, 1, -2, 2);
         b.fillAir(-1, 0, 0, 1, 3, 3);
@@ -288,95 +282,71 @@ final class CampStructures {
         Builder b = new Builder();
         BlockState camo = camo(color);
         BlockState sandbag = sandbag(color);
-        BlockState window = window(color);
         BlockState reinforcedStone = WBlocks.WREINFORCEDSTONE.get().defaultBlockState();
         BlockState reinforcedIron = WBlocks.WREINFORCEDIRON.get().defaultBlockState();
+        BlockState hatch = switch (Math.floorMod(color, 3)) {
+            case 0 -> WBlocks.WCAMOHATCH_F.get().defaultBlockState();
+            case 1 -> WBlocks.WCAMOHATCH_D.get().defaultBlockState();
+            default -> WBlocks.WCAMOHATCH_S.get().defaultBlockState();
+        };
 
-        // Бункер: x=-3..3, z=-10..-4; пол на 3 блока ниже земли (dy=-4), потолок-крыша dy=0.
+        // Подземный бункер: x=-3..3, z=-5..1; пол на dy=-5, потолок-крыша на dy=-1
+        // (верх крыши вровень с землёй, поэтому снаружи видна только камуфляжная площадка
+        // с бруствером и люком).
         for (int x = -3; x <= 3; x++) {
-            for (int z = -10; z <= -4; z++) {
-                b.put(x, -4, z, reinforcedStone);
+            for (int z = -5; z <= 1; z++) {
+                b.put(x, -5, z, reinforcedStone);
             }
         }
-        // Стены бункера: 4 блока высотой (dy=-4..-1), верх на уровне земли.
-        for (int y = -4; y <= -1; y++) {
+        // Стены dy=-5..-2: углы из бронежелеза, остальное камуфляж.
+        for (int y = -5; y <= -2; y++) {
             for (int x = -3; x <= 3; x++) {
-                for (int z = -10; z <= -4; z++) {
-                    boolean edge = Math.abs(x) == 3 || z == -10 || z == -4;
+                for (int z = -5; z <= 1; z++) {
+                    boolean edge = Math.abs(x) == 3 || z == -5 || z == 1;
                     if (!edge) {
                         continue;
                     }
-                    if (Math.abs(x) == 3 && (z == -10 || z == -4)) {
-                        b.put(x, y, z, reinforcedIron); // углы
-                    } else if (z == -4) {
-                        if (x == -1 || x == 1) {
-                            b.put(x, y, z, reinforcedIron); // стойки дверной рамы
-                        } else if (x == 0) {
-                            if (y == -3) {
-                                b.put(x, y, z, door(DoubleBlockHalf.LOWER));
-                            } else if (y == -2) {
-                                b.put(x, y, z, door(DoubleBlockHalf.UPPER));
-                            } else {
-                                b.put(x, y, z, y == -1 ? window : camo); // амбразура над дверью
-                            }
-                        } else {
-                            b.put(x, y, z, camo);
-                        }
-                    } else {
-                        b.put(x, y, z, camo);
-                    }
+                    boolean corner = Math.abs(x) == 3 && (z == -5 || z == 1);
+                    b.put(x, y, z, corner ? reinforcedIron : camo);
                 }
             }
         }
-        // Крыша на уровне земли: бронеплиты по краю, камуфляж в центре; сверху бруствер из мешков.
+        // Крыша dy=-1 вровень с землёй: сплошной камуфляж, в центре клетка шахты (лестница).
         for (int x = -3; x <= 3; x++) {
-            for (int z = -10; z <= -4; z++) {
-                boolean edge = Math.abs(x) == 3 || z == -10 || z == -4;
-                b.put(x, 0, z, edge ? reinforcedStone : camo);
-                if (edge) {
-                    b.put(x, 1, z, sandbag);
+            for (int z = -5; z <= 1; z++) {
+                if (x == 0 && z == 0) {
+                    continue;
+                }
+                b.put(x, -1, z, camo);
+            }
+        }
+        // Замаскированный люк на уровне земли в точке установки (origin) и лестница под ним.
+        b.put(0, 0, 0, hatch);
+        for (int y = -4; y <= -1; y++) {
+            b.put(0, y, 0, ladder());
+        }
+        // Бруствер из мешков по краю крыши, с проходом с юга (0,0,1).
+        for (int x = -3; x <= 3; x++) {
+            for (int z = -5; z <= 1; z++) {
+                boolean edge = Math.abs(x) == 3 || z == -5 || z == 1;
+                if (edge && !(x == 0 && z == 1)) {
+                    b.put(x, 0, z, sandbag);
                 }
             }
         }
-
-        // Траншея-лестница с юга: origin (0,0,0) - устье траншеи на уровне земли.
-        // z=0: спуск на 1 блок, z=-1: на 2, z=-2..-3: площадка перед дверью на 3 блока ниже земли.
-        for (int x = -1; x <= 1; x++) {
-            b.put(x, -2, 0, reinforcedStone);
-            b.put(x, -3, -1, reinforcedStone);
-        }
-        for (int x = -1; x <= 1; x++) {
-            for (int z = -3; z <= -2; z++) {
-                b.put(x, -4, z, reinforcedStone);
-            }
-        }
-        // Стенки траншеи из камуфляжа и мешки сверху.
-        for (int x : new int[]{-2, 2}) {
-            for (int z = -3; z <= 0; z++) {
-                for (int y = -4; y <= -1; y++) {
-                    b.put(x, y, z, camo);
-                }
-                b.put(x, 0, z, sandbag);
-            }
-        }
-        // Расчистка траншеи (воздух над ступенями).
-        b.fillAir(-1, 1, -1, 0, 0, 0);
-        b.fillAir(-1, 1, -2, 0, -1, -1);
-        b.fillAir(-1, 1, -3, 0, -3, -2);
-
-        // Мебель внутри: два спальных места вдоль западной стены изголовьями к северной,
+        // Мебель: два спальных места вдоль западной стены изголовьями к северной,
         // печь/верстак/сундук у северной стены, фонари под потолком.
-        b.put(-2, -3, -9, bed(BedPart.HEAD, Direction.NORTH));
-        b.put(-2, -3, -8, bed(BedPart.FOOT, Direction.NORTH));
-        b.put(-2, -3, -7, bed(BedPart.HEAD, Direction.NORTH));
-        b.put(-2, -3, -6, bed(BedPart.FOOT, Direction.NORTH));
-        b.put(0, -3, -9, furnace());
-        b.put(1, -3, -9, crafting());
-        b.put(2, -3, -9, chest());
-        b.put(-1, -1, -7, hangingLantern());
-        b.put(1, -1, -7, hangingLantern());
-        // Расчистка интерьера 5x5x3.
-        b.fillAir(-2, 2, -3, -1, -9, -5);
+        b.put(-2, -4, -4, bed(BedPart.HEAD, Direction.NORTH));
+        b.put(-2, -4, -3, bed(BedPart.FOOT, Direction.NORTH));
+        b.put(-2, -4, -2, bed(BedPart.HEAD, Direction.NORTH));
+        b.put(-2, -4, -1, bed(BedPart.FOOT, Direction.NORTH));
+        b.put(-1, -4, -4, furnace());
+        b.put(0, -4, -4, crafting());
+        b.put(1, -4, -4, chest());
+        b.put(-1, -2, -3, hangingLantern());
+        b.put(1, -2, -2, hangingLantern());
+        // Расчистка интерьера 5x5x3 (dy=-4..-2): мебель, лестница и фонари уже на местах.
+        b.fillAir(-2, 2, -4, -2, -4, 0);
         return b.build();
     }
 
@@ -412,7 +382,7 @@ final class CampStructures {
         BlockPos chestPos = switch (type) {
             case SMALL_TENT -> origin.offset(1, 0, -2);
             case BIG_TENT -> origin.offset(2, 0, -4);
-            case BUNKER -> origin.offset(2, -3, -9);
+            case BUNKER -> origin.offset(1, -4, -4);
         };
         if (!(level.getBlockEntity(chestPos) instanceof ChestBlockEntity chest)) {
             return;

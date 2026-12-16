@@ -2,23 +2,30 @@ package warstuff.block;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import warstuff.WarStuff;
+import warstuff.registry.WBlocks;
 import warstuff.registry.WSounds;
 
 /**
@@ -33,6 +40,10 @@ import warstuff.registry.WSounds;
  * камуфляж, бронеплиты, мешки, дверь). Блок-маркер внутри не остаётся: лагеря хранятся в
  * {@link CampData}. Сначала проверяется целостность (все блоки раскладки на местах) -
  * повреждённый лагерь свернуть нельзя. Содержимое сундука выпадает у места клика.</p>
+ *
+ * <p>Перед разворачиванием из точки установки вычищаются остатки лагерей старых версий
+ * (порта 2.0 с камуфляжными палатками/бункером и промежуточных 2.2/2.3), чтобы при установке
+ * нового лагеря на старом месте не оставалось «старого варианта» рядом с новым.</p>
  */
 @EventBusSubscriber(modid = WarStuff.MOD_ID)
 public final class CampDeployer {
@@ -65,6 +76,8 @@ public final class CampDeployer {
                 return false;
             }
         }
+        cleanLegacy(level, origin, type);
+        CampData.get(level).removeAt(origin);
         List<CampStructures.Placement> queue = orderForDeploy(CampStructures.build(type, color));
         // Исходный ящик убираем сразу, чтобы его нельзя было нажать повторно во время анимации.
         level.setBlock(origin, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -73,6 +86,109 @@ public final class CampDeployer {
         level.playSound(null, origin.getX() + 0.5, origin.getY() + 0.5, origin.getZ() + 0.5,
                 type.deploySound().value(), SoundSource.BLOCKS, type.deployVolume(), type.deployPitch());
         return true;
+    }
+
+    // ------------------------------------------------------------------ чистка старых версий
+
+    private static Set<Block> legacyBlocks;
+
+    private static Set<Block> legacyBlocks() {
+        if (legacyBlocks == null) {
+            Set<Block> set = new HashSet<>();
+            // блоки лагерей 2.2/2.3 и порта 2.0 (камуфляж, ткань, скаты, люки, броня, мешки, окна)
+            set.add(WBlocks.FCAMO.get());
+            set.add(WBlocks.DCAMO.get());
+            set.add(WBlocks.SCAMO.get());
+            set.add(WBlocks.WTENTCANVAS_F.get());
+            set.add(WBlocks.WTENTCANVAS_D.get());
+            set.add(WBlocks.WTENTCANVAS_S.get());
+            set.add(WBlocks.WTENTROOF_F.get());
+            set.add(WBlocks.WTENTROOF_D.get());
+            set.add(WBlocks.WTENTROOF_S.get());
+            set.add(WBlocks.WCAMOHATCH_F.get());
+            set.add(WBlocks.WCAMOHATCH_D.get());
+            set.add(WBlocks.WCAMOHATCH_S.get());
+            set.add(WBlocks.WREINFORCEDSTONE.get());
+            set.add(WBlocks.WREINFORCEDIRON.get());
+            set.add(WBlocks.WFSANDBAGS.get());
+            set.add(WBlocks.WDSANDBAGS.get());
+            set.add(WBlocks.WSSANDBAGS.get());
+            set.add(WBlocks.WFWINDOW.get());
+            set.add(WBlocks.WDWINDOW.get());
+            set.add(WBlocks.WSWINDOW.get());
+            set.add(WBlocks.WCARBONLIGHTON.get());
+            set.add(WBlocks.WCARBONLIGHTOFF.get());
+            // мебель и прочие блоки, которые ставили старые лагеря
+            set.add(Blocks.CHEST);
+            set.add(Blocks.CRAFTING_TABLE);
+            set.add(Blocks.FURNACE);
+            set.add(Blocks.LANTERN);
+            set.add(Blocks.JACK_O_LANTERN);
+            set.add(Blocks.RED_BED);
+            set.add(Blocks.IRON_DOOR);
+            set.add(Blocks.OAK_FENCE);
+            set.add(Blocks.LADDER);
+            set.add(Blocks.TORCH);
+            set.add(Blocks.WALL_TORCH);
+            set.add(Blocks.OAK_TRAPDOOR);
+            set.add(Blocks.SPRUCE_TRAPDOOR);
+            set.add(Blocks.IRON_TRAPDOOR);
+            legacyBlocks = Set.copyOf(set);
+        }
+        return legacyBlocks;
+    }
+
+    /**
+     * Убирает блоки старых лагерей в объёмах, которые занимали прежние версии построек в этой
+     * же точке, и засыпает образовавшиеся подземные пустоты грунтом. Чужие блоки (постройки
+     * игрока) не трогаются, потому что чистятся только типы блоков, из которых состояли лагеря.
+     */
+    private static void cleanLegacy(ServerLevel level, BlockPos origin, CampType type) {
+        List<int[]> boxes = new ArrayList<>();
+        switch (type) {
+            case SMALL_TENT -> {
+                // порт 2.0: камуфляжная палатка 7x9
+                boxes.add(new int[]{-3, 3, -1, 3, -3, 2});
+            }
+            case BIG_TENT -> {
+                // порт 2.0: камуфляжная большая палатка 13x13
+                boxes.add(new int[]{-6, 6, -1, 3, -6, 6});
+            }
+            case BUNKER -> {
+                // порт 2.0: камуфляжный бункер 12x9x7
+                boxes.add(new int[]{-8, 3, -4, 4, -3, 3});
+                // 2.3: надземный бункер 7x7 и 2.3: заглублённый с траншеей (z=-10..0)
+                boxes.add(new int[]{-3, 3, -4, 4, -10, 3});
+            }
+        }
+        Set<Block> legacy = legacyBlocks();
+        for (int[] box : boxes) {
+            for (int dx = box[0]; dx <= box[1]; dx++) {
+                for (int dy = box[2]; dy <= box[3]; dy++) {
+                    for (int dz = box[4]; dz <= box[5]; dz++) {
+                        BlockPos pos = origin.offset(dx, dy, dz);
+                        if (legacy.contains(level.getBlockState(pos).getBlock())) {
+                            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                        }
+                    }
+                }
+            }
+        }
+        // Засыпаем подземные пустоты старых построек (например, пол камуфляжной палатки или
+        // подземелье бункера), иначе после установки нового лагеря остались бы ямы.
+        for (int[] box : boxes) {
+            for (int dx = box[0]; dx <= box[1]; dx++) {
+                for (int dy = box[2]; dy <= Math.min(box[3], -1); dy++) {
+                    for (int dz = box[4]; dz <= box[5]; dz++) {
+                        BlockPos pos = origin.offset(dx, dy, dz);
+                        if (level.getBlockState(pos).isAir()) {
+                            level.setBlock(pos, (dy == -1 ? Blocks.GRASS_BLOCK : Blocks.DIRT)
+                                    .defaultBlockState(), Block.UPDATE_CLIENTS);
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /** Сколько блоков ещё предстоит поставить (для аудита). */
@@ -161,7 +277,7 @@ public final class CampDeployer {
                 if (!CampStructures.isFoldableShell(p.state())) {
                     return null;
                 }
-                if (!level.getBlockState(clicked).equals(p.state())) {
+                if (!matches(level.getBlockState(clicked), p.state())) {
                     return null;
                 }
                 hit = true;
@@ -179,7 +295,7 @@ public final class CampDeployer {
                     continue;
                 }
                 total++;
-                if (level.getBlockState(p.pos(camp.origin())).equals(p.state())) {
+                if (matches(level.getBlockState(p.pos(camp.origin())), p.state())) {
                     matches++;
                 }
             }
@@ -198,11 +314,23 @@ public final class CampDeployer {
             if (p.state().isAir()) {
                 continue;
             }
-            if (!level.getBlockState(p.pos(origin)).equals(p.state())) {
+            if (!matches(level.getBlockState(p.pos(origin)), p.state())) {
                 return false;
             }
         }
         return true;
+    }
+
+    /**
+     * Совпадает ли блок с ожидаемым. Для люка бункера открытое/закрытое состояние не важно:
+     * игрок может открыть люк, спуститься и свернуть лагерь изнутри, либо свернуть снаружи
+     * при открытом люке.
+     */
+    private static boolean matches(BlockState actual, BlockState expected) {
+        if (expected.getBlock() instanceof CampHatchBlock) {
+            return actual.is(expected.getBlock());
+        }
+        return actual.equals(expected);
     }
 
     /**
@@ -218,6 +346,11 @@ public final class CampDeployer {
             return false;
         }
         List<CampStructures.Placement> layout = CampStructures.build(camp.type(), camp.color());
+
+        // Если игрок (или кто-то ещё) находится внутри лагеря, например спустился в бункер,
+        // перед сворачиванием выносим его на поверхность с южной стороны: иначе засыпка
+        // грунтом замурует его в земле. Снаружи это никого не трогает.
+        evacuate(level, origin, layout);
 
         // Содержимое сундука выпадает у места клика.
         for (CampStructures.Placement p : layout) {
@@ -240,6 +373,19 @@ public final class CampDeployer {
                 level.setBlock(p.pos(origin), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
         }
+        // Возвращаем грунт на место: подземные клетки (и пол палаток) засыпаем землёй,
+        // верхний слой - травой, чтобы после сворачивания не оставалось ямы на месте лагеря.
+        // Чужие блоки, поставленные игроком внутрь, не трогаем.
+        for (CampStructures.Placement p : layout) {
+            if (p.dy() >= 0) {
+                continue;
+            }
+            BlockPos pos = p.pos(origin);
+            if (level.getBlockState(pos).isAir()) {
+                level.setBlock(pos, (p.dy() == -1 ? Blocks.GRASS_BLOCK : Blocks.DIRT).defaultBlockState(),
+                        Block.UPDATE_CLIENTS);
+            }
+        }
         CampData.get(level).remove(camp);
 
         level.playSound(null, dropPos.getX() + 0.5, dropPos.getY() + 0.5, dropPos.getZ() + 0.5,
@@ -255,6 +401,40 @@ public final class CampDeployer {
             Block.popResource(level, dropPos, foldStack);
         }
         return true;
+    }
+
+    /** Выносит существ, оказавшихся внутри объёма лагеря, на поверхность к югу от него. */
+    private static void evacuate(ServerLevel level, BlockPos origin, List<CampStructures.Placement> layout) {
+        int minX = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE;
+        int minY = Integer.MAX_VALUE;
+        int maxY = Integer.MIN_VALUE;
+        int minZ = Integer.MAX_VALUE;
+        int maxZ = Integer.MIN_VALUE;
+        for (CampStructures.Placement p : layout) {
+            minX = Math.min(minX, p.dx());
+            maxX = Math.max(maxX, p.dx());
+            minY = Math.min(minY, p.dy());
+            maxY = Math.max(maxY, p.dy());
+            minZ = Math.min(minZ, p.dz());
+            maxZ = Math.max(maxZ, p.dz());
+        }
+        AABB box = new AABB(
+                origin.getX() + minX, origin.getY() + minY, origin.getZ() + minZ,
+                origin.getX() + maxX + 1, origin.getY() + maxY + 1, origin.getZ() + maxZ + 1);
+        List<Entity> inside = level.getEntities((Entity) null, box);
+        if (inside.isEmpty()) {
+            return;
+        }
+        double safeX = origin.getX() + 0.5;
+        double safeZ = origin.getZ() + maxZ + 2.5;
+        double safeY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (int) Math.floor(safeX), (int) Math.floor(safeZ));
+        int i = 0;
+        for (Entity entity : inside) {
+            double dx = (i++ % 3 - 1) * 0.35;
+            entity.teleportTo(safeX + dx, safeY, safeZ);
+        }
     }
 
     /** Порядок постановки: слои снизу вверх, в каждом слое сначала воздух, потом блоки. */

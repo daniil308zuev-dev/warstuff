@@ -1,0 +1,145 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "camo": "warstuff:block/fcamo",
+    "particle": "warstuff:block/fcamo"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        3,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#camo",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#camo",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#camo",
+          "uv": [
+            0,
+            13,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#camo",
+          "uv": [
+            0,
+            13,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#camo",
+          "uv": [
+            0,
+            13,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#camo",
+          "uv": [
+            0,
+            13,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        3,
+        7
+      ],
+      "to": [
+        10,
+        4,
+        9
+      ],
+      "faces": {
+        "down": {
+          "texture": "#camo",
+          "uv": [
+            6,
+            7,
+            10,
+            9
+          ]
+        },
+        "up": {
+          "texture": "#camo",
+          "uv": [
+            6,
+            7,
+            10,
+            9
+          ]
+        },
+        "north": {
+          "texture": "#camo",
+          "uv": [
+            6,
+            12,
+            10,
+            13
+          ]
+        },
+        "south": {
+          "texture": "#camo",
+          "uv": [
+            6,
+            12,
+            10,
+            13
+          ]
+        },
+        "west": {
+          "texture": "#camo",
+          "uv": [
+            7,
+            12,
+            9,
+            13
+          ]
+        },
+        "east": {
+          "texture": "#camo",
+          "uv": [
+            7,
+            12,
+            9,
+            13
+          ]
+        }
+      }
+    }
+  ]
+}

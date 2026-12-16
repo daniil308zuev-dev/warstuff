@@ -121,9 +121,12 @@ public final class WItems {
         blockItem(WBlocks.WFBIGTENT, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold");
         blockItem(WBlocks.WDBIGTENT, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold");
         blockItem(WBlocks.WSBIGTENT, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold");
-        blockItem(WBlocks.WFBUNKER, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold");
-        blockItem(WBlocks.WDBUNKER, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold");
-        blockItem(WBlocks.WSBUNKER, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold");
+        blockItem(WBlocks.WFBUNKER, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold",
+                "tooltip.warstuff.bunker_hatch");
+        blockItem(WBlocks.WDBUNKER, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold",
+                "tooltip.warstuff.bunker_hatch");
+        blockItem(WBlocks.WSBUNKER, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold",
+                "tooltip.warstuff.bunker_hatch");
 
         SMALL_MEDKIT = item("wsmallmedkit", props -> new wMedKit(props.stacksTo(1), 4));
         BIG_MEDKIT = item("wbigmedkit", props -> new wMedKit(props.stacksTo(1), 6));

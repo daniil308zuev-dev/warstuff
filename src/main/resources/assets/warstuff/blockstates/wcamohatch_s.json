@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "open=false": {
+      "model": "warstuff:block/wcamohatch_s_closed"
+    },
+    "open=true": {
+      "model": "warstuff:block/wcamohatch_s_open"
+    }
+  }
+}
