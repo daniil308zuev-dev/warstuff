@@ -122,6 +122,10 @@ public final class CampDeployer {
             set.add(WBlocks.WSWINDOW.get());
             set.add(WBlocks.WCARBONLIGHTON.get());
             set.add(WBlocks.WCARBONLIGHTOFF.get());
+            // маскировочные сети, которыми оброс бункер 2.5
+            set.add(WBlocks.FCAMONET.get());
+            set.add(WBlocks.DCAMONET.get());
+            set.add(WBlocks.SCAMONET.get());
             // мебель и прочие блоки, которые ставили старые лагеря
             set.add(Blocks.CHEST);
             set.add(Blocks.CRAFTING_TABLE);
@@ -160,9 +164,11 @@ public final class CampDeployer {
             }
             case BUNKER -> {
                 // порт 2.0: камуфляжный бункер 12x9x7
-                boxes.add(new int[]{-8, 3, -4, 4, -3, 3});
-                // 2.3: надземный бункер 7x7 и 2.3: заглублённый с траншеей (z=-10..0)
-                boxes.add(new int[]{-3, 3, -4, 4, -10, 3});
+                boxes.add(new int[]{-8, 3, -5, 4, -3, 3});
+                // 2.3/2.4: заглублённый бункер с траншеей/люком (z=-10..1) и люком в крыше
+                boxes.add(new int[]{-3, 3, -5, 4, -10, 3});
+                // 2.5: заросли маскировки вокруг крыши
+                boxes.add(new int[]{-4, 4, -1, 2, -4, 4});
             }
         }
         Set<Block> legacy = legacyBlocks();
@@ -277,6 +283,9 @@ public final class CampDeployer {
             List<CampStructures.Placement> layout = CampStructures.build(camp.type(), camp.color());
             boolean hit = false;
             for (CampStructures.Placement p : layout) {
+                if (p.decor()) {
+                    continue;
+                }
                 if (p.state().isAir() || !p.pos(camp.origin()).equals(clicked)) {
                     continue;
                 }
@@ -297,7 +306,7 @@ public final class CampDeployer {
             int total = 0;
             int matches = 0;
             for (CampStructures.Placement p : layout) {
-                if (p.state().isAir()) {
+                if (p.state().isAir() || p.decor()) {
                     continue;
                 }
                 total++;
@@ -317,7 +326,7 @@ public final class CampDeployer {
     /** Цел ли лагерь: каждый не-воздушный блок раскладки стоит на своём месте. */
     public static boolean isIntact(ServerLevel level, BlockPos origin, CampType type, int color) {
         for (CampStructures.Placement p : CampStructures.build(type, color)) {
-            if (p.state().isAir()) {
+            if (p.state().isAir() || p.decor()) {
                 continue;
             }
             if (!matches(level.getBlockState(p.pos(origin)), p.state())) {
@@ -375,15 +384,23 @@ public final class CampDeployer {
 
         // Убираем постройку (без соседних обновлений, чтобы кровати/двери не дропались).
         for (CampStructures.Placement p : layout) {
-            if (!p.state().isAir()) {
-                level.setBlock(p.pos(origin), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            if (p.state().isAir()) {
+                continue;
             }
+            if (p.decor()) {
+                // Декорацию убираем только там, где она ещё стоит на своём месте: если игрок
+                // сломал траву или поставил в эту клетку свой блок, ничего не трогаем.
+                if (!matches(level.getBlockState(p.pos(origin)), p.state())) {
+                    continue;
+                }
+            }
+            level.setBlock(p.pos(origin), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
         // Возвращаем грунт на место: подземные клетки (и пол палаток) засыпаем землёй,
         // верхний слой - травой, чтобы после сворачивания не оставалось ямы на месте лагеря.
         // Чужие блоки, поставленные игроком внутрь, не трогаем.
         for (CampStructures.Placement p : layout) {
-            if (p.dy() >= 0) {
+            if (p.dy() >= 0 || p.decor()) {
                 continue;
             }
             BlockPos pos = p.pos(origin);
@@ -420,6 +437,9 @@ public final class CampDeployer {
         int minZ = Integer.MAX_VALUE;
         int maxZ = Integer.MIN_VALUE;
         for (CampStructures.Placement p : layout) {
+            if (p.decor()) {
+                continue;
+            }
             minX = Math.min(minX, p.dx());
             maxX = Math.max(maxX, p.dx());
             minY = Math.min(minY, p.dy());

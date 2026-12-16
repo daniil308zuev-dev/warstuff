@@ -120,7 +120,7 @@
   "subtitles.warstuff.tent_deploy": "Палатка разворачивается",
   "tooltip.warstuff.blast_radius": "Радиус взрыва: %s",
   "tooltip.warstuff.blind_time": "Слепота: до %s с",
-  "tooltip.warstuff.bunker_hatch": "Вход: замаскированный люк на крыше, вниз ведёт лестница",
+  "tooltip.warstuff.bunker_hatch": "Вход: замаскированный люк в центре крыши, вниз ведёт лестница",
   "tooltip.warstuff.burn_time": "Поджигает на %s с",
   "tooltip.warstuff.camp_fold": "Shift+ПКМ по стене лагеря - свернуть",
   "tooltip.warstuff.camp_looted": "Сундук уже обыскан - повторно припасы не появятся",
