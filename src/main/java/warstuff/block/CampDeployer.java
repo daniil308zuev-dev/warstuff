@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import warstuff.WarStuff;
@@ -23,15 +24,15 @@ import warstuff.registry.WSounds;
 /**
  * Разворачивание и сворачивание лагерей (2.2).
  *
- * <p>Разворачивание идёт волной по серверным тикам: сначала пол, потом воздух и стены
- * снизу вверх, затем скат/крыша; ящик-маркер ставится последним. Скорость зависит от типа
- * постройки (малая - 5 блоков/тик, большая - 10, бункер - 8), поэтому палатка «вырастает»
- * за 1.5-2.5 секунды, а не появляется мгновенно.</p>
+ * <p>Разворачивание идёт волной по серверным тикам: слои снизу вверх, в каждом слое сначала
+ * расчищается воздух, затем ставятся блоки; в результате палатка «вырастает» от пола к
+ * крыше, а бункер - от подземного пола к брустверу. Скорость: малая палатка 5 блоков/тик,
+ * большая и бункер - 10.</p>
  *
- * <p>Сворачивание: ПКМ по ящику-маркеру в развёрнутом лагере. Сначала проверяется целостность
- * (все блоки раскладки на местах) - повреждённый лагерь свернуть нельзя, чтобы нельзя было
- * разобрать его на материалы и получить предмет обратно. Содержимое сундука при сворачивании
- * выпадает рядом с ящиком.</p>
+ * <p>Сворачивание: Shift+ПКМ по любому блоку оболочки развёрнутого лагеря (ткань, скат,
+ * камуфляж, бронеплиты, мешки, дверь). Блок-маркер внутри не остаётся: лагеря хранятся в
+ * {@link CampData}. Сначала проверяется целостность (все блоки раскладки на местах) -
+ * повреждённый лагерь свернуть нельзя. Содержимое сундука выпадает у места клика.</p>
  */
 @EventBusSubscriber(modid = WarStuff.MOD_ID)
 public final class CampDeployer {
@@ -58,7 +59,7 @@ public final class CampDeployer {
     }
 
     /** Запускает разворачивание из ящика-палатки в точке origin. */
-    public static boolean start(ServerLevel level, BlockPos origin, CampType type, int color, Player player) {
+    public static boolean start(ServerLevel level, BlockPos origin, CampType type, int color) {
         for (Job job : JOBS) {
             if (job.level == level && job.origin.equals(origin)) {
                 return false;
@@ -68,6 +69,7 @@ public final class CampDeployer {
         // Исходный ящик убираем сразу, чтобы его нельзя было нажать повторно во время анимации.
         level.setBlock(origin, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         JOBS.add(new Job(level, origin, type, color, queue));
+        CampData.get(level).add(new CampData.Camp(type, color, origin));
         level.playSound(null, origin.getX() + 0.5, origin.getY() + 0.5, origin.getZ() + 0.5,
                 type.deploySound().value(), SoundSource.BLOCKS, type.deployVolume(), type.deployPitch());
         return true;
@@ -123,70 +125,71 @@ public final class CampDeployer {
     }
 
     /**
-     * Является ли кликнутый ящик маркером развёрнутого (возможно, повреждённого) лагеря.
-     * Ориентир - пол в центре предполагаемой постройки: у только что поставленного ящика
-     * его нет, а у развёрнутого лагеря пол на месте, даже если стены уже повреждены.
+     * Shift+ПКМ с пустыми руками по блоку оболочки развёрнутого лагеря: сворачиваем.
+     * Событие отменяется, чтобы клик не открыл дверь/не поставил блок.
      */
-    public static boolean isCampMarker(ServerLevel level, BlockPos pos, CampType type, int color) {
-        BlockPos origin = pos.subtract(type.markerOffset());
-        for (CampStructures.Placement p : CampStructures.build(type, color)) {
-            if (p.dx() == 0 && p.dy() == -1 && p.dz() == 0) {
-                return level.getBlockState(origin.offset(0, -1, 0)).equals(p.state());
-            }
+    @SubscribeEvent
+    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) {
+            return;
         }
-        return false;
+        Player player = event.getEntity();
+        if (!player.isSecondaryUseActive()) {
+            return;
+        }
+        if (!player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty()) {
+            return;
+        }
+        CampData.Camp camp = findFoldTarget(level, event.getPos());
+        if (camp == null) {
+            return;
+        }
+        event.setCanceled(true);
+        fold(level, camp, player, event.getPos());
     }
 
-    /**
-     * Сворачивает лагерь. Возвращает true, если лагерь был цел и свёрнут; при повреждении
-     * показывает сообщение и ничего не трогает.
-     */
-    public static boolean fold(ServerLevel level, BlockPos markerPos, CampType type, int color, Player player) {
-        BlockPos origin = markerPos.subtract(type.markerOffset());
-        if (!isIntact(level, origin, type, color)) {
-            if (player != null) {
-                player.displayClientMessage(Component.translatable("message.warstuff.camp_damaged"), true);
+    /** Лагерь, которому принадлежит кликнутый блок оболочки (по состоянию и координате), или null. */
+    static CampData.Camp findFoldTarget(ServerLevel level, BlockPos clicked) {
+        CampData data = CampData.get(level);
+        for (CampData.Camp camp : new ArrayList<>(data.camps())) {
+            List<CampStructures.Placement> layout = CampStructures.build(camp.type(), camp.color());
+            boolean hit = false;
+            for (CampStructures.Placement p : layout) {
+                if (p.state().isAir() || !p.pos(camp.origin()).equals(clicked)) {
+                    continue;
+                }
+                if (!CampStructures.isFoldableShell(p.state())) {
+                    return null;
+                }
+                if (!level.getBlockState(clicked).equals(p.state())) {
+                    return null;
+                }
+                hit = true;
+                break;
             }
-            return false;
-        }
-        List<CampStructures.Placement> layout = CampStructures.build(type, color);
-
-        // Содержимое сундука выпадает у ящика-маркера.
-        for (CampStructures.Placement p : layout) {
-            if (!p.state().is(Blocks.CHEST)) {
+            if (!hit) {
                 continue;
             }
-            BlockPos chestPos = p.pos(origin);
-            if (level.getBlockEntity(chestPos) instanceof ChestBlockEntity chest) {
-                for (int slot = 0; slot < chest.getContainerSize(); slot++) {
-                    ItemStack stack = chest.getItem(slot);
-                    if (!stack.isEmpty()) {
-                        Block.popResource(level, markerPos, stack);
-                    }
+            // Заброшенный лагерь (почти все блоки уже разобраны) не должен мешать свернуть
+            // новый лагерь на том же месте: вычищаем устаревшую запись.
+            int total = 0;
+            int matches = 0;
+            for (CampStructures.Placement p : layout) {
+                if (p.state().isAir()) {
+                    continue;
+                }
+                total++;
+                if (level.getBlockState(p.pos(camp.origin())).equals(p.state())) {
+                    matches++;
                 }
             }
-        }
-
-        // Убираем постройку (без соседних обновлений, чтобы кровати/двери не дропались).
-        for (CampStructures.Placement p : layout) {
-            if (!p.state().isAir()) {
-                level.setBlock(p.pos(origin), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            if (matches * 4 < total) {
+                data.remove(camp);
+                continue;
             }
+            return camp;
         }
-
-        level.playSound(null, markerPos.getX() + 0.5, markerPos.getY() + 0.5, markerPos.getZ() + 0.5,
-                WSounds.CAMP_FOLD.get(), SoundSource.BLOCKS, type.foldVolume(), type.foldPitch());
-
-        // Возвращаем ящик-предмет игроку (или роняем, если инвентарь полон).
-        ItemStack foldStack = new ItemStack(CampStructures.foldItem(type, color));
-        if (player != null) {
-            if (!player.getInventory().add(foldStack)) {
-                player.drop(foldStack, false);
-            }
-        } else {
-            Block.popResource(level, markerPos, foldStack);
-        }
-        return true;
+        return null;
     }
 
     /** Цел ли лагерь: каждый не-воздушный блок раскладки стоит на своём месте. */
@@ -202,32 +205,77 @@ public final class CampDeployer {
         return true;
     }
 
-    /** Порядок постановки: пол -> (воздух, затем блоки) по слоям снизу вверх -> маркер. */
-    private static List<CampStructures.Placement> orderForDeploy(List<CampStructures.Placement> layout) {
-        List<CampStructures.Placement> result = new ArrayList<>(layout.size());
-        List<CampStructures.Placement> rest = new ArrayList<>();
+    /**
+     * Сворачивает лагерь. Возвращает true, если лагерь был цел и свёрнут; при повреждении
+     * показывает сообщение и ничего не трогает.
+     */
+    public static boolean fold(ServerLevel level, CampData.Camp camp, Player player, BlockPos dropPos) {
+        BlockPos origin = camp.origin();
+        if (!isIntact(level, origin, camp.type(), camp.color())) {
+            if (player != null) {
+                player.displayClientMessage(Component.translatable("message.warstuff.camp_damaged"), true);
+            }
+            return false;
+        }
+        List<CampStructures.Placement> layout = CampStructures.build(camp.type(), camp.color());
+
+        // Содержимое сундука выпадает у места клика.
         for (CampStructures.Placement p : layout) {
-            if (p.dy() == -1 && !p.state().isAir()) {
-                result.add(p);
-            } else {
-                rest.add(p);
+            if (!p.state().is(Blocks.CHEST)) {
+                continue;
+            }
+            if (level.getBlockEntity(p.pos(origin)) instanceof ChestBlockEntity chest) {
+                for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+                    ItemStack stack = chest.getItem(slot);
+                    if (!stack.isEmpty()) {
+                        Block.popResource(level, dropPos, stack);
+                    }
+                }
             }
         }
-        int maxY = 0;
-        for (CampStructures.Placement p : rest) {
+
+        // Убираем постройку (без соседних обновлений, чтобы кровати/двери не дропались).
+        for (CampStructures.Placement p : layout) {
+            if (!p.state().isAir()) {
+                level.setBlock(p.pos(origin), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+        CampData.get(level).remove(camp);
+
+        level.playSound(null, dropPos.getX() + 0.5, dropPos.getY() + 0.5, dropPos.getZ() + 0.5,
+                WSounds.CAMP_FOLD.get(), SoundSource.BLOCKS, camp.type().foldVolume(), camp.type().foldPitch());
+
+        // Возвращаем ящик-предмет игроку (или роняем, если инвентарь полон).
+        ItemStack foldStack = new ItemStack(CampStructures.foldItem(camp.type(), camp.color()));
+        if (player != null) {
+            if (!player.getInventory().add(foldStack)) {
+                player.drop(foldStack, false);
+            }
+        } else {
+            Block.popResource(level, dropPos, foldStack);
+        }
+        return true;
+    }
+
+    /** Порядок постановки: слои снизу вверх, в каждом слое сначала воздух, потом блоки. */
+    private static List<CampStructures.Placement> orderForDeploy(List<CampStructures.Placement> layout) {
+        int minY = Integer.MAX_VALUE;
+        int maxY = Integer.MIN_VALUE;
+        for (CampStructures.Placement p : layout) {
+            minY = Math.min(minY, p.dy());
             maxY = Math.max(maxY, p.dy());
         }
         Comparator<CampStructures.Placement> byPlace = Comparator
                 .comparingInt(CampStructures.Placement::dz)
                 .thenComparingInt(CampStructures.Placement::dx);
-        for (int y = 0; y <= maxY; y++) {
+        List<CampStructures.Placement> result = new ArrayList<>(layout.size());
+        for (int y = minY; y <= maxY; y++) {
             final int layer = y;
-            rest.stream().filter(p -> p.dy() == layer && p.state().isAir() && !p.marker())
+            layout.stream().filter(p -> p.dy() == layer && p.state().isAir())
                     .sorted(byPlace).forEach(result::add);
-            rest.stream().filter(p -> p.dy() == layer && !p.state().isAir() && !p.marker())
+            layout.stream().filter(p -> p.dy() == layer && !p.state().isAir())
                     .sorted(byPlace).forEach(result::add);
         }
-        rest.stream().filter(CampStructures.Placement::marker).forEach(result::add);
         return result;
     }
 }

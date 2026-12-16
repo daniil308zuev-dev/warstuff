@@ -16,12 +16,10 @@ import net.minecraft.world.phys.BlockHitResult;
  * Ящик лагеря (палатки и бункер).
  *
  * <p>ПКМ по поставленному ящику разворачивает постройку волной (см. {@link CampDeployer}).
- * В развёрнутом лагере тот же ящик стоит внутри у входа как маркер: ПКМ по нему сворачивает
- * лагерь обратно в предмет. Повреждённый лагерь свернуть нельзя - сначала нужно убрать
- * лишние/восстановить разрушенные блоки (целостность проверяет {@link CampDeployer}).</p>
- *
- * <p>Приседание + ПКМ пропускает действие, чтобы можно было поставить блок вплотную к ящику.
- * Сломанный ящик (свёрнутый или маркер) возвращает предмет лагеря.</p>
+ * После разворачивания ящик исчезает вместе с остальной раскладкой: сворачивание делается
+ * Shift+ПКМ по любому блоку оболочки лагеря (ткань, скат, камуфляж, бронеплиты, мешки, дверь).
+ * Чтобы поставить блок вплотную к ящику, используйте приседание + ПКМ. Сломанный ящик
+ * возвращает предмет лагеря.</p>
  */
 abstract class wStructureBlock extends Block {
     private final int camo;
@@ -33,14 +31,9 @@ abstract class wStructureBlock extends Block {
 
     protected abstract CampType campType();
 
-    private InteractionResult deployOrFold(Level level, BlockPos pos, Player player) {
+    private InteractionResult deploy(Level level, BlockPos pos) {
         if (level instanceof ServerLevel serverLevel) {
-            CampType type = this.campType();
-            if (CampDeployer.isCampMarker(serverLevel, pos, type, this.camo)) {
-                boolean folded = CampDeployer.fold(serverLevel, pos, type, this.camo, player);
-                return folded ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
-            }
-            boolean started = CampDeployer.start(serverLevel, pos, type, this.camo, player);
+            boolean started = CampDeployer.start(serverLevel, pos, this.campType(), this.camo);
             return started ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
         }
         return InteractionResult.sidedSuccess(true);
@@ -52,14 +45,14 @@ abstract class wStructureBlock extends Block {
         if (player.isSecondaryUseActive()) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
-        InteractionResult result = deployOrFold(level, pos, player);
+        InteractionResult result = deploy(level, pos);
         return result == InteractionResult.SUCCESS ? ItemInteractionResult.SUCCESS : ItemInteractionResult.CONSUME;
     }
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
             BlockHitResult hit) {
-        return deployOrFold(level, pos, player);
+        return deploy(level, pos);
     }
 
     @Override
