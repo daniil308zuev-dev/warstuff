@@ -34,7 +34,7 @@ import warstuff.registry.WEntities;
  * выпадает предметами.
  */
 public class EntitySupplyDrop extends Entity {
-    /** Высота появления над точкой приземления в блоках (сброс с самолёта). */
+    /** Высота появления над точкой приземления в блоках (сброс с самолёта; ограничена сверху высотой мира). */
     public static final int DROP_HEIGHT = 64;
     /** Скорость спуска в блоках за тик (~10 секунд с 64 блоков). */
     public static final double DESCENT_SPEED = 0.32;
@@ -59,13 +59,39 @@ public class EntitySupplyDrop extends Entity {
         BlockPos target = findLanding(level, tx, tz);
         EntitySupplyDrop drop = new EntitySupplyDrop(WEntities.SUPPLY_DROP.get(), level);
         drop.targetPos = target;
-        drop.setPos(target.getX() + 0.5, target.getY() + DROP_HEIGHT, target.getZ() + 0.5);
+        double spawnY = Math.min(level.getMaxBuildHeight() - 4.0, target.getY() + DROP_HEIGHT);
+        drop.setPos(target.getX() + 0.5, spawnY, target.getZ() + 0.5);
         level.addFreshEntity(drop);
         return drop;
     }
 
-    /** Ищет в колонке свободную клетку с твёрдой опорой снизу (от высшей точки вниз). */
-    private static BlockPos findLanding(ServerLevel level, int x, int z) {
+    /**
+     * Ищет точку приземления: сначала в центральной колонке, затем в соседних колонках в
+     * радиусе 3 блоков (по возрастанию расстояния). Так ящик не падает в воду или лаву,
+     * если рядом есть твёрдая земля; если суши рядом нет, возвращается верх центральной
+     * колонки (лут выпадет предметами).
+     */
+    private static BlockPos findLanding(ServerLevel level, int centerX, int centerZ) {
+        for (int radius = 0; radius <= 3; radius++) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) {
+                        continue;
+                    }
+                    BlockPos candidate = findLandingInColumn(level, centerX + dx, centerZ + dz);
+                    if (candidate != null) {
+                        return candidate;
+                    }
+                }
+            }
+        }
+        level.getChunk(centerX >> 4, centerZ >> 4);
+        int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, centerX, centerZ);
+        return new BlockPos(centerX, Math.max(level.getMinBuildHeight() + 1, top), centerZ);
+    }
+
+    /** Свободная клетка с твёрдой опорой снизу в одной колонке (от высшей точки вниз). */
+    private static BlockPos findLandingInColumn(ServerLevel level, int x, int z) {
         level.getChunk(x >> 4, z >> 4);
         int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         int bottom = Math.max(level.getMinBuildHeight() + 1, top - 8);
@@ -75,7 +101,7 @@ public class EntitySupplyDrop extends Entity {
                 return pos;
             }
         }
-        return new BlockPos(x, top, z);
+        return null;
     }
 
     public BlockPos targetPos() {

@@ -18,8 +18,8 @@ import warstuff.registry.WBlocks;
 /**
  * Рендер ящика сброса припасов (3.1): настоящий военный ящик (блок {@code wsupplycrate})
  * с куполом парашюта ({@code wparachute}) на стропах. Вся связка слегка покачивается и
- * поворачивается вокруг вертикали, как груз под парашютом; купол отмасштабирован в 2.6
- * блока в ширину и поднят над ящиком.
+ * поворачивается вокруг вертикали, как груз под парашютом; купол отмасштабирован в 4 блока
+ * в ширину (заметно шире ящика) и поднят над ним на стропах.
  */
 public class SupplyDropRenderer extends EntityRenderer<EntitySupplyDrop> {
     private static final ResourceLocation DUMMY_TEXTURE =
@@ -58,7 +58,7 @@ public class SupplyDropRenderer extends EntityRenderer<EntitySupplyDrop> {
         BlockState canopyState = WBlocks.WPARACHUTE.get().defaultBlockState();
         poseStack.pushPose();
         poseStack.translate(-0.5, 1.0, -0.5);
-        poseStack.scale(2.6F, 1.4F, 2.6F);
+        poseStack.scale(4.0F, 1.8F, 4.0F);
         this.blockRenderer.renderSingleBlock(canopyState, poseStack, buffer, light, OverlayTexture.NO_OVERLAY);
         poseStack.popPose();
 

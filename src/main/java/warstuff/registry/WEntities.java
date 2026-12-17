@@ -27,8 +27,9 @@ import warstuff.entity.EntityPlaneShadow;
  */
 public final class WEntities {
     /**
-     * Все типы сущностей мода. Клиент вешает рендерер на каждый элемент списка, чтобы
-     * «забыть» про тип было невозможно: сущность без рендерера роняет клиент.
+     * Все типы сущностей мода (для учёта и логов). Рендереры клиент регистрирует вручную в
+     * {@code ClientSetup.registerRenderers}; новый тип там нужно добавить обязательно, иначе
+     * сущность без рендерера уронит клиент.
      */
     public static final List<DeferredHolder<EntityType<?>, ? extends EntityType<?>>> ALL = new ArrayList<>();
 
@@ -83,10 +84,11 @@ public final class WEntities {
                 .sized(0.7F, 0.7F)
                 .clientTrackingRange(64)
                 .updateInterval(2));
-        // Тень самолёта-сбросчика (3.1): летит на высоте облаков, поэтому радиус трекинга
-        // 16 чанков и обновление каждый тик; рендерер рисует силуэт самолёта.
+        // Тень самолёта-сбросчика (3.1): летит примерно в 100 блоках над игроком, поэтому
+        // радиус трекинга 16 чанков и обновление каждый тик; рендерер рисует силуэт
+        // самолёта на облачной подложке (квад 28x28, бокс для фрустум-отсечения 20x1).
         PLANE_SHADOW = register("plane_shadow", EntityType.Builder.<EntityPlaneShadow>of(EntityPlaneShadow::new, MobCategory.MISC)
-                .sized(8.0F, 0.5F)
+                .sized(20.0F, 1.0F)
                 .clientTrackingRange(16)
                 .updateInterval(1));
     }

@@ -83,6 +83,7 @@ import warstuff.item.wMineItem;
 import warstuff.item.wKnifeItem;
 import warstuff.item.wFlareGunItem;
 import warstuff.block.wSupplyCrateBlockEntity;
+import warstuff.block.wSupplyCrateBlock;
 import warstuff.airdrop.AirdropLoot;
 import warstuff.airdrop.RuinsLoot;
 import warstuff.worldgen.AbandonedCampFeature;
@@ -788,6 +789,7 @@ public final class AuditHook {
         BlockPos target = drop != null ? drop.targetPos() : null;
         boolean high = dropSpawned && target != null
                 && drop.getY() - target.getY() >= EntitySupplyDrop.DROP_HEIGHT - 0.5;
+        boolean firmGround = target != null && level.getBlockState(target.below()).isSolid();
         if (drop != null) {
             for (int i = 0; i < 500 && !drop.isRemoved(); i++) {
                 drop.tick();
@@ -798,7 +800,9 @@ public final class AuditHook {
         boolean cratePlaced = false;
         boolean lootOk = false;
         if (target != null && level.getBlockEntity(target) instanceof wSupplyCrateBlockEntity crate) {
-            cratePlaced = level.getBlockState(target).is(WBlocks.WSUPPLYCRATE.get());
+            BlockState crateState = level.getBlockState(target);
+            cratePlaced = crateState.is(WBlocks.WSUPPLYCRATE.get())
+                    && !crateState.getValue(wSupplyCrateBlock.OPEN);
             int filled = 0;
             for (int i = 0; i < crate.getContainerSize(); i++) {
                 if (!crate.getItem(i).isEmpty()) {
@@ -820,11 +824,12 @@ public final class AuditHook {
         level.getEntitiesOfClass(EntitySupplyDrop.class, wideArea()).forEach(Entity::discard);
 
         boolean ok = tooltips && launched && sawFlare && flareGone && sawLight && lightCleared
-                && plane && high && dropSpawned && dropLanded && cratePlaced && lootOk && opened;
+                && plane && high && firmGround && dropSpawned && dropLanded && cratePlaced
+                && lootOk && opened;
         System.out.println("WARSTUFF-AUDIT smoke airdrop " + ok
                 + " (launch=" + launched + ", flare=" + (sawFlare && flareGone)
                 + ", light=" + (sawLight && lightCleared) + ", plane=" + plane
-                + ", high=" + high + ", drop=" + (dropSpawned && dropLanded && cratePlaced)
+                + ", high=" + (high && firmGround) + ", drop=" + (dropSpawned && dropLanded && cratePlaced)
                 + ", loot=" + lootOk + ", opened=" + opened + ", tooltips=" + tooltips + ")");
     }
 

@@ -14,15 +14,19 @@ import warstuff.registry.WSounds;
 
 /**
  * Тень самолёта-сбросчика (3.1): невидимая сущность без модели мира, которая летит на
- * высоте облаков (около y=196) поперёк точки сброса; рендерер рисует её как тёмный силуэт
- * военно-транспортного самолёта на фоне неба и облаков, а при появлении играет гул
- * двигателей {@link WSounds#PLANE_FLYBY}. Живёт {@link #DURATION} тиков, за это время
- * пролетает ~76 блоков через центр вызова ракеты.
+ * высоте около 100 блоков над игроком (на 85 выше зенита ракеты, чтобы тень была видна и в
+ * обычном мире, и в суперфлэте с землёй на y=-60) поперёк точки сброса; рендерер рисует
+ * её как тёмный силуэт военно-транспортного самолёта на фоне облачной подложки, а при
+ * появлении играет гул двигателей {@link WSounds#PLANE_FLYBY}. Живёт {@link #DURATION}
+ * тиков, за это время пролетает ~60 блоков через центр вызова ракеты (над точкой сброса
+ * примерно через 2.9 секунды после вспышки, в такт звуку).
  */
 public class EntityPlaneShadow extends Entity {
-    public static final int DURATION = 84;
-    public static final double SPEED = 0.9;
-    public static final double START_OFFSET = 38.0;
+    public static final int DURATION = 110;
+    public static final double SPEED = 0.55;
+    public static final double START_OFFSET = 32.0;
+    /** Высота тени относительно зенита ракеты (игрок примерно на 18 ниже зенита). */
+    public static final double ALTITUDE_ABOVE_APEX = 85.0;
     private static int spawned;
 
     private int age;
@@ -44,7 +48,18 @@ public class EntityPlaneShadow extends Entity {
 
     /** Запускает пролёт самолёта над точкой вызова ракеты (центр по X/Z, высота облаков). */
     public static void spawn(ServerLevel level, Vec3 center) {
-        double planeY = Math.min(level.getMaxBuildHeight() - 16.0, Math.max(196.0, center.y + 48.0));
+        if (!level.dimensionType().hasSkyLight()) {
+            // В Незере (и других мирах без неба) тень самолёта показать негде: играет только
+            // гул, а сброс припасов всё равно приходит.
+            level.playSound(null, center.x, center.y + 20.0, center.z,
+                    WSounds.PLANE_FLYBY.get(), SoundSource.AMBIENT, 4.0F, 1.0F);
+            return;
+        }
+        // Высота привязана к зениту ракеты, а не к абсолютному y: в классическом суперфлэте
+        // (земля на -60) облака на y=192 находятся в 250 блоках от игрока, и абсолютная
+        // высота делала тень невидимой. Относительная высота ~100 блоков над игроком
+        // работает в любом мире; облачную подложку рисует рендерер.
+        double planeY = Math.min(level.getMaxBuildHeight() - 14.0, center.y + ALTITUDE_ABOVE_APEX);
         double startX = center.x - START_OFFSET;
         double startZ = center.z + (level.random.nextDouble() - 0.5) * 6.0;
         EntityPlaneShadow plane = new EntityPlaneShadow(WEntities.PLANE_SHADOW.get(), level);
@@ -58,7 +73,7 @@ public class EntityPlaneShadow extends Entity {
         level.addFreshEntity(plane);
         spawned++;
         level.playSound(null, center.x, center.y + 20.0, center.z,
-                WSounds.PLANE_FLYBY.get(), SoundSource.AMBIENT, 7.0F, 1.0F);
+                WSounds.PLANE_FLYBY.get(), SoundSource.AMBIENT, 4.0F, 1.0F);
     }
 
     public int age() {
@@ -77,13 +92,13 @@ public class EntityPlaneShadow extends Entity {
         this.yo = this.getY();
         this.zo = this.getZ();
         this.setPos(nextX, this.startY, this.startZ);
-        if (this.level() instanceof ServerLevel serverLevel && this.age % 6 == 0) {
-            // Лёгкие облачные клочья вокруг тени, чтобы силуэт читался как тень в облаках.
+        if (this.level() instanceof ServerLevel serverLevel && this.age % 4 == 0) {
+            // Лёгкие облачные клочья вокруг тени; основную облачную подложку рисует рендерер.
             serverLevel.sendParticles(ParticleTypes.CLOUD,
                     nextX + (serverLevel.random.nextDouble() - 0.5) * 12.0,
                     this.startY + 0.6,
                     this.startZ + (serverLevel.random.nextDouble() - 0.5) * 8.0,
-                    2, 0.4, 0.1, 0.4, 0.01);
+                    2, 0.5, 0.1, 0.5, 0.01);
         }
         if (this.age >= this.duration) {
             this.discard();
@@ -92,7 +107,13 @@ public class EntityPlaneShadow extends Entity {
 
     @Override
     public boolean shouldRenderAtSqrDistance(double distance) {
-        return distance < 64000.0;
+        return distance < 100000.0;
+    }
+
+    /** Тень самолёта эфемерна: не сохраняется в чанке, если игрок ушёл и чанк выгрузился. */
+    @Override
+    public boolean shouldBeSaved() {
+        return false;
     }
 
     @Override
