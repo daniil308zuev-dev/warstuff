@@ -1,6 +1,3 @@
 {
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "warstuff:item/wflaregun"
-  }
+  "parent": "warstuff:item/wflaregun"
 }

@@ -19,6 +19,10 @@ neoForge {
     runs {
         client {
             client()
+            // Быстрый вход в сохранение для визуальной проверки: -PwarstuffQuickPlay="Новый мир".
+            if (project.hasProperty('warstuffQuickPlay')) {
+                programArguments.addAll('--quickPlaySingleplayer', project.property('warstuffQuickPlay').toString())
+            }
         }
         server {
             server()
