@@ -280,4 +280,5 @@ python .legacy/tools/validate_assets.py
 
 ## Лицензия
 
-All Rights Reserved (как указано в `neoforge.mods.toml`). Авторы оригинала: bbProgrammer, estplayer.
+All Rights Reserved (как указано в `neoforge.mods.toml`). Автор порта: ginnadezons.
+Авторы оригинала 1.7.10: bbProgrammer, estplayer.

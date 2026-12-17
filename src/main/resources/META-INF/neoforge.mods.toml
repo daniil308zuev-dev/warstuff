@@ -7,8 +7,8 @@ modId = "warstuff"
 version = "3.3.0"
 displayName = "WarStuff"
 logoFile = "warstuff.png"
-credits = "bbProgrammer, estplayer"
-authors = "bbProgrammer, estplayer"
+credits = "Original 1.7.10 authors: bbProgrammer, estplayer"
+authors = "ginnadezons"
 description = '''
 Палатки, бункеры, камуфляжные блоки, броня и снаряжение.
 Порт оригинального WarStuff 1.3 с Minecraft 1.7.10 на 1.21.1 NeoForge.
