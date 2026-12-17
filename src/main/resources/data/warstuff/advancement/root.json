@@ -1,0 +1,34 @@
+{
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#warstuff:warstuff_items"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_item"
+    ]
+  ],
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wfcamocloth"
+    },
+    "title": {
+      "translate": "advancements.warstuff.root.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.root.description"
+    },
+    "background": "warstuff:textures/gui/advancements/backgrounds/warstuff.png",
+    "show_toast": false,
+    "announce_to_chat": false
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "criteria": {
+    "boom": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "explosive"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "boom"
+    ]
+  ],
+  "parent": "warstuff:root",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wgrenade"
+    },
+    "title": {
+      "translate": "advancements.warstuff.explosive_first.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.explosive_first.description"
+    }
+  }
+}

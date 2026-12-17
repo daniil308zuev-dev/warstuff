@@ -1,0 +1,28 @@
+{
+  "criteria": {
+    "smoke": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "smoke_grenade"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "smoke"
+    ]
+  ],
+  "parent": "warstuff:explosive_first",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wsmokegrenade"
+    },
+    "title": {
+      "translate": "advancements.warstuff.smoke.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.smoke.description"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "criteria": {
+    "flash": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "flashbang"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "flash"
+    ]
+  ],
+  "parent": "warstuff:explosive_first",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wflashbang"
+    },
+    "title": {
+      "translate": "advancements.warstuff.flashbang.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.flashbang.description"
+    }
+  }
+}

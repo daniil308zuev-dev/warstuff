@@ -1,0 +1,47 @@
+{
+  "criteria": {
+    "block": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wcarbonblock"
+          }
+        ]
+      }
+    },
+    "plating": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wcarbonplating"
+          }
+        ]
+      }
+    },
+    "glass": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wcarbonglass"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "warstuff:engineer",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wcarbonplating"
+    },
+    "title": {
+      "translate": "advancements.warstuff.carbon.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.carbon.description"
+    }
+  }
+}

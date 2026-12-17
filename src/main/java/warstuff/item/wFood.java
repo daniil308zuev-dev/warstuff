@@ -2,10 +2,14 @@ package warstuff.item;
 
 import java.util.List;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+import warstuff.registry.WTriggers;
 
 /**
  * Еда с тултипом характеристик (MRE). Показывает, сколько голода и насыщения даёт,
@@ -22,6 +26,15 @@ public class wFood extends Item {
                 .build()));
         this.nutrition = nutrition;
         this.saturation = saturation;
+    }
+
+    @Override
+    public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
+        ItemStack result = super.finishUsingItem(stack, level, entity);
+        if (entity instanceof ServerPlayer player) {
+            WTriggers.fire(player, "ate_mre");
+        }
+        return result;
     }
 
     @Override

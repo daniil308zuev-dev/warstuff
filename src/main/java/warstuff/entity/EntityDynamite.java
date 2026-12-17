@@ -27,6 +27,11 @@ public class EntityDynamite extends wFuseProjectile {
         return WItems.DYNAMITE.get();
     }
 
+    @Override
+    protected String explosiveDetail() {
+        return "dynamite";
+    }
+
     /** Динамит: глубокий фугас с длинным гулом. */
     @Override
     protected Holder<SoundEvent> explosionSound() {

@@ -1,0 +1,61 @@
+{
+  "criteria": {
+    "helmet": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wshelmet"
+          }
+        ]
+      }
+    },
+    "body": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wsbody"
+          }
+        ]
+      }
+    },
+    "legs": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wslegs"
+          }
+        ]
+      }
+    },
+    "boots": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wsboots"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "warstuff:armor_first",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wsbody"
+    },
+    "title": {
+      "translate": "advancements.warstuff.armor_snow.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.armor_snow.description"
+    },
+    "frame": "goal"
+  },
+  "rewards": {
+    "experience": 20
+  }
+}

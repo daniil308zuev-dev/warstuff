@@ -22,6 +22,7 @@ import warstuff.registry.WEntities;
 import warstuff.registry.WItems;
 import warstuff.registry.WParticles;
 import warstuff.registry.WSounds;
+import warstuff.registry.WTriggers;
 
 /**
  * Флешбанг (светошумовая граната) - новинка 2.1, в 1.7.10 такого предмета не было.
@@ -64,6 +65,9 @@ public class EntityFlashbang extends wFuseProjectile {
     @Override
     protected void onFuseEnd() {
         if (this.level() instanceof ServerLevel serverLevel) {
+            if (this.getOwner() instanceof ServerPlayer player) {
+                WTriggers.fire(player, "flashbang");
+            }
             this.detonate(serverLevel);
         }
         this.discard();

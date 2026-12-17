@@ -39,6 +39,11 @@ public class EntityGrenade extends wFuseProjectile {
         return WItems.GRENADE.get();
     }
 
+    @Override
+    protected String explosiveDetail() {
+        return "grenade";
+    }
+
     /** Граната: резкий хлопок со звоном осколков. */
     @Override
     protected Holder<SoundEvent> explosionSound() {

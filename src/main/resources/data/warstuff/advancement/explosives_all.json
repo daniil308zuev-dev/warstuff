@@ -1,0 +1,42 @@
+{
+  "criteria": {
+    "bomb": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "explosive",
+        "detail": "bomb"
+      }
+    },
+    "dynamite": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "explosive",
+        "detail": "dynamite"
+      }
+    },
+    "grenade": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "explosive",
+        "detail": "grenade"
+      }
+    }
+  },
+  "parent": "warstuff:explosive_first",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wdynamite"
+    },
+    "title": {
+      "translate": "advancements.warstuff.explosives_all.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.explosives_all.description"
+    },
+    "frame": "challenge"
+  },
+  "rewards": {
+    "experience": 50
+  }
+}

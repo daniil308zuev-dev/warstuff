@@ -1,0 +1,28 @@
+{
+  "criteria": {
+    "drink": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "drank_canteen"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "drink"
+    ]
+  ],
+  "parent": "warstuff:mre",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wwatercanteenfull"
+    },
+    "title": {
+      "translate": "advancements.warstuff.canteen.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.canteen.description"
+    }
+  }
+}

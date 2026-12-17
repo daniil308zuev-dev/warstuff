@@ -1,0 +1,37 @@
+{
+  "criteria": {
+    "stone": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wreinforcedstone"
+          }
+        ]
+      }
+    },
+    "iron": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wreinforcediron"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "warstuff:root",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wreinforcedstone"
+    },
+    "title": {
+      "translate": "advancements.warstuff.engineer.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.engineer.description"
+    }
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "criteria": {
+    "wbarricade": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:block_state_property",
+            "block": "warstuff:wbarricade"
+          }
+        ]
+      }
+    },
+    "wbarricadekc": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:block_state_property",
+            "block": "warstuff:wbarricadekc"
+          }
+        ]
+      }
+    },
+    "wfbarricade": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:block_state_property",
+            "block": "warstuff:wfbarricade"
+          }
+        ]
+      }
+    },
+    "wfbarricadekc": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:block_state_property",
+            "block": "warstuff:wfbarricadekc"
+          }
+        ]
+      }
+    },
+    "wdbarricade": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:block_state_property",
+            "block": "warstuff:wdbarricade"
+          }
+        ]
+      }
+    },
+    "wdbarricadekc": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:block_state_property",
+            "block": "warstuff:wdbarricadekc"
+          }
+        ]
+      }
+    },
+    "wsbarricade": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:block_state_property",
+            "block": "warstuff:wsbarricade"
+          }
+        ]
+      }
+    },
+    "wsbarricadekc": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:block_state_property",
+            "block": "warstuff:wsbarricadekc"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "wbarricade",
+      "wbarricadekc",
+      "wfbarricade",
+      "wfbarricadekc",
+      "wdbarricade",
+      "wdbarricadekc",
+      "wsbarricade",
+      "wsbarricadekc"
+    ]
+  ],
+  "parent": "warstuff:root",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wbarricade"
+    },
+    "title": {
+      "translate": "advancements.warstuff.fortify.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.fortify.description"
+    }
+  }
+}

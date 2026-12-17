@@ -1,0 +1,141 @@
+{
+  "criteria": {
+    "wfhelmet": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wfhelmet"
+          }
+        ]
+      }
+    },
+    "wfbody": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wfbody"
+          }
+        ]
+      }
+    },
+    "wflegs": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wflegs"
+          }
+        ]
+      }
+    },
+    "wfboots": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wfboots"
+          }
+        ]
+      }
+    },
+    "wdhelmet": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wdhelmet"
+          }
+        ]
+      }
+    },
+    "wdbody": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wdbody"
+          }
+        ]
+      }
+    },
+    "wdlegs": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wdlegs"
+          }
+        ]
+      }
+    },
+    "wdboots": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wdboots"
+          }
+        ]
+      }
+    },
+    "wshelmet": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wshelmet"
+          }
+        ]
+      }
+    },
+    "wsbody": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wsbody"
+          }
+        ]
+      }
+    },
+    "wslegs": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wslegs"
+          }
+        ]
+      }
+    },
+    "wsboots": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wsboots"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "warstuff:armor_first",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wheavyplating"
+    },
+    "title": {
+      "translate": "advancements.warstuff.armor_all.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.armor_all.description"
+    },
+    "frame": "challenge"
+  },
+  "rewards": {
+    "experience": 50
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "criteria": {
+    "molotov": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "molotov"
+      }
+    },
+    "smoke": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "smoke_grenade"
+      }
+    },
+    "flash": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "flashbang"
+      }
+    }
+  },
+  "parent": "warstuff:explosive_first",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wmolotov"
+    },
+    "title": {
+      "translate": "advancements.warstuff.pyrotechnician.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.pyrotechnician.description"
+    },
+    "frame": "goal"
+  },
+  "rewards": {
+    "experience": 20
+  }
+}

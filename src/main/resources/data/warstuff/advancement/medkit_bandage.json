@@ -1,0 +1,29 @@
+{
+  "criteria": {
+    "use": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "medkit_used",
+        "detail": "wemergencybandage"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "use"
+    ]
+  ],
+  "parent": "warstuff:medkit_any",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wemergencybandage"
+    },
+    "title": {
+      "translate": "advancements.warstuff.medkit_bandage.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.medkit_bandage.description"
+    }
+  }
+}

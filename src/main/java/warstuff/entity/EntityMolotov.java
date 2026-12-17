@@ -3,6 +3,7 @@ package warstuff.entity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
@@ -20,6 +21,7 @@ import warstuff.registry.WEffects;
 import warstuff.registry.WEntities;
 import warstuff.registry.WItems;
 import warstuff.registry.WSounds;
+import warstuff.registry.WTriggers;
 
 /**
  * Коктейль Молотова: разбивается при первом попадании.
@@ -58,6 +60,9 @@ public class EntityMolotov extends ThrowableItemProjectile {
         super.onHit(result);
         if (this.level() instanceof ServerLevel serverLevel) {
             this.shatter(serverLevel);
+            if (this.getOwner() instanceof ServerPlayer player) {
+                WTriggers.fire(player, "molotov");
+            }
         }
         this.discard();
     }

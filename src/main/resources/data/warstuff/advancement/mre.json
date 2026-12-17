@@ -1,0 +1,28 @@
+{
+  "criteria": {
+    "eat": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "ate_mre"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "eat"
+    ]
+  ],
+  "parent": "warstuff:root",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wmre"
+    },
+    "title": {
+      "translate": "advancements.warstuff.mre.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.mre.description"
+    }
+  }
+}

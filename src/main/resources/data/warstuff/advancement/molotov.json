@@ -1,0 +1,28 @@
+{
+  "criteria": {
+    "break": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "molotov"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "break"
+    ]
+  ],
+  "parent": "warstuff:explosive_first",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wmolotov"
+    },
+    "title": {
+      "translate": "advancements.warstuff.molotov.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.molotov.description"
+    }
+  }
+}

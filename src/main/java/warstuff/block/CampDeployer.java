@@ -5,10 +5,12 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -27,6 +29,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import warstuff.WarStuff;
 import warstuff.registry.WBlocks;
 import warstuff.registry.WSounds;
+import warstuff.registry.WTriggers;
 
 /**
  * Разворачивание и сворачивание лагерей (2.2).
@@ -428,6 +431,9 @@ public final class CampDeployer {
             }
         }
         CampData.get(level).remove(camp);
+        if (player instanceof ServerPlayer serverPlayer) {
+            WTriggers.fire(serverPlayer, "camp_folded", camp.type().name().toLowerCase(Locale.ROOT));
+        }
 
         level.playSound(null, dropPos.getX() + 0.5, dropPos.getY() + 0.5, dropPos.getZ() + 0.5,
                 WSounds.CAMP_FOLD.get(), SoundSource.BLOCKS, camp.type().foldVolume(), camp.type().foldPitch());
@@ -444,6 +450,56 @@ public final class CampDeployer {
             Block.popResource(level, dropPos, foldStack);
         }
         return true;
+    }
+
+    // ------------------------------------------------------------------ достижения: поиск лагерей
+
+    /**
+     * Если сундук в этой точке принадлежит развёрнутому лагерю, возвращает его тип; иначе null.
+     * Нужно достижениям, чтобы отличить сундук лагеря от сундука сгенерированного бункера.
+     */
+    public static CampType campTypeAtChest(ServerLevel level, BlockPos pos) {
+        for (CampData.Camp camp : CampData.get(level).camps()) {
+            BlockPos origin = camp.origin();
+            boolean match = switch (camp.type()) {
+                case SMALL_TENT -> pos.equals(origin.offset(1, 0, -2));
+                case BIG_TENT -> pos.equals(origin.offset(-2, 0, -4)) || pos.equals(origin.offset(-1, 0, -4));
+                case BUNKER -> pos.equals(origin.offset(1, -5, -3));
+            };
+            if (match) {
+                return camp.type();
+            }
+        }
+        return null;
+    }
+
+    /** Сундук сгенерированного бункера (не из CampData): над ним на dy=-1 лежит люк. */
+    public static boolean isGeneratedBunkerChest(ServerLevel level, BlockPos pos) {
+        if (!level.getBlockState(pos).is(Blocks.CHEST)) {
+            return false;
+        }
+        BlockPos origin = pos.offset(-1, 5, 3);
+        if (!(level.getBlockState(origin.offset(0, -1, 0)).getBlock() instanceof CampHatchBlock)) {
+            return false;
+        }
+        return findCampAt(level, origin) == null;
+    }
+
+    /** Люк сгенерированного бункера (лагеря в CampData нет - значит, постройка из мира). */
+    public static boolean isGeneratedBunkerHatch(ServerLevel level, BlockPos hatchPos) {
+        if (!(level.getBlockState(hatchPos).getBlock() instanceof CampHatchBlock)) {
+            return false;
+        }
+        return findCampAt(level, hatchPos.above()) == null;
+    }
+
+    private static CampData.Camp findCampAt(ServerLevel level, BlockPos origin) {
+        for (CampData.Camp camp : CampData.get(level).camps()) {
+            if (camp.origin().equals(origin)) {
+                return camp;
+            }
+        }
+        return null;
     }
 
     /** Выносит существ, оказавшихся внутри объёма лагеря, на поверхность к югу от него. */

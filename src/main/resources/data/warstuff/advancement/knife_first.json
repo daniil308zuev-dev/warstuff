@@ -1,0 +1,32 @@
+{
+  "criteria": {
+    "knife": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#warstuff:knives"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "knife"
+    ]
+  ],
+  "parent": "warstuff:root",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wknife"
+    },
+    "title": {
+      "translate": "advancements.warstuff.knife_first.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.knife_first.description"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "criteria": {
+    "deploy": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "camp_built",
+        "detail": "big_tent"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "deploy"
+    ]
+  ],
+  "parent": "warstuff:camp_first",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wfbigtent"
+    },
+    "title": {
+      "translate": "advancements.warstuff.camp_big.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.camp_big.description"
+    },
+    "frame": "goal"
+  },
+  "rewards": {
+    "experience": 20
+  }
+}

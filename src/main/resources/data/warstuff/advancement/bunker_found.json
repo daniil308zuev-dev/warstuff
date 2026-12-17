@@ -1,0 +1,33 @@
+{
+  "criteria": {
+    "open": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "bunker_found"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "open"
+    ]
+  ],
+  "parent": "warstuff:camp_first",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wfbunker"
+    },
+    "title": {
+      "translate": "advancements.warstuff.bunker_found.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.bunker_found.description"
+    },
+    "frame": "goal",
+    "hidden": true
+  },
+  "rewards": {
+    "experience": 20
+  }
+}

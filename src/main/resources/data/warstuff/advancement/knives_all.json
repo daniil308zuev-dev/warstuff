@@ -1,0 +1,51 @@
+{
+  "criteria": {
+    "wknife": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wknife"
+          }
+        ]
+      }
+    },
+    "wknife2": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wknife2"
+          }
+        ]
+      }
+    },
+    "wknife3": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wknife3"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "warstuff:knife_first",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wknife3"
+    },
+    "title": {
+      "translate": "advancements.warstuff.knives_all.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.knives_all.description"
+    },
+    "frame": "goal"
+  },
+  "rewards": {
+    "experience": 20
+  }
+}

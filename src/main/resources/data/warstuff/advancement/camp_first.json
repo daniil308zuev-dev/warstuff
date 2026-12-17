@@ -1,0 +1,28 @@
+{
+  "criteria": {
+    "deploy": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "camp_built"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "deploy"
+    ]
+  ],
+  "parent": "warstuff:root",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wfsmalltent"
+    },
+    "title": {
+      "translate": "advancements.warstuff.camp_first.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.camp_first.description"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "criteria": {
+    "survive": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "survived_blast"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "survive"
+    ]
+  ],
+  "parent": "warstuff:explosive_first",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wbomb"
+    },
+    "title": {
+      "translate": "advancements.warstuff.survived_blast.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.survived_blast.description"
+    },
+    "frame": "challenge",
+    "hidden": true
+  },
+  "rewards": {
+    "experience": 50
+  }
+}

@@ -21,4 +21,9 @@ public class EntityBomb extends wFuseProjectile {
     protected Item getDefaultItem() {
         return WItems.BOMB.get();
     }
+
+    @Override
+    protected String explosiveDetail() {
+        return "bomb";
+    }
 }

@@ -1,7 +1,9 @@
 package warstuff.item;
 
 import java.util.List;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -11,6 +13,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import warstuff.registry.WTriggers;
 
 /**
  * Аптечка 1.7.10: мгновенно лечит на {@code heal} и вешает регенерацию на {@code 20 * heal} тиков.
@@ -34,6 +37,10 @@ public class wMedKit extends Item {
         }
 
         stack.shrink(1);
+        if (player instanceof ServerPlayer serverPlayer) {
+            String detail = BuiltInRegistries.ITEM.getKey(this).getPath();
+            WTriggers.fire(serverPlayer, "medkit_used", detail);
+        }
         // success, а не consume: оригинал возвращал стак и делал взмах руки.
         return InteractionResultHolder.success(stack);
     }

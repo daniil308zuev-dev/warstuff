@@ -1,0 +1,61 @@
+{
+  "criteria": {
+    "helmet": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wfhelmet"
+          }
+        ]
+      }
+    },
+    "body": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wfbody"
+          }
+        ]
+      }
+    },
+    "legs": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wflegs"
+          }
+        ]
+      }
+    },
+    "boots": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wfboots"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "warstuff:armor_first",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wfbody"
+    },
+    "title": {
+      "translate": "advancements.warstuff.armor_forest.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.armor_forest.description"
+    },
+    "frame": "goal"
+  },
+  "rewards": {
+    "experience": 20
+  }
+}

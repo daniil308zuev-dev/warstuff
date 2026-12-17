@@ -1,0 +1,93 @@
+{
+  "criteria": {
+    "fcamo": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:block_state_property",
+            "block": "warstuff:fcamo"
+          }
+        ]
+      }
+    },
+    "dcamo": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:block_state_property",
+            "block": "warstuff:dcamo"
+          }
+        ]
+      }
+    },
+    "scamo": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:block_state_property",
+            "block": "warstuff:scamo"
+          }
+        ]
+      }
+    },
+    "fcamonet": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:block_state_property",
+            "block": "warstuff:fcamonet"
+          }
+        ]
+      }
+    },
+    "dcamonet": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:block_state_property",
+            "block": "warstuff:dcamonet"
+          }
+        ]
+      }
+    },
+    "scamonet": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:block_state_property",
+            "block": "warstuff:scamonet"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "fcamo",
+      "dcamo",
+      "scamo",
+      "fcamonet",
+      "dcamonet",
+      "scamonet"
+    ]
+  ],
+  "parent": "warstuff:root",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:fcamo"
+    },
+    "title": {
+      "translate": "advancements.warstuff.camouflage.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.camouflage.description"
+    }
+  }
+}

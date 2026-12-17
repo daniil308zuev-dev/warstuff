@@ -1,0 +1,33 @@
+{
+  "criteria": {
+    "loot": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "bunker_looted"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "loot"
+    ]
+  ],
+  "parent": "warstuff:bunker_found",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:chest"
+    },
+    "title": {
+      "translate": "advancements.warstuff.bunker_loot.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.bunker_loot.description"
+    },
+    "frame": "goal",
+    "hidden": true
+  },
+  "rewards": {
+    "experience": 20
+  }
+}

@@ -1,10 +1,21 @@
 package warstuff;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.Criterion;
+import net.minecraft.advancements.CriterionTrigger;
+import net.minecraft.advancements.DisplayInfo;
+import net.minecraft.advancements.critereon.InventoryChangeTrigger;
+import net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -19,6 +30,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
@@ -49,11 +61,14 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import warstuff.entity.EntityGrenade;
+import warstuff.entity.EntityBomb;
+import warstuff.entity.EntityDynamite;
 import warstuff.entity.EntityFlashbang;
 import warstuff.entity.EntityMolotov;
 import warstuff.entity.EntitySmokeGrenade;
 import warstuff.entity.ThrowStats;
 import warstuff.item.wThrowable;
+import warstuff.advancement.WEventTrigger;
 import warstuff.block.CampDeployer;
 import warstuff.block.CampHatchBlock;
 import warstuff.block.CampStructures;
@@ -61,6 +76,7 @@ import warstuff.block.CampType;
 import warstuff.registry.WBlocks;
 import warstuff.registry.WEffects;
 import warstuff.registry.WItems;
+import warstuff.registry.WTriggers;
 import warstuff.worldgen.BunkerLocator;
 
 /**
@@ -76,6 +92,30 @@ public final class AuditHook {
     private static final int START_TICK = 5;
     private static final int SMOKE_TICKS = 80;
     private static final int TEST_Y = 150;
+    private static final List<String> ADVANCEMENT_IDS = List.of(
+            "root", "armor_first", "armor_forest", "armor_desert", "armor_snow", "armor_all",
+            "knife_first", "knives_all", "knife_kill",
+            "medkit_any", "medkit_big", "medkit_bandage", "mre", "canteen",
+            "camp_first", "camp_big", "camp_fold", "camp_loot", "bunker_found", "bunker_loot",
+            "explosive_first", "molotov", "smoke", "flashbang", "pyrotechnician", "explosives_all",
+            "survived_blast",
+            "fortify", "camouflage", "light", "engineer", "carbon");
+    private static final List<String> ADVANCEMENT_EVENTS = List.of(
+            "camp_built", "camp_built:big_tent", "camp_folded", "camp_looted",
+            "bunker_found", "bunker_looted",
+            "medkit_used", "medkit_used:wbigmedkit", "medkit_used:wemergencybandage",
+            "ate_mre", "drank_canteen",
+            "explosive", "explosive:bomb", "explosive:dynamite", "explosive:grenade",
+            "molotov", "smoke_grenade", "flashbang", "survived_blast",
+            "knife_kill", "light_toggled");
+    private static final List<String> FIRED_EVENTS = List.of(
+            "camp_built", "camp_built:small_tent", "camp_built:big_tent", "camp_built:bunker",
+            "camp_folded", "camp_looted", "bunker_found", "bunker_looted",
+            "medkit_used", "medkit_used:wsmallmedkit", "medkit_used:wbigmedkit",
+            "medkit_used:wemergencybandage", "ate_mre", "drank_canteen",
+            "explosive", "explosive:bomb", "explosive:dynamite", "explosive:grenade",
+            "molotov", "smoke_grenade", "flashbang", "survived_blast",
+            "knife_kill", "light_toggled");
 
     private static ServerLevel level;
     private static BlockPos grenadeCrater;
@@ -144,6 +184,137 @@ public final class AuditHook {
         checkGrenadeTiers();
         checkDeploySounds();
         checkFlashbang();
+        checkAdvancements();
+    }
+
+    /**
+     * Достижения (2.9): проверяем загруженное дерево (32 записи, родители, иконки, триггеры,
+     * известные события) и что игровые хуки реально дослали все события до триггеров.
+     * Заодно добиваем события, которые не покрыты прежними проверками: большая аптечка,
+     * бинт, MRE, бомба, динамит, нож и "пережить свой взрыв".
+     */
+    private static void checkAdvancements() {
+        FakePlayer player = fakePlayer();
+        player.getInventory().clearContent();
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+
+        // Большая аптечка и бинт (малую уже проверила checkMedkit).
+        player.setHealth(4.0F);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(WItems.BIG_MEDKIT.get()));
+        WItems.BIG_MEDKIT.get().use(level, player, InteractionHand.MAIN_HAND);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(WItems.EMERGENCY_BANDAGE.get()));
+        WItems.EMERGENCY_BANDAGE.get().use(level, player, InteractionHand.MAIN_HAND);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+
+        // MRE.
+        WItems.MRE.get().finishUsingItem(new ItemStack(WItems.MRE.get()), level, player);
+
+        // Бомба: подрываем рядом с игроком, заодно проверяем "пережить свой взрыв".
+        BlockPos bombPad = platform(nearSpawn(-60, 40));
+        player.setPos(bombPad.getX() + 2.0, TEST_Y + 1, bombPad.getZ() + 0.5);
+        player.setHealth(20.0F);
+        EntityBomb bomb = new EntityBomb(level, player, new ThrowStats(1.5F, 50, 0.0F, 0.0));
+        bomb.setPos(bombPad.getX() + 0.5, TEST_Y + 1, bombPad.getZ() + 0.5);
+        level.addFreshEntity(bomb);
+        for (int i = 0; i < 55; i++) {
+            if (!bomb.isRemoved()) {
+                bomb.tick();
+            }
+        }
+        boolean survived = player.isAlive() && WTriggers.fired("survived_blast") > 0;
+
+        // Динамит: площадка в стороне, игрок далеко.
+        player.setPos(level.getSharedSpawnPos().getX() + 0.5, TEST_Y, level.getSharedSpawnPos().getZ() + 0.5);
+        BlockPos dynPad = platform(nearSpawn(-60, 30));
+        EntityDynamite dynamite = new EntityDynamite(level, player, new ThrowStats(2.5F, 50, 0.0F, 0.0));
+        dynamite.setPos(dynPad.getX() + 0.5, TEST_Y + 1, dynPad.getZ() + 0.5);
+        level.addFreshEntity(dynamite);
+        for (int i = 0; i < 55; i++) {
+            if (!dynamite.isRemoved()) {
+                dynamite.tick();
+            }
+        }
+
+        // Нож: убиваем зомби ударом игрока с ножом в руке.
+        BlockPos mobPos = nearSpawn(-70, 50);
+        forceChunks(mobPos.offset(-2, 0, -2), mobPos.offset(2, 0, 2));
+        Zombie zombie = EntityType.ZOMBIE.create(level);
+        if (zombie != null) {
+            zombie.setPos(mobPos.getX() + 0.5, TEST_Y, mobPos.getZ() + 0.5);
+            level.addFreshEntity(zombie);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(WItems.KNIFE.get()));
+            zombie.hurt(level.damageSources().playerAttack(player), 1000.0F);
+            zombie.discard();
+        }
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setPos(level.getSharedSpawnPos().getX() + 0.5, TEST_Y, level.getSharedSpawnPos().getZ() + 0.5);
+
+        // ---- загруженное дерево достижений ----
+        Collection<AdvancementHolder> all = level.getServer().getAdvancements().getAllAdvancements();
+        Map<ResourceLocation, AdvancementHolder> byId = new HashMap<>();
+        List<AdvancementHolder> ours = new ArrayList<>();
+        for (AdvancementHolder holder : all) {
+            byId.put(holder.id(), holder);
+            if (holder.id().getNamespace().equals(WarStuff.MOD_ID)
+                    && !holder.id().getPath().startsWith("recipes/")) {
+                ours.add(holder);
+            }
+        }
+        boolean countOk = ours.size() == ADVANCEMENT_IDS.size();
+        boolean idsOk = true;
+        boolean parentsOk = true;
+        boolean iconsOk = true;
+        boolean triggersOk = true;
+        Set<String> dataEvents = new HashSet<>();
+        for (AdvancementHolder holder : ours) {
+            String path = holder.id().getPath();
+            if (!ADVANCEMENT_IDS.contains(path)) {
+                idsOk = false;
+            }
+            Advancement advancement = holder.value();
+            if (advancement.parent().isPresent()) {
+                AdvancementHolder parent = byId.get(advancement.parent().get());
+                if (parent == null || !parent.id().getNamespace().equals(WarStuff.MOD_ID)
+                        || !ADVANCEMENT_IDS.contains(parent.id().getPath())) {
+                    parentsOk = false;
+                }
+            } else if (!path.equals("root")) {
+                parentsOk = false;
+            }
+            Optional<DisplayInfo> display = advancement.display();
+            if (display.isEmpty() || display.get().getIcon().isEmpty()) {
+                iconsOk = false;
+            } else if (path.equals("root") && display.get().getBackground().isEmpty()) {
+                iconsOk = false;
+            }
+            for (Criterion<?> criterion : advancement.criteria().values()) {
+                CriterionTrigger<?> trigger = criterion.trigger();
+                if (trigger instanceof WEventTrigger) {
+                    WEventTrigger.TriggerInstance instance =
+                            (WEventTrigger.TriggerInstance) criterion.triggerInstance();
+                    dataEvents.add(instance.event() + instance.detail().map(d -> ":" + d).orElse(""));
+                } else if (!(trigger instanceof InventoryChangeTrigger)
+                        && !(trigger instanceof ItemUsedOnLocationTrigger)) {
+                    triggersOk = false;
+                }
+            }
+        }
+        boolean dataEventsOk = dataEvents.equals(new HashSet<>(ADVANCEMENT_EVENTS));
+        List<String> missing = new ArrayList<>();
+        for (String key : FIRED_EVENTS) {
+            if (WTriggers.fired(key) <= 0) {
+                missing.add(key);
+            }
+        }
+        boolean eventsOk = missing.isEmpty();
+        boolean advOk = countOk && idsOk && parentsOk && iconsOk && triggersOk && dataEventsOk;
+        System.out.println("WARSTUFF-AUDIT smoke advancements " + advOk
+                + " (count=" + ours.size() + ", ids=" + idsOk + ", parents=" + parentsOk
+                + ", icons=" + iconsOk + ", triggers=" + triggersOk + ", events=" + dataEventsOk + ")");
+        System.out.println("WARSTUFF-AUDIT smoke achievement_events " + (eventsOk && survived)
+                + " (fired=" + (FIRED_EVENTS.size() - missing.size()) + "/" + FIRED_EVENTS.size()
+                + ", survived=" + survived + ", missing=" + missing + ")");
     }
 
     private static AABB wideArea() {
@@ -181,6 +352,22 @@ public final class AuditHook {
         BlockState state = level.getBlockState(pos);
         state.useWithoutItem(level, player,
                 new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+    }
+
+    /**
+     * ПКМ по блоку как в игре: сначала событие RightClickBlock (на нём висят достижения
+     * открытия сундуков и люков), затем обычное использование блока.
+     */
+    private static void clickBlock(BlockPos pos) {
+        FakePlayer player = fakePlayer();
+        player.setShiftKeyDown(false);
+        PlayerInteractEvent.RightClickBlock event = new PlayerInteractEvent.RightClickBlock(
+                player, InteractionHand.MAIN_HAND, pos,
+                new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+        NeoForge.EVENT_BUS.post(event);
+        if (!event.isCanceled()) {
+            rightClick(pos, player);
+        }
     }
 
     /**
@@ -333,6 +520,8 @@ public final class AuditHook {
                 + ", lantern=" + bunkerLantern + ")");
 
         checkCampLoot(small, big, bunker);
+        // Достижение camp_looted: открыть сундук развёрнутого лагеря (сундук бункера).
+        clickBlock(bunker.offset(1, -5, -3));
 
         // Сворачивание малой палатки: Shift+ПКМ по блоку ткани, целый лагерь исчезает,
         // игрок получает ящик, а на месте пола остаётся грунт (без ямы). Прогоняем настоящее
@@ -510,6 +699,10 @@ public final class AuditHook {
                 + (locator && commandTree && commandWorks && itemWorks)
                 + " (locator=" + locator + ", commandTree=" + commandTree
                 + ", commandWorks=" + commandWorks + ", itemWorks=" + itemWorks + ")");
+
+        // Скрытые достижения: открыть люк и сундук сгенерированного бункера.
+        clickBlock(genHatch);
+        clickBlock(gen.offset(1, -5, -3));
     }
 
     private static boolean isPlant(BlockState state) {

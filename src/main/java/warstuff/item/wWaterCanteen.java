@@ -2,6 +2,7 @@ package warstuff.item;
 
 import java.util.List;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
@@ -13,6 +14,7 @@ import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 import warstuff.registry.WItems;
+import warstuff.registry.WTriggers;
 
 /**
  * Полная фляга 1.7.10: 32 тика питья, снимает все эффекты и превращается в пустую флягу.
@@ -48,6 +50,9 @@ public class wWaterCanteen extends Item {
             }
 
             player.removeAllEffects();
+            if (player instanceof ServerPlayer serverPlayer) {
+                WTriggers.fire(serverPlayer, "drank_canteen");
+            }
         }
 
         return stack.isEmpty() ? new ItemStack(WItems.WATER_CANTEEN_EMPTY.get()) : stack;

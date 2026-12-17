@@ -1,0 +1,28 @@
+{
+  "criteria": {
+    "kill": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "knife_kill"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "kill"
+    ]
+  ],
+  "parent": "warstuff:knife_first",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wknife2"
+    },
+    "title": {
+      "translate": "advancements.warstuff.knife_kill.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.knife_kill.description"
+    }
+  }
+}

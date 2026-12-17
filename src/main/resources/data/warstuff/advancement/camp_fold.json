@@ -1,0 +1,28 @@
+{
+  "criteria": {
+    "fold": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "camp_folded"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "fold"
+    ]
+  ],
+  "parent": "warstuff:camp_first",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wdbigtent"
+    },
+    "title": {
+      "translate": "advancements.warstuff.camp_fold.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.camp_fold.description"
+    }
+  }
+}

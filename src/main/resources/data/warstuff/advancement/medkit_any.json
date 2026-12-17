@@ -1,0 +1,28 @@
+{
+  "criteria": {
+    "use": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "medkit_used"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "use"
+    ]
+  ],
+  "parent": "warstuff:root",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wsmallmedkit"
+    },
+    "title": {
+      "translate": "advancements.warstuff.medkit_any.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.medkit_any.description"
+    }
+  }
+}

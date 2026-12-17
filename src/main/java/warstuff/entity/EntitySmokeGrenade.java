@@ -3,6 +3,7 @@ package warstuff.entity;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffect;
@@ -20,6 +21,7 @@ import warstuff.registry.WEntities;
 import warstuff.registry.WItems;
 import warstuff.registry.WParticles;
 import warstuff.registry.WSounds;
+import warstuff.registry.WTriggers;
 
 /**
  * Дымовая граната (новинка 2.1): не взрывается, а после фитиля выпускает облако дыма.
@@ -64,6 +66,9 @@ public class EntitySmokeGrenade extends wFuseProjectile {
         this.smokeAge = 0;
         this.setDeltaMovement(Vec3.ZERO);
         if (!this.level().isClientSide) {
+            if (this.getOwner() instanceof ServerPlayer player) {
+                WTriggers.fire(player, "smoke_grenade");
+            }
             this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
                     WSounds.SMOKE_HISS.get(), SoundSource.PLAYERS, 1.2F, 1.0F);
         }

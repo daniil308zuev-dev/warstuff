@@ -6,6 +6,8 @@ import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
@@ -15,6 +17,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import warstuff.registry.WSounds;
+import warstuff.registry.WTriggers;
 
 /**
  * Общая физика бомбы, динамита и гранаты.
@@ -90,6 +93,11 @@ public abstract class wFuseProjectile extends ThrowableItemProjectile {
 
     private void explode() {
         Level lvl = this.level();
+        double x = this.getX();
+        double y = this.getY();
+        double z = this.getZ();
+        Entity owner = this.getOwner();
+        double blastRadius = this.damage;
         // Без огня (fire=false) и со своим звуком взрыва вместо ванильного GENERIC_EXPLODE.
         lvl.explode(null, null, null,
                 this.getX(), this.getY(), this.getZ(), this.damage, false,
@@ -97,8 +105,20 @@ public abstract class wFuseProjectile extends ThrowableItemProjectile {
                 ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER,
                 explosionSound());
         if (lvl instanceof ServerLevel serverLevel) {
+            if (owner instanceof ServerPlayer player) {
+                WTriggers.fire(player, "explosive", this.explosiveDetail());
+                double safe = blastRadius + 1.0;
+                if (player.isAlive() && player.distanceToSqr(x, y, z) <= safe * safe) {
+                    WTriggers.fire(player, "survived_blast");
+                }
+            }
             explodeEffect(serverLevel);
         }
+    }
+
+    /** Деталь события explosive для достижений: bomb / dynamite / grenade. */
+    protected String explosiveDetail() {
+        return "explosive";
     }
 
     /** Свой звук взрыва; подклассы подменяют его под свой характер. */

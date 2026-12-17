@@ -1,0 +1,54 @@
+{
+  "criteria": {
+    "placed_on": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:block_state_property",
+            "block": "warstuff:wcarbonlighton"
+          }
+        ]
+      }
+    },
+    "placed_off": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:block_state_property",
+            "block": "warstuff:wcarbonlightoff"
+          }
+        ]
+      }
+    },
+    "toggled": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "light_toggled"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "placed_on",
+      "placed_off"
+    ],
+    [
+      "toggled"
+    ]
+  ],
+  "parent": "warstuff:root",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wcarbonlighton"
+    },
+    "title": {
+      "translate": "advancements.warstuff.light.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.light.description"
+    }
+  }
+}

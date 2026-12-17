@@ -1,0 +1,28 @@
+{
+  "criteria": {
+    "loot": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "camp_looted"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "loot"
+    ]
+  ],
+  "parent": "warstuff:camp_first",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:chest"
+    },
+    "title": {
+      "translate": "advancements.warstuff.camp_loot.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.camp_loot.description"
+    }
+  }
+}

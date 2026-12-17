@@ -1,5 +1,6 @@
 package warstuff.block;
 
+import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -12,6 +13,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import warstuff.registry.WTriggers;
 
 /**
  * Ящик лагеря (палатки и бункер).
@@ -32,9 +34,13 @@ abstract class wStructureBlock extends Block {
 
     protected abstract CampType campType();
 
-    private InteractionResult deploy(Level level, BlockPos pos) {
+    private InteractionResult deploy(Level level, BlockPos pos, Player player) {
         if (level instanceof ServerLevel serverLevel) {
-            boolean started = CampDeployer.start(serverLevel, pos, this.campType(), this.camo);
+            CampType type = this.campType();
+            boolean started = CampDeployer.start(serverLevel, pos, type, this.camo);
+            if (started) {
+                WTriggers.fire(player, "camp_built", type.name().toLowerCase(Locale.ROOT));
+            }
             return started ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
         }
         return InteractionResult.sidedSuccess(true);
@@ -46,14 +52,14 @@ abstract class wStructureBlock extends Block {
         if (player.isSecondaryUseActive()) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
-        InteractionResult result = deploy(level, pos);
+        InteractionResult result = deploy(level, pos, player);
         return result == InteractionResult.SUCCESS ? ItemInteractionResult.SUCCESS : ItemInteractionResult.CONSUME;
     }
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
             BlockHitResult hit) {
-        return deploy(level, pos);
+        return deploy(level, pos, player);
     }
 
     @Override

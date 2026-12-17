@@ -1,0 +1,61 @@
+{
+  "criteria": {
+    "helmet": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wdhelmet"
+          }
+        ]
+      }
+    },
+    "body": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wdbody"
+          }
+        ]
+      }
+    },
+    "legs": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wdlegs"
+          }
+        ]
+      }
+    },
+    "boots": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wdboots"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "warstuff:armor_first",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wdbody"
+    },
+    "title": {
+      "translate": "advancements.warstuff.armor_desert.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.armor_desert.description"
+    },
+    "frame": "goal"
+  },
+  "rewards": {
+    "experience": 20
+  }
+}

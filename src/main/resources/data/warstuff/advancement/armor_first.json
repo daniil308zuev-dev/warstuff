@@ -1,0 +1,32 @@
+{
+  "criteria": {
+    "armor": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#warstuff:armor"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "armor"
+    ]
+  ],
+  "parent": "warstuff:root",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wfhelmet"
+    },
+    "title": {
+      "translate": "advancements.warstuff.armor_first.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.armor_first.description"
+    }
+  }
+}
