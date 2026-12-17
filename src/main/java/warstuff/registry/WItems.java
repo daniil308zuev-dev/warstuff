@@ -24,6 +24,7 @@ import warstuff.item.wArmorItem;
 import warstuff.item.wGasMaskItem;
 import warstuff.item.wMineItem;
 import warstuff.item.wKnifeItem;
+import warstuff.item.wSignalFlareItem;
 import warstuff.entity.EntitySmokeGrenade;
 import warstuff.entity.ThrowStats;
 import warstuff.item.wThrowable;
@@ -58,6 +59,7 @@ public final class WItems {
     public static DeferredItem<ArmorItem> WS_BOOTS;
     public static DeferredItem<ArmorItem> GAS_MASK;
     public static DeferredItem<BlockItem> WMINE;
+    public static DeferredItem<Item> SIGNAL_FLARE;
 
     public static DeferredItem<Item> SMALL_MEDKIT;
     public static DeferredItem<Item> BIG_MEDKIT;
@@ -239,6 +241,7 @@ public final class WItems {
         blockItem(WBlocks.WDWINDOW);
         blockItem(WBlocks.WSWINDOW);
         WMINE = mineItem("wmine");
+        SIGNAL_FLARE = item("wsignalflare", props -> new wSignalFlareItem(props.stacksTo(16)));
 
     }
 

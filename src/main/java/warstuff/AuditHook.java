@@ -71,11 +71,15 @@ import warstuff.entity.EntityFlashbang;
 import warstuff.entity.EntityMolotov;
 import warstuff.entity.EntitySmokeGrenade;
 import warstuff.entity.EntityThrownKnife;
+import warstuff.entity.EntitySignalFlare;
+import warstuff.entity.EntitySupplyDrop;
 import warstuff.entity.ThrowStats;
 import warstuff.item.wThrowable;
 import warstuff.item.wGasMaskItem;
 import warstuff.item.wMineItem;
 import warstuff.item.wKnifeItem;
+import warstuff.item.wSignalFlareItem;
+import warstuff.airdrop.AirdropLoot;
 import warstuff.advancement.WEventTrigger;
 import warstuff.armor.WArmorSets;
 import warstuff.block.CampDeployer;
@@ -109,6 +113,7 @@ public final class AuditHook {
             "camp_first", "camp_big", "camp_fold", "camp_loot", "bunker_found", "bunker_loot",
             "explosive_first", "molotov", "smoke", "flashbang", "pyrotechnician", "explosives_all",
             "survived_blast", "mine_placed", "mine_defused", "mine_triggered",
+            "signal_flare", "airdrop",
             "fortify", "camouflage", "light", "engineer", "carbon");
     private static final List<String> ADVANCEMENT_EVENTS = List.of(
             "camp_built", "camp_built:big_tent", "camp_folded", "camp_looted",
@@ -118,7 +123,7 @@ public final class AuditHook {
             "explosive", "explosive:bomb", "explosive:dynamite", "explosive:grenade",
             "molotov", "smoke_grenade", "flashbang", "survived_blast",
             "mine_defused", "mine_triggered", "knife_kill", "knife_thrown", "knife_thrown_kill",
-            "light_toggled");
+            "signal_flare", "airdrop_opened", "light_toggled");
     private static final List<String> FIRED_EVENTS = List.of(
             "camp_built", "camp_built:small_tent", "camp_built:big_tent", "camp_built:bunker",
             "camp_folded", "camp_looted", "bunker_found", "bunker_looted",
@@ -127,7 +132,7 @@ public final class AuditHook {
             "explosive", "explosive:bomb", "explosive:dynamite", "explosive:grenade",
             "molotov", "smoke_grenade", "flashbang", "survived_blast",
             "mine_defused", "mine_triggered", "knife_kill", "knife_thrown", "knife_thrown_kill",
-            "light_toggled");
+            "signal_flare", "airdrop_opened", "light_toggled");
 
     private static ServerLevel level;
     private static BlockPos grenadeCrater;
@@ -193,6 +198,7 @@ public final class AuditHook {
         checkGasMask();
         checkMines();
         checkThrownKnives();
+        checkAirdrop();
         prepareExplosions();
         checkMolotov();
         checkSmokeGrenade();
@@ -483,7 +489,7 @@ public final class AuditHook {
 
         // Дым: свидетель в противогазе не получает слепоту и «В дыму», обычный - получает.
         level.getEntitiesOfClass(EntitySmokeGrenade.class, wideArea()).forEach(Entity::discard);
-        BlockPos smokePos = platform(nearSpawn(32, -36));
+        BlockPos smokePos = platform(nearSpawn(6, 4));
         EntitySmokeGrenade smoke = new EntitySmokeGrenade(level, fakePlayer(),
                 ((wThrowable) WItems.SMOKE_GRENADE.get()).stats());
         smoke.setPos(smokePos.getX() + 0.5, smokePos.getY() + 1.0, smokePos.getZ() + 0.5);
@@ -509,7 +515,7 @@ public final class AuditHook {
 
         // Флешбанг: в противогазе нет слепоты, тошнота и оглушение заметно короче.
         level.getEntitiesOfClass(EntityFlashbang.class, wideArea()).forEach(Entity::discard);
-        BlockPos flashPos = platform(nearSpawn(38, -38));
+        BlockPos flashPos = platform(nearSpawn(6, -4));
         EntityFlashbang flash = new EntityFlashbang(level, fakePlayer(),
                 ((wThrowable) WItems.FLASHBANG.get()).stats());
         flash.setPos(flashPos.getX() + 0.5, flashPos.getY() + 1.0, flashPos.getZ() + 0.5);
@@ -720,6 +726,87 @@ public final class AuditHook {
                 + " (throw=" + (thrown && shrunk && spawned > 0) + ", damage=" + damageValues
                 + ", kill=" + killed + ", drop=" + dropped + ", pickup=" + pickup
                 + ", block=" + blockDrop + ", tooltips=" + tooltips + ")");
+    }
+
+    /**
+     * Сигнальная ракета и сброс припасов (2.14): ПКМ запускает ракету (событие signal_flare),
+     * она взлетает, на зените ставит временный свет и вызывает ящик сброса; ящик медленно
+     * опускается, превращается в сундук с лутом (метка airdrop), открытие сундука даёт
+     * событие airdrop_opened; после ракеты свет убирается.
+     */
+    private static void checkAirdrop() {
+        level.getEntitiesOfClass(EntitySignalFlare.class, wideArea()).forEach(Entity::discard);
+        level.getEntitiesOfClass(EntitySupplyDrop.class, wideArea()).forEach(Entity::discard);
+
+        boolean tooltips = hasAll(tooltipKeys(new ItemStack(WItems.SIGNAL_FLARE.get())),
+                wSignalFlareItem.INFO_KEY, wSignalFlareItem.USE_KEY);
+
+        FakePlayer player = fakePlayer();
+        player.getInventory().clearContent();
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(WItems.SIGNAL_FLARE.get(), 2));
+        player.setPos(level.getSharedSpawnPos().getX() + 0.5, TEST_Y,
+                level.getSharedSpawnPos().getZ() + 0.5);
+        ((wSignalFlareItem) WItems.SIGNAL_FLARE.get()).use(level, player, InteractionHand.MAIN_HAND);
+        boolean launched = WTriggers.fired("signal_flare") > 0
+                && player.getItemInHand(InteractionHand.MAIN_HAND).getCount() == 1;
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+
+        // Взлёт и вспышка: ищем ракету, свет на зените и ящик сброса.
+        boolean sawFlare = false;
+        boolean sawLight = false;
+        BlockPos lightAt = null;
+        for (int i = 0; i < 80; i++) {
+            for (EntitySignalFlare flare : level.getEntitiesOfClass(EntitySignalFlare.class, wideArea())) {
+                sawFlare = true;
+                flare.tick();
+                BlockPos at = flare.blockPosition();
+                if (level.getBlockState(at).is(Blocks.LIGHT)) {
+                    sawLight = true;
+                    lightAt = at;
+                }
+            }
+        }
+        boolean flareGone = level.getEntitiesOfClass(EntitySignalFlare.class, wideArea()).isEmpty();
+        boolean lightCleared = lightAt == null || !level.getBlockState(lightAt).is(Blocks.LIGHT);
+
+        EntitySupplyDrop drop = null;
+        for (EntitySupplyDrop candidate : level.getEntitiesOfClass(EntitySupplyDrop.class, wideArea())) {
+            drop = candidate;
+        }
+        boolean dropSpawned = drop != null;
+        BlockPos target = drop != null ? drop.targetPos() : null;
+        if (drop != null) {
+            for (int i = 0; i < 300 && !drop.isRemoved(); i++) {
+                drop.tick();
+            }
+        }
+        boolean chestPlaced = false;
+        boolean lootOk = false;
+        if (target != null && level.getBlockEntity(target) instanceof ChestBlockEntity chest) {
+            chestPlaced = true;
+            int filled = 0;
+            for (int i = 0; i < chest.getContainerSize(); i++) {
+                if (!chest.getItem(i).isEmpty()) {
+                    filled++;
+                }
+            }
+            lootOk = filled >= 5 && AirdropLoot.isAirdrop(chest);
+        }
+        boolean opened = false;
+        if (target != null && chestPlaced) {
+            clickBlock(target);
+            opened = WTriggers.fired("airdrop_opened") > 0;
+            level.removeBlock(target, false);
+        }
+        // Убираем возможные остатки ящика/предметов.
+        level.getEntitiesOfClass(EntitySupplyDrop.class, wideArea()).forEach(Entity::discard);
+
+        boolean ok = tooltips && launched && sawFlare && flareGone && sawLight && lightCleared
+                && dropSpawned && chestPlaced && lootOk && opened;
+        System.out.println("WARSTUFF-AUDIT smoke airdrop " + ok
+                + " (launch=" + launched + ", flare=" + (sawFlare && flareGone)
+                + ", light=" + (sawLight && lightCleared) + ", drop=" + (dropSpawned && chestPlaced)
+                + ", loot=" + lootOk + ", opened=" + opened + ", tooltips=" + tooltips + ")");
     }
 
     private static AABB wideArea() {

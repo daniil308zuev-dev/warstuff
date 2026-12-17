@@ -14,6 +14,8 @@ import warstuff.entity.EntityGrenade;
 import warstuff.entity.EntityMolotov;
 import warstuff.entity.EntitySmokeGrenade;
 import warstuff.entity.EntityThrownKnife;
+import warstuff.entity.EntitySignalFlare;
+import warstuff.entity.EntitySupplyDrop;
 
 /**
  * Сущности мода.
@@ -36,6 +38,8 @@ public final class WEntities {
     public static DeferredHolder<EntityType<?>, EntityType<EntitySmokeGrenade>> SMOKE_GRENADE;
     public static DeferredHolder<EntityType<?>, EntityType<EntityFlashbang>> FLASHBANG;
     public static DeferredHolder<EntityType<?>, EntityType<EntityThrownKnife>> THROWN_KNIFE;
+    public static DeferredHolder<EntityType<?>, EntityType<EntitySignalFlare>> SIGNAL_FLARE;
+    public static DeferredHolder<EntityType<?>, EntityType<EntitySupplyDrop>> SUPPLY_DROP;
 
     private WEntities() {
     }
@@ -69,6 +73,14 @@ public final class WEntities {
                 .sized(0.25F, 0.25F)
                 .clientTrackingRange(4)
                 .updateInterval(10));
+        SIGNAL_FLARE = register("signal_flare", EntityType.Builder.<EntitySignalFlare>of(EntitySignalFlare::new, MobCategory.MISC)
+                .sized(0.25F, 0.25F)
+                .clientTrackingRange(64)
+                .updateInterval(2));
+        SUPPLY_DROP = register("supply_drop", EntityType.Builder.<EntitySupplyDrop>of(EntitySupplyDrop::new, MobCategory.MISC)
+                .sized(0.7F, 0.7F)
+                .clientTrackingRange(64)
+                .updateInterval(2));
     }
 
     private static <T extends Entity> DeferredHolder<EntityType<?>, EntityType<T>> register(String name, EntityType.Builder<T> builder) {

@@ -1,0 +1,32 @@
+{
+  "criteria": {
+    "loot": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "airdrop_opened"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "loot"
+    ]
+  ],
+  "parent": "warstuff:signal_flare",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:chest"
+    },
+    "title": {
+      "translate": "advancements.warstuff.airdrop.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.airdrop.description"
+    },
+    "frame": "goal"
+  },
+  "rewards": {
+    "experience": 20
+  }
+}

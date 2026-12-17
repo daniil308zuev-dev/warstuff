@@ -1,0 +1,28 @@
+{
+  "criteria": {
+    "launch": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "signal_flare"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "launch"
+    ]
+  ],
+  "parent": "warstuff:explosive_first",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wsignalflare"
+    },
+    "title": {
+      "translate": "advancements.warstuff.signal_flare.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.signal_flare.description"
+    }
+  }
+}
