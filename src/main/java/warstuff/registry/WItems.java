@@ -21,6 +21,7 @@ import warstuff.entity.EntityGrenade;
 import warstuff.item.wMedKit;
 import warstuff.item.wMolotov;
 import warstuff.item.wArmorItem;
+import warstuff.item.wGasMaskItem;
 import warstuff.entity.EntitySmokeGrenade;
 import warstuff.entity.ThrowStats;
 import warstuff.item.wThrowable;
@@ -53,6 +54,7 @@ public final class WItems {
     public static DeferredItem<ArmorItem> WS_BODY;
     public static DeferredItem<ArmorItem> WS_LEGS;
     public static DeferredItem<ArmorItem> WS_BOOTS;
+    public static DeferredItem<ArmorItem> GAS_MASK;
 
     public static DeferredItem<Item> SMALL_MEDKIT;
     public static DeferredItem<Item> BIG_MEDKIT;
@@ -111,6 +113,7 @@ public final class WItems {
         WS_BODY = armor("wsbody", WMaterials.SNOW_ARMOR, ArmorItem.Type.CHESTPLATE, wArmorItem.SNOW_KEY);
         WS_LEGS = armor("wslegs", WMaterials.SNOW_ARMOR, ArmorItem.Type.LEGGINGS, wArmorItem.SNOW_KEY);
         WS_BOOTS = armor("wsboots", WMaterials.SNOW_ARMOR, ArmorItem.Type.BOOTS, wArmorItem.SNOW_KEY);
+        GAS_MASK = gasMask("wgasmask");
 
         blockItem(WBlocks.FCAMO);
         blockItem(WBlocks.DCAMO);
@@ -240,6 +243,15 @@ public final class WItems {
         DeferredItem<ArmorItem> item = WarStuff.ITEMS.registerItem(name,
                 props -> new wArmorItem(material, type,
                         props.durability(type.getDurability(WMaterials.ARMOR_DURABILITY_MULTIPLIER)), bonusKey));
+        ALL.add(item);
+        return item;
+    }
+
+    /** Противогаз (2.11): отдельный шлем, не входящий в комплекты брони. */
+    private static DeferredItem<ArmorItem> gasMask(String name) {
+        DeferredItem<ArmorItem> item = WarStuff.ITEMS.registerItem(name,
+                props -> new wGasMaskItem(WMaterials.GAS_MASK, ArmorItem.Type.HELMET,
+                        props.durability(ArmorItem.Type.HELMET.getDurability(WMaterials.ARMOR_DURABILITY_MULTIPLIER))));
         ALL.add(item);
         return item;
     }

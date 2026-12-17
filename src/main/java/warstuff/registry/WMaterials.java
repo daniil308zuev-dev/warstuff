@@ -32,6 +32,8 @@ public final class WMaterials {
     public static DeferredHolder<ArmorMaterial, ArmorMaterial> FOREST_ARMOR;
     public static DeferredHolder<ArmorMaterial, ArmorMaterial> DESERT_ARMOR;
     public static DeferredHolder<ArmorMaterial, ArmorMaterial> SNOW_ARMOR;
+    /** Противогаз (2.11): отдельный шлем, не входит в комплекты брони. */
+    public static DeferredHolder<ArmorMaterial, ArmorMaterial> GAS_MASK;
 
     /** Ножи: EnumHelper.addToolMaterial(level 3, uses, speed, damage, enchantability 12). */
     public static final Tier COMBAT_KNIFE = new KnifeTier(512, 8.0F, 3.0F, 12);
@@ -45,6 +47,7 @@ public final class WMaterials {
         FOREST_ARMOR = register("wfarmor", "wfarmor");
         DESERT_ARMOR = register("wdarmor", "wdarmor");
         SNOW_ARMOR = register("wsarmor", "wsarmor");
+        GAS_MASK = register("wgasmask", "wgasmask");
     }
 
     private static DeferredHolder<ArmorMaterial, ArmorMaterial> register(String id, String layerTexture) {

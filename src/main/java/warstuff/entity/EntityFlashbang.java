@@ -23,6 +23,7 @@ import warstuff.registry.WItems;
 import warstuff.registry.WParticles;
 import warstuff.registry.WSounds;
 import warstuff.registry.WTriggers;
+import warstuff.item.wGasMaskItem;
 
 /**
  * Флешбанг (светошумовая граната) - новинка 2.1, в 1.7.10 такого предмета не было.
@@ -99,6 +100,9 @@ public class EntityFlashbang extends wFuseProjectile {
             }
             float look = player.getViewVector(1.0F).dot(toFlash) > 0.15 ? 1.0F : 0.55F;
             float flashStrength = Math.max(0.25F, factor * look);
+            if (wGasMaskItem.isWornBy(player)) {
+                flashStrength *= wGasMaskItem.FLASH_SCREEN_FACTOR;
+            }
             PacketDistributor.sendToPlayer(player, new FlashPayload(flashStrength));
         }
 
@@ -116,7 +120,15 @@ public class EntityFlashbang extends wFuseProjectile {
             int blind = Math.max(20, Math.round(BLIND_TICKS * strength));
             int nausea = Math.max(20, Math.round(NAUSEA_TICKS * strength));
             int stun = Math.max(20, Math.round(STUN_TICKS * strength));
-            victim.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, blind, 0, false, false, true));
+            if (wGasMaskItem.isWornBy(victim)) {
+                // Противогаз: без слепоты, тошнота и оглушение втрое короче.
+                blind = 0;
+                nausea = Math.max(10, Math.round(nausea * wGasMaskItem.FLASH_DURATION_FACTOR));
+                stun = Math.max(10, Math.round(stun * wGasMaskItem.FLASH_DURATION_FACTOR));
+            }
+            if (blind > 0) {
+                victim.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, blind, 0, false, false, true));
+            }
             victim.addEffect(new MobEffectInstance(MobEffects.CONFUSION, nausea, 0, false, false, true));
             victim.addEffect(new MobEffectInstance((Holder<MobEffect>) WEffects.FLASHED, stun, 0, false, false, true));
         }

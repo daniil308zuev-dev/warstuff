@@ -61,6 +61,16 @@ public class WRecipeProvider extends RecipeProvider {
                 .define('I', ing("minecraft:iron_ingot"))
                 .unlockedBy("has_i", has(item("minecraft:iron_ingot")))
                 .save(recipeOutput, ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "wflashbang"));
+        // Противогаз - новинка 2.11: кожа (капюшон), стекло (очки) и уголь (фильтр).
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, item("warstuff:wgasmask"), 1)
+                .pattern("L L")
+                .pattern("LGL")
+                .pattern(" C ")
+                .define('L', ing("minecraft:leather"))
+                .define('G', ing("minecraft:glass"))
+                .define('C', ing("minecraft:charcoal"))
+                .unlockedBy("has_l", has(item("minecraft:leather")))
+                .save(recipeOutput, ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "wgasmask"));
         ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, item("warstuff:wfhelmet"), 1)
                 .pattern("XXX")
                 .pattern("X X")

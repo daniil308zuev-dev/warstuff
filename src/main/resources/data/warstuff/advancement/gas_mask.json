@@ -1,0 +1,32 @@
+{
+  "criteria": {
+    "mask": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warstuff:wgasmask"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "mask"
+    ]
+  ],
+  "parent": "warstuff:armor_first",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wgasmask"
+    },
+    "title": {
+      "translate": "advancements.warstuff.gas_mask.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.gas_mask.description"
+    }
+  }
+}

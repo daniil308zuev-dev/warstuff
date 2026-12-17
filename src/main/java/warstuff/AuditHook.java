@@ -71,6 +71,7 @@ import warstuff.entity.EntityMolotov;
 import warstuff.entity.EntitySmokeGrenade;
 import warstuff.entity.ThrowStats;
 import warstuff.item.wThrowable;
+import warstuff.item.wGasMaskItem;
 import warstuff.advancement.WEventTrigger;
 import warstuff.armor.WArmorSets;
 import warstuff.block.CampDeployer;
@@ -97,7 +98,7 @@ public final class AuditHook {
     private static final int SMOKE_TICKS = 80;
     private static final int TEST_Y = 150;
     private static final List<String> ADVANCEMENT_IDS = List.of(
-            "root", "armor_first", "armor_forest", "armor_desert", "armor_snow", "armor_all",
+            "root", "armor_first", "armor_forest", "armor_desert", "armor_snow", "armor_all", "gas_mask",
             "knife_first", "knives_all", "knife_kill",
             "medkit_any", "medkit_big", "medkit_bandage", "mre", "canteen",
             "camp_first", "camp_big", "camp_fold", "camp_loot", "bunker_found", "bunker_loot",
@@ -182,6 +183,7 @@ public final class AuditHook {
         checkCanteen();
         checkArmor();
         checkArmorSets();
+        checkGasMask();
         prepareExplosions();
         checkMolotov();
         checkSmokeGrenade();
@@ -442,6 +444,96 @@ public final class AuditHook {
         }
         var modifier = speed.getModifier(WArmorSets.SPEED_MODIFIER_ID);
         return modifier == null ? 0.0 : modifier.amount();
+    }
+
+    /**
+     * Противогаз (2.11): шлем на 2 брони, ломает комплект брони, защищает от дыма
+     * (нет слепоты и «В дыму») и ослабляет флешбанг (нет слепоты, тошнота и оглушение
+     * втрое короче; экранная засветка слабее - её проверяет клиент).
+     */
+    private static void checkGasMask() {
+        ItemStack maskStack = new ItemStack(WItems.GAS_MASK.get());
+        boolean itemOk = maskStack.getItem() instanceof ArmorItem armor && armor.getDefense() == 2
+                && maskStack.getMaxDamage() == ArmorItem.Type.HELMET.getDurability(10);
+        boolean tooltipOk = hasAll(tooltipKeys(maskStack),
+                wGasMaskItem.SMOKE_KEY, wGasMaskItem.FLASH_KEY, wGasMaskItem.SLOT_KEY);
+
+        // Противогаз ломает комплект брони: лесной шлем заменён, бонус скорости снят.
+        FakePlayer player = fakePlayer();
+        player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(WItems.GAS_MASK.get()));
+        player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(WItems.WF_BODY.get()));
+        player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(WItems.WF_LEGS.get()));
+        player.setItemSlot(EquipmentSlot.FEET, new ItemStack(WItems.WF_BOOTS.get()));
+        WArmorSets.apply(player);
+        boolean breaksSet = WArmorSets.wornBy(player) == WArmorSets.SetType.NONE
+                && Math.abs(speedModifier(player)) < 1.0E-6 && wGasMaskItem.isWornBy(player);
+        player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+        player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        player.setItemSlot(EquipmentSlot.LEGS, ItemStack.EMPTY);
+        player.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
+
+        // Дым: свидетель в противогазе не получает слепоту и «В дыму», обычный - получает.
+        level.getEntitiesOfClass(EntitySmokeGrenade.class, wideArea()).forEach(Entity::discard);
+        BlockPos smokePos = platform(nearSpawn(32, -36));
+        EntitySmokeGrenade smoke = new EntitySmokeGrenade(level, fakePlayer(),
+                ((wThrowable) WItems.SMOKE_GRENADE.get()).stats());
+        smoke.setPos(smokePos.getX() + 0.5, smokePos.getY() + 1.0, smokePos.getZ() + 0.5);
+        level.addFreshEntity(smoke);
+        ArmorStand masked = new ArmorStand(EntityType.ARMOR_STAND, level);
+        masked.setPos(smokePos.getX() + 1.5, smokePos.getY() + 1.0, smokePos.getZ() + 0.5);
+        masked.setItemSlot(EquipmentSlot.HEAD, new ItemStack(WItems.GAS_MASK.get()));
+        level.addFreshEntity(masked);
+        ArmorStand exposed = new ArmorStand(EntityType.ARMOR_STAND, level);
+        exposed.setPos(smokePos.getX() + 2.5, smokePos.getY() + 1.0, smokePos.getZ() + 0.5);
+        level.addFreshEntity(exposed);
+        for (int i = 0; i < 60; i++) {
+            smoke.tick();
+        }
+        for (int i = 0; i < 20; i++) {
+            smoke.tick();
+        }
+        boolean smokeOk = !masked.hasEffect(MobEffects.BLINDNESS) && !masked.hasEffect(WEffects.SMOKED)
+                && exposed.hasEffect(MobEffects.BLINDNESS) && exposed.hasEffect(WEffects.SMOKED);
+        smoke.discard();
+        masked.discard();
+        exposed.discard();
+
+        // Флешбанг: в противогазе нет слепоты, тошнота и оглушение заметно короче.
+        level.getEntitiesOfClass(EntityFlashbang.class, wideArea()).forEach(Entity::discard);
+        BlockPos flashPos = platform(nearSpawn(38, -38));
+        EntityFlashbang flash = new EntityFlashbang(level, fakePlayer(),
+                ((wThrowable) WItems.FLASHBANG.get()).stats());
+        flash.setPos(flashPos.getX() + 0.5, flashPos.getY() + 1.0, flashPos.getZ() + 0.5);
+        flash.setDeltaMovement(0.0, 0.0, 0.0);
+        level.addFreshEntity(flash);
+        ArmorStand maskedFlash = new ArmorStand(EntityType.ARMOR_STAND, level);
+        maskedFlash.setPos(flashPos.getX() + 2.0, flashPos.getY() + 1.0, flashPos.getZ() + 0.5);
+        maskedFlash.setItemSlot(EquipmentSlot.HEAD, new ItemStack(WItems.GAS_MASK.get()));
+        level.addFreshEntity(maskedFlash);
+        ArmorStand normalFlash = new ArmorStand(EntityType.ARMOR_STAND, level);
+        normalFlash.setPos(flashPos.getX() + 2.0, flashPos.getY() + 1.0, flashPos.getZ() + 1.5);
+        level.addFreshEntity(normalFlash);
+        for (int i = 0; i < 60; i++) {
+            if (!flash.isRemoved()) {
+                flash.tick();
+            }
+        }
+        var maskedNausea = maskedFlash.getEffect(MobEffects.CONFUSION);
+        var maskedStun = maskedFlash.getEffect(WEffects.FLASHED);
+        var normalNausea = normalFlash.getEffect(MobEffects.CONFUSION);
+        boolean flashOk = !maskedFlash.hasEffect(MobEffects.BLINDNESS)
+                && normalFlash.hasEffect(MobEffects.BLINDNESS)
+                && maskedNausea != null && maskedStun != null && normalNausea != null
+                && maskedNausea.getDuration() * 2 < normalNausea.getDuration()
+                && maskedStun.getDuration() < 80;
+        maskedFlash.discard();
+        normalFlash.discard();
+        flash.discard();
+
+        boolean ok = itemOk && tooltipOk && breaksSet && smokeOk && flashOk;
+        System.out.println("WARSTUFF-AUDIT smoke gas_mask " + ok
+                + " (item=" + itemOk + ", tooltip=" + tooltipOk + ", breaksSet=" + breaksSet
+                + ", smoke=" + smokeOk + ", flash=" + flashOk + ")");
     }
 
     private static AABB wideArea() {

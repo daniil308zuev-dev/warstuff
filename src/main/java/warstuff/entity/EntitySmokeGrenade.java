@@ -22,6 +22,7 @@ import warstuff.registry.WItems;
 import warstuff.registry.WParticles;
 import warstuff.registry.WSounds;
 import warstuff.registry.WTriggers;
+import warstuff.item.wGasMaskItem;
 
 /**
  * Дымовая граната (новинка 2.1): не взрывается, а после фитиля выпускает облако дыма.
@@ -125,6 +126,9 @@ public class EntitySmokeGrenade extends wFuseProjectile {
                 this.getX() - RADIUS, this.getY() - 2.0, this.getZ() - RADIUS,
                 this.getX() + RADIUS, this.getY() + 2.5, this.getZ() + RADIUS);
         for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, box)) {
+            if (wGasMaskItem.isWornBy(entity)) {
+                continue;
+            }
             entity.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 60, 0, false, false, true));
             entity.addEffect(new MobEffectInstance((Holder<MobEffect>) WEffects.SMOKED, 80, 0, false, false, true));
         }
