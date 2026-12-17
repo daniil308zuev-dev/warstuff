@@ -26,12 +26,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
@@ -58,6 +60,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import warstuff.entity.EntityGrenade;
@@ -69,6 +72,7 @@ import warstuff.entity.EntitySmokeGrenade;
 import warstuff.entity.ThrowStats;
 import warstuff.item.wThrowable;
 import warstuff.advancement.WEventTrigger;
+import warstuff.armor.WArmorSets;
 import warstuff.block.CampDeployer;
 import warstuff.block.CampHatchBlock;
 import warstuff.block.CampStructures;
@@ -177,6 +181,7 @@ public final class AuditHook {
         checkMedkit();
         checkCanteen();
         checkArmor();
+        checkArmorSets();
         prepareExplosions();
         checkMolotov();
         checkSmokeGrenade();
@@ -315,6 +320,128 @@ public final class AuditHook {
         System.out.println("WARSTUFF-AUDIT smoke achievement_events " + (eventsOk && survived)
                 + " (fired=" + (FIRED_EVENTS.size() - missing.size()) + "/" + FIRED_EVENTS.size()
                 + ", survived=" + survived + ", missing=" + missing + ")");
+    }
+
+    /**
+     * Бонусы комплектов брони (2.10): полный лесной комплект даёт +10% скорости и
+     * маскировку (множитель видимости 0.6 для мобов), пустынный - не загорается и ускоряет
+     * на песке, снежный - не замерзает и ускоряет на снегу; неполный комплект ничего не даёт.
+     */
+    private static void checkArmorSets() {
+        FakePlayer player = fakePlayer();
+        player.getInventory().clearContent();
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        player.clearFire();
+        player.setTicksFrozen(0);
+        player.removeAllEffects();
+        player.setPos(level.getSharedSpawnPos().getX() + 0.5, TEST_Y, level.getSharedSpawnPos().getZ() + 0.5);
+
+        // Без брони бонуса нет.
+        equipArmor(player, null);
+        WArmorSets.apply(player);
+        double emptySpeed = speedModifier(player);
+
+        // Лесной комплект: скорость +10%, маскировка от мобов.
+        equipArmor(player, "forest");
+        WArmorSets.apply(player);
+        double forestSpeed = speedModifier(player);
+        Zombie zombie = EntityType.ZOMBIE.create(level);
+        LivingEvent.LivingVisibilityEvent mobLook = new LivingEvent.LivingVisibilityEvent(player, zombie, 1.0);
+        NeoForge.EVENT_BUS.post(mobLook);
+        LivingEvent.LivingVisibilityEvent playerLook =
+                new LivingEvent.LivingVisibilityEvent(player, fakePlayer(), 1.0);
+        NeoForge.EVENT_BUS.post(playerLook);
+        boolean fullSet = WArmorSets.wornBy(player) == WArmorSets.SetType.FOREST;
+        boolean forestCamo = Math.abs(mobLook.getVisibilityModifier() - 0.6) < 1.0E-6
+                && Math.abs(playerLook.getVisibilityModifier() - 1.0) < 1.0E-6;
+
+        // Неполный комплект (сняли ботинки) - бонус пропадает, модификатор снимается.
+        player.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
+        WArmorSets.apply(player);
+        double partialSpeed = speedModifier(player);
+
+        // Пустынный комплект: не горит, +10% на песке, без песка скорости нет.
+        equipArmor(player, "desert");
+        BlockPos under = player.blockPosition().below();
+        BlockState old = level.getBlockState(under);
+        level.setBlock(under, Blocks.SAND.defaultBlockState(), Block.UPDATE_ALL); // sandbox
+        player.setRemainingFireTicks(100);
+        player.addEffect(new MobEffectInstance(WEffects.BURNING, 200, 0));
+        WArmorSets.apply(player);
+        double desertSpeed = speedModifier(player);
+        boolean desertFire = player.getRemainingFireTicks() == 0 && !player.hasEffect(WEffects.BURNING);
+        level.setBlock(under, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        WArmorSets.apply(player);
+        double desertStoneSpeed = speedModifier(player);
+
+        // Снежный комплект: не замерзает, +10% на снегу.
+        equipArmor(player, "snow");
+        level.setBlock(under, Blocks.SNOW_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+        player.setTicksFrozen(150);
+        WArmorSets.apply(player);
+        double snowSpeed = speedModifier(player);
+        boolean snowFreeze = player.getTicksFrozen() == 0;
+
+        // Возвращаем площадку и игрока в исходное состояние.
+        level.setBlock(under, old, Block.UPDATE_ALL);
+        equipArmor(player, null);
+        WArmorSets.apply(player);
+        player.clearFire();
+        player.setTicksFrozen(0);
+        player.removeAllEffects();
+        if (zombie != null) {
+            zombie.discard();
+        }
+
+        boolean speedOk = Math.abs(emptySpeed) < 1.0E-6 && Math.abs(forestSpeed - 0.10) < 1.0E-6
+                && Math.abs(partialSpeed) < 1.0E-6 && Math.abs(desertSpeed - 0.10) < 1.0E-6
+                && Math.abs(desertStoneSpeed) < 1.0E-6 && Math.abs(snowSpeed - 0.10) < 1.0E-6;
+        boolean tooltips = hasAll(tooltipKeys(new ItemStack(WItems.WF_HELMET.get())), "tooltip.warstuff.set_forest")
+                && hasAll(tooltipKeys(new ItemStack(WItems.WD_BODY.get())), "tooltip.warstuff.set_desert")
+                && hasAll(tooltipKeys(new ItemStack(WItems.WS_BOOTS.get())), "tooltip.warstuff.set_snow");
+        boolean ok = fullSet && forestCamo && speedOk && desertFire && snowFreeze && tooltips;
+        System.out.println("WARSTUFF-AUDIT smoke armor_sets " + ok
+                + " (fullSet=" + fullSet + ", camo=" + forestCamo + ", speed=" + speedOk
+                + ", desertFire=" + desertFire + ", snowFreeze=" + snowFreeze
+                + ", tooltips=" + tooltips + ")");
+    }
+
+    /** Надеть комплект ("forest"/"desert"/"snow") или снять броню (null). */
+    private static void equipArmor(Player player, String set) {
+        ItemStack head = ItemStack.EMPTY;
+        ItemStack chest = ItemStack.EMPTY;
+        ItemStack legs = ItemStack.EMPTY;
+        ItemStack feet = ItemStack.EMPTY;
+        if ("forest".equals(set)) {
+            head = new ItemStack(WItems.WF_HELMET.get());
+            chest = new ItemStack(WItems.WF_BODY.get());
+            legs = new ItemStack(WItems.WF_LEGS.get());
+            feet = new ItemStack(WItems.WF_BOOTS.get());
+        } else if ("desert".equals(set)) {
+            head = new ItemStack(WItems.WD_HELMET.get());
+            chest = new ItemStack(WItems.WD_BODY.get());
+            legs = new ItemStack(WItems.WD_LEGS.get());
+            feet = new ItemStack(WItems.WD_BOOTS.get());
+        } else if ("snow".equals(set)) {
+            head = new ItemStack(WItems.WS_HELMET.get());
+            chest = new ItemStack(WItems.WS_BODY.get());
+            legs = new ItemStack(WItems.WS_LEGS.get());
+            feet = new ItemStack(WItems.WS_BOOTS.get());
+        }
+        player.setItemSlot(EquipmentSlot.HEAD, head);
+        player.setItemSlot(EquipmentSlot.CHEST, chest);
+        player.setItemSlot(EquipmentSlot.LEGS, legs);
+        player.setItemSlot(EquipmentSlot.FEET, feet);
+    }
+
+    private static double speedModifier(Player player) {
+        var speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed == null) {
+            return -1.0;
+        }
+        var modifier = speed.getModifier(WArmorSets.SPEED_MODIFIER_ID);
+        return modifier == null ? 0.0 : modifier.amount();
     }
 
     private static AABB wideArea() {

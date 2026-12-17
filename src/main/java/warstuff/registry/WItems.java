@@ -20,6 +20,7 @@ import warstuff.entity.EntityFlashbang;
 import warstuff.entity.EntityGrenade;
 import warstuff.item.wMedKit;
 import warstuff.item.wMolotov;
+import warstuff.item.wArmorItem;
 import warstuff.entity.EntitySmokeGrenade;
 import warstuff.entity.ThrowStats;
 import warstuff.item.wThrowable;
@@ -98,18 +99,18 @@ public final class WItems {
 
     public static void init() {
         // Броня: в 1.7.10 все три сета на одном материале, текстура выбиралась классом предмета.
-        WF_HELMET = armor("wfhelmet", WMaterials.FOREST_ARMOR, ArmorItem.Type.HELMET);
-        WF_BODY = armor("wfbody", WMaterials.FOREST_ARMOR, ArmorItem.Type.CHESTPLATE);
-        WF_LEGS = armor("wflegs", WMaterials.FOREST_ARMOR, ArmorItem.Type.LEGGINGS);
-        WF_BOOTS = armor("wfboots", WMaterials.FOREST_ARMOR, ArmorItem.Type.BOOTS);
-        WD_HELMET = armor("wdhelmet", WMaterials.DESERT_ARMOR, ArmorItem.Type.HELMET);
-        WD_BODY = armor("wdbody", WMaterials.DESERT_ARMOR, ArmorItem.Type.CHESTPLATE);
-        WD_LEGS = armor("wdlegs", WMaterials.DESERT_ARMOR, ArmorItem.Type.LEGGINGS);
-        WD_BOOTS = armor("wdboots", WMaterials.DESERT_ARMOR, ArmorItem.Type.BOOTS);
-        WS_HELMET = armor("wshelmet", WMaterials.SNOW_ARMOR, ArmorItem.Type.HELMET);
-        WS_BODY = armor("wsbody", WMaterials.SNOW_ARMOR, ArmorItem.Type.CHESTPLATE);
-        WS_LEGS = armor("wslegs", WMaterials.SNOW_ARMOR, ArmorItem.Type.LEGGINGS);
-        WS_BOOTS = armor("wsboots", WMaterials.SNOW_ARMOR, ArmorItem.Type.BOOTS);
+        WF_HELMET = armor("wfhelmet", WMaterials.FOREST_ARMOR, ArmorItem.Type.HELMET, wArmorItem.FOREST_KEY);
+        WF_BODY = armor("wfbody", WMaterials.FOREST_ARMOR, ArmorItem.Type.CHESTPLATE, wArmorItem.FOREST_KEY);
+        WF_LEGS = armor("wflegs", WMaterials.FOREST_ARMOR, ArmorItem.Type.LEGGINGS, wArmorItem.FOREST_KEY);
+        WF_BOOTS = armor("wfboots", WMaterials.FOREST_ARMOR, ArmorItem.Type.BOOTS, wArmorItem.FOREST_KEY);
+        WD_HELMET = armor("wdhelmet", WMaterials.DESERT_ARMOR, ArmorItem.Type.HELMET, wArmorItem.DESERT_KEY);
+        WD_BODY = armor("wdbody", WMaterials.DESERT_ARMOR, ArmorItem.Type.CHESTPLATE, wArmorItem.DESERT_KEY);
+        WD_LEGS = armor("wdlegs", WMaterials.DESERT_ARMOR, ArmorItem.Type.LEGGINGS, wArmorItem.DESERT_KEY);
+        WD_BOOTS = armor("wdboots", WMaterials.DESERT_ARMOR, ArmorItem.Type.BOOTS, wArmorItem.DESERT_KEY);
+        WS_HELMET = armor("wshelmet", WMaterials.SNOW_ARMOR, ArmorItem.Type.HELMET, wArmorItem.SNOW_KEY);
+        WS_BODY = armor("wsbody", WMaterials.SNOW_ARMOR, ArmorItem.Type.CHESTPLATE, wArmorItem.SNOW_KEY);
+        WS_LEGS = armor("wslegs", WMaterials.SNOW_ARMOR, ArmorItem.Type.LEGGINGS, wArmorItem.SNOW_KEY);
+        WS_BOOTS = armor("wsboots", WMaterials.SNOW_ARMOR, ArmorItem.Type.BOOTS, wArmorItem.SNOW_KEY);
 
         blockItem(WBlocks.FCAMO);
         blockItem(WBlocks.DCAMO);
@@ -235,9 +236,10 @@ public final class WItems {
     }
 
     private static DeferredItem<ArmorItem> armor(String name, net.minecraft.core.Holder<net.minecraft.world.item.ArmorMaterial> material,
-            ArmorItem.Type type) {
+            ArmorItem.Type type, String bonusKey) {
         DeferredItem<ArmorItem> item = WarStuff.ITEMS.registerItem(name,
-                props -> new ArmorItem(material, type, props.durability(type.getDurability(WMaterials.ARMOR_DURABILITY_MULTIPLIER))));
+                props -> new wArmorItem(material, type,
+                        props.durability(type.getDurability(WMaterials.ARMOR_DURABILITY_MULTIPLIER)), bonusKey));
         ALL.add(item);
         return item;
     }
