@@ -25,23 +25,24 @@ import warstuff.registry.WBlocks;
 import warstuff.registry.WEntities;
 
 /**
- * Ящик сброса припасов (3.1): появляется на {@link #DROP_HEIGHT} блоков выше точки
+ * Ящик сброса припасов (3.1, 3.3): появляется на {@link #DROP_HEIGHT} блоков выше точки
  * приземления (на высоте, с которой его сбрасывает самолёт), медленно опускается на
- * парашюте (рендерер {@code SupplyDropRenderer} рисует военный ящик с куполом), слегка
- * покачиваясь, и приземляется в блок {@code wsupplycrate} с лутом {@link AirdropLoot}.
+ * большом парашюте (рендерер {@code SupplyDropRenderer} рисует военный ящик с 5-блочным
+ * куполом и стропами), слегка покачиваясь, и приземляется в блок {@code wsupplycrate} с
+ * лутом {@link AirdropLoot}.
  * Ящик помечается в persistent data, чтобы достижение "airdrop_opened" отличало его от
  * обычных контейнеров; если место занято или ящик не сел за {@link #MAX_AGE} тиков, лут
  * выпадает предметами.
  */
 public class EntitySupplyDrop extends Entity {
     /** Высота появления над точкой приземления в блоках (сброс с самолёта; ограничена сверху высотой мира). */
-    public static final int DROP_HEIGHT = 64;
-    /** Скорость спуска в блоках за тик (~10 секунд с 64 блоков). */
-    public static final double DESCENT_SPEED = 0.32;
+    public static final int DROP_HEIGHT = 105;
+    /** Скорость спуска в блоках за тик (~12 секунд с 105 блоков под куполом). */
+    public static final double DESCENT_SPEED = 0.45;
     /** Страховочный таймаут: если за это время не сел, лут выпадает предметами. */
-    public static final int MAX_AGE = 600;
+    public static final int MAX_AGE = 1200;
     /** Амплитуда покачивания под парашютом в блоках. */
-    private static final double SWAY = 0.22;
+    private static final double SWAY = 0.35;
 
     private int age;
     private BlockPos targetPos;
@@ -59,7 +60,7 @@ public class EntitySupplyDrop extends Entity {
         BlockPos target = findLanding(level, tx, tz);
         EntitySupplyDrop drop = new EntitySupplyDrop(WEntities.SUPPLY_DROP.get(), level);
         drop.targetPos = target;
-        double spawnY = Math.min(level.getMaxBuildHeight() - 4.0, target.getY() + DROP_HEIGHT);
+        double spawnY = Math.min(level.getMaxBuildHeight() - 8.0, target.getY() + DROP_HEIGHT);
         drop.setPos(target.getX() + 0.5, spawnY, target.getZ() + 0.5);
         level.addFreshEntity(drop);
         return drop;
@@ -125,6 +126,13 @@ public class EntitySupplyDrop extends Entity {
     @Override
     public void tick() {
         super.tick();
+        if (this.level().isClientSide) {
+            // На клиенте ящик только рисуется: позицию и возраст присылает сервер. Раньше
+            // здесь стоял discard() для не-ServerLevel, из-за чего сущность исчезала на
+            // клиенте в первый же тик и парашют с ящиком вообще не рендерились (3.3).
+            this.age++;
+            return;
+        }
         if (!(this.level() instanceof ServerLevel serverLevel) || this.targetPos == null) {
             this.discard();
             return;
@@ -139,10 +147,10 @@ public class EntitySupplyDrop extends Entity {
             double y = Math.max(this.targetPos.getY() + 0.05, this.getY() - DESCENT_SPEED);
             this.setPos(x, y, z);
             serverLevel.sendParticles(ParticleTypes.WHITE_SMOKE,
-                    x, y + 2.2, z, 2, 0.5, 0.1, 0.5, 0.01);
+                    x, y + 3.4, z, 2, 0.6, 0.1, 0.6, 0.01);
             if (this.age % 5 == 0) {
                 serverLevel.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE,
-                        x, y + 2.4, z, 1, 0.35, 0.08, 0.35, 0.005);
+                        x, y + 3.6, z, 2, 0.5, 0.08, 0.5, 0.006);
             }
         } else {
             this.land(serverLevel);

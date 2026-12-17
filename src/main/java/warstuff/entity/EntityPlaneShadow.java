@@ -14,8 +14,8 @@ import warstuff.registry.WSounds;
 
 /**
  * Тень самолёта-сбросчика (3.1): невидимая сущность без модели мира, которая летит на
- * высоте около 100 блоков над игроком (на 85 выше зенита ракеты, чтобы тень была видна и в
- * обычном мире, и в суперфлэте с землёй на y=-60) поперёк точки сброса; рендерер рисует
+ * высоте около 150 блоков над игроком (на 30 выше зенита ракеты 3.3, чтобы тень была
+ * видна и в обычном мире, и в суперфлэте с землёй на y=-60) поперёк точки сброса; рендерер рисует
  * её как тёмный силуэт военно-транспортного самолёта на фоне облачной подложки, а при
  * появлении играет гул двигателей {@link WSounds#PLANE_FLYBY}. Живёт {@link #DURATION}
  * тиков, за это время пролетает ~60 блоков через центр вызова ракеты (над точкой сброса
@@ -25,8 +25,10 @@ public class EntityPlaneShadow extends Entity {
     public static final int DURATION = 110;
     public static final double SPEED = 0.55;
     public static final double START_OFFSET = 32.0;
-    /** Высота тени относительно зенита ракеты (игрок примерно на 18 ниже зенита). */
-    public static final double ALTITUDE_ABOVE_APEX = 85.0;
+    /** Высота тени относительно зенита ракеты (зенит 3.3 - примерно 120 блоков над игроком). */
+    public static final double ALTITUDE_ABOVE_APEX = 30.0;
+    /** Громкость гула: при высоте ~150 блоков обычные 4.0 (радиус 64) не слышны. */
+    private static final float PLANE_SOUND_VOLUME = 12.0F;
     private static int spawned;
 
     private int age;
@@ -52,7 +54,7 @@ public class EntityPlaneShadow extends Entity {
             // В Незере (и других мирах без неба) тень самолёта показать негде: играет только
             // гул, а сброс припасов всё равно приходит.
             level.playSound(null, center.x, center.y + 20.0, center.z,
-                    WSounds.PLANE_FLYBY.get(), SoundSource.AMBIENT, 4.0F, 1.0F);
+                    WSounds.PLANE_FLYBY.get(), SoundSource.AMBIENT, PLANE_SOUND_VOLUME, 1.0F);
             return;
         }
         // Высота привязана к зениту ракеты, а не к абсолютному y: в классическом суперфлэте
@@ -73,7 +75,7 @@ public class EntityPlaneShadow extends Entity {
         level.addFreshEntity(plane);
         spawned++;
         level.playSound(null, center.x, center.y + 20.0, center.z,
-                WSounds.PLANE_FLYBY.get(), SoundSource.AMBIENT, 4.0F, 1.0F);
+                WSounds.PLANE_FLYBY.get(), SoundSource.AMBIENT, PLANE_SOUND_VOLUME, 1.0F);
     }
 
     public int age() {

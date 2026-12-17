@@ -14,9 +14,11 @@ import net.minecraft.world.phys.Vec3;
 import warstuff.registry.WItems;
 
 /**
- * Лут военного ящика сброса припасов (3.1): набор из 5-8 стопок - еда, аптечки, бинты,
- * фляга, ракетницы и случайная взрывчатка/дымовые. Один и тот же набор используется для
- * ящика и для выпадения предметами, если ящик не удалось поставить.
+ * Лут военного ящика сброса припасов (3.1, 3.3): набор из 6-8 стопок - еда, аптечки, бинты,
+ * фляга и случайная взрывчатка/дымовые. Ракетницы в аэрдропе нет намеренно: иначе один
+ * вызов ракетницы давал бы новую ракетницу, и сброс можно было бы вызывать бесконечно.
+ * Один и тот же набор используется для ящика и для выпадения предметами, если ящик не
+ * удалось поставить.
  */
 public final class AirdropLoot {
     /** Метка в persistent data сундука: по ней достижение отличает ящик сброса от других. */
@@ -59,7 +61,6 @@ public final class AirdropLoot {
         stacks.add(stack(WItems.SMALL_MEDKIT.get(), 1 + random.nextInt(2)));
         stacks.add(stack(WItems.EMERGENCY_BANDAGE.get(), 1 + random.nextInt(3)));
         stacks.add(stack(WItems.WATER_CANTEEN_FULL.get(), 1));
-        stacks.add(stack(WItems.FLARE_GUN.get(), 1 + random.nextInt(2)));
         if (random.nextBoolean()) {
             stacks.add(stack(WItems.BIG_MEDKIT.get(), 1));
         } else {

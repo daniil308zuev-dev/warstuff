@@ -746,40 +746,64 @@ public final class AuditHook {
     private static void checkAirdrop() {
         level.getEntitiesOfClass(EntitySignalFlare.class, wideArea()).forEach(Entity::discard);
         level.getEntitiesOfClass(EntitySupplyDrop.class, wideArea()).forEach(Entity::discard);
+        level.getEntitiesOfClass(EntityPlaneShadow.class, wideArea()).forEach(Entity::discard);
 
         boolean tooltips = hasAll(tooltipKeys(new ItemStack(WItems.FLARE_GUN.get())),
                 wFlareGunItem.INFO_KEY, wFlareGunItem.USE_KEY)
                 && hasAll(tooltipKeys(new ItemStack(WItems.WSUPPLYCRATE.get())), "tooltip.warstuff.supply_crate");
 
         int planeBefore = EntityPlaneShadow.spawnCount();
+        int burstsBefore = EntitySignalFlare.burstCount();
         FakePlayer player = fakePlayer();
         player.getInventory().clearContent();
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(WItems.FLARE_GUN.get(), 2));
         player.setPos(level.getSharedSpawnPos().getX() + 0.5, TEST_Y,
                 level.getSharedSpawnPos().getZ() + 0.5);
+        double launchY = player.getEyeY() + 0.2;
         ((wFlareGunItem) WItems.FLARE_GUN.get()).use(level, player, InteractionHand.MAIN_HAND);
         boolean launched = WTriggers.fired("signal_flare") > 0
                 && player.getItemInHand(InteractionHand.MAIN_HAND).getCount() == 1;
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 
-        // Взлёт и вспышка: ищем ракету, свет на зените, тень самолёта и ящик сброса.
+        // Взлёт и взрыв (3.3): ракета поднимается на 120 блоков, взрывается красным залпом
+        // и ещё 70 тиков осыпается угольками. Свет ставится на зените и должен погаснуть.
+        double expectedApex = Math.min(level.getMaxBuildHeight() - 12.0,
+                launchY + EntitySignalFlare.RISE_HEIGHT);
         boolean sawFlare = false;
         boolean sawLight = false;
         BlockPos lightAt = null;
-        for (int i = 0; i < 80; i++) {
-            for (EntitySignalFlare flare : level.getEntitiesOfClass(EntitySignalFlare.class, wideArea())) {
+        double maxFlareY = launchY;
+        int flareTicks = 0;
+        for (int i = 0; i < EntitySignalFlare.RISE_TICKS + EntitySignalFlare.LINGER_TICKS + 25; i++) {
+            List<EntitySignalFlare> flares = level.getEntitiesOfClass(EntitySignalFlare.class, wideArea());
+            if (flares.isEmpty()) {
+                break;
+            }
+            for (EntitySignalFlare flare : flares) {
                 sawFlare = true;
                 flare.tick();
+                flareTicks++;
+                maxFlareY = Math.max(maxFlareY, flare.getY());
                 BlockPos at = flare.blockPosition();
-                if (level.getBlockState(at).is(Blocks.LIGHT)) {
+                if (!sawLight && level.getBlockState(at).is(Blocks.LIGHT)) {
                     sawLight = true;
                     lightAt = at;
                 }
             }
         }
+        boolean flareHigh = maxFlareY >= expectedApex - 2.0;
+        boolean burst = EntitySignalFlare.burstCount() > burstsBefore;
+        double burstY = EntitySignalFlare.lastBurstY();
+        boolean burstHigh = burst && burstY >= expectedApex - 2.0;
+        boolean burstLong = flareTicks >= EntitySignalFlare.RISE_TICKS + EntitySignalFlare.LINGER_TICKS;
         boolean flareGone = level.getEntitiesOfClass(EntitySignalFlare.class, wideArea()).isEmpty();
         boolean lightCleared = lightAt == null || !level.getBlockState(lightAt).is(Blocks.LIGHT);
         boolean plane = EntityPlaneShadow.spawnCount() > planeBefore;
+        EntityPlaneShadow planeEntity = null;
+        for (EntityPlaneShadow candidate : level.getEntitiesOfClass(EntityPlaneShadow.class, wideArea())) {
+            planeEntity = candidate;
+        }
+        boolean planeHigh = plane && planeEntity != null && planeEntity.getY() >= burstY + 20.0;
 
         EntitySupplyDrop drop = null;
         for (EntitySupplyDrop candidate : level.getEntitiesOfClass(EntitySupplyDrop.class, wideArea())) {
@@ -787,26 +811,40 @@ public final class AuditHook {
         }
         boolean dropSpawned = drop != null;
         BlockPos target = drop != null ? drop.targetPos() : null;
-        boolean high = dropSpawned && target != null
-                && drop.getY() - target.getY() >= EntitySupplyDrop.DROP_HEIGHT - 0.5;
+        double expectedDropY = target != null
+                ? Math.min(level.getMaxBuildHeight() - 8.0, target.getY() + EntitySupplyDrop.DROP_HEIGHT) : 0.0;
+        boolean high = dropSpawned && target != null && Math.abs(drop.getY() - expectedDropY) < 0.6;
         boolean firmGround = target != null && level.getBlockState(target.below()).isSolid();
+        int landTicks = 0;
+        double midY = 0.0;
         if (drop != null) {
-            for (int i = 0; i < 500 && !drop.isRemoved(); i++) {
+            for (int i = 0; i < 600 && !drop.isRemoved(); i++) {
                 drop.tick();
+                landTicks++;
+                if (i == 20) {
+                    midY = drop.getY();
+                }
             }
         }
         boolean dropLanded = drop != null && drop.isRemoved();
+        boolean slowDescent = drop != null && target != null && landTicks >= 180 && landTicks <= 400
+                && midY > target.getY() + 40.0;
 
         boolean cratePlaced = false;
         boolean lootOk = false;
+        boolean noFlare = true;
         if (target != null && level.getBlockEntity(target) instanceof wSupplyCrateBlockEntity crate) {
             BlockState crateState = level.getBlockState(target);
             cratePlaced = crateState.is(WBlocks.WSUPPLYCRATE.get())
                     && !crateState.getValue(wSupplyCrateBlock.OPEN);
             int filled = 0;
             for (int i = 0; i < crate.getContainerSize(); i++) {
-                if (!crate.getItem(i).isEmpty()) {
+                ItemStack stack = crate.getItem(i);
+                if (!stack.isEmpty()) {
                     filled++;
+                    if (stack.is(WItems.FLARE_GUN.get()) || stack.is(WItems.LEGACY_SIGNAL_FLARE.get())) {
+                        noFlare = false;
+                    }
                 }
             }
             lootOk = filled >= 5 && AirdropLoot.isAirdrop(crate);
@@ -820,17 +858,22 @@ public final class AuditHook {
             }
             level.removeBlock(target, false);
         }
-        // Убираем возможные остатки ящика/предметов.
+        // Убираем возможные остатки ящика/предметов/самолёта.
+        level.getEntitiesOfClass(EntitySignalFlare.class, wideArea()).forEach(Entity::discard);
         level.getEntitiesOfClass(EntitySupplyDrop.class, wideArea()).forEach(Entity::discard);
+        level.getEntitiesOfClass(EntityPlaneShadow.class, wideArea()).forEach(Entity::discard);
 
-        boolean ok = tooltips && launched && sawFlare && flareGone && sawLight && lightCleared
-                && plane && high && firmGround && dropSpawned && dropLanded && cratePlaced
-                && lootOk && opened;
+        boolean redBurst = burstHigh && burstLong;
+        boolean ok = tooltips && launched && sawFlare && flareHigh && redBurst && flareGone
+                && sawLight && lightCleared && planeHigh && high && firmGround && dropSpawned
+                && dropLanded && slowDescent && cratePlaced && lootOk && noFlare && opened;
         System.out.println("WARSTUFF-AUDIT smoke airdrop " + ok
-                + " (launch=" + launched + ", flare=" + (sawFlare && flareGone)
-                + ", light=" + (sawLight && lightCleared) + ", plane=" + plane
+                + " (launch=" + launched + ", flareHigh=" + (sawFlare && flareHigh)
+                + ", redBurst=" + (burst && redBurst) + ", linger=" + burstLong
+                + ", light=" + (sawLight && lightCleared) + ", planeHigh=" + planeHigh
                 + ", high=" + (high && firmGround) + ", drop=" + (dropSpawned && dropLanded && cratePlaced)
-                + ", loot=" + lootOk + ", opened=" + opened + ", tooltips=" + tooltips + ")");
+                + ", parachute=" + slowDescent + ", loot=" + lootOk + ", noflare=" + noFlare
+                + ", opened=" + opened + ", tooltips=" + tooltips + ")");
     }
 
     /**

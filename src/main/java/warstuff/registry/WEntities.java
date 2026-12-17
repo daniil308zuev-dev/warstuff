@@ -77,19 +77,19 @@ public final class WEntities {
                 .clientTrackingRange(4)
                 .updateInterval(10));
         SIGNAL_FLARE = register("signal_flare", EntityType.Builder.<EntitySignalFlare>of(EntitySignalFlare::new, MobCategory.MISC)
-                .sized(0.25F, 0.25F)
+                .sized(0.8F, 1.8F)
                 .clientTrackingRange(64)
-                .updateInterval(2));
+                .updateInterval(1));
         SUPPLY_DROP = register("supply_drop", EntityType.Builder.<EntitySupplyDrop>of(EntitySupplyDrop::new, MobCategory.MISC)
                 .sized(0.7F, 0.7F)
                 .clientTrackingRange(64)
-                .updateInterval(2));
-        // Тень самолёта-сбросчика (3.1): летит примерно в 100 блоках над игроком, поэтому
-        // радиус трекинга 16 чанков и обновление каждый тик; рендерер рисует силуэт
+                .updateInterval(1));
+        // Тень самолёта-сбросчика (3.1): летит примерно в 150 блоках над игроком, поэтому
+        // радиус трекинга 24 чанка и обновление каждый тик; рендерер рисует силуэт
         // самолёта на облачной подложке (квад 28x28, бокс для фрустум-отсечения 20x1).
         PLANE_SHADOW = register("plane_shadow", EntityType.Builder.<EntityPlaneShadow>of(EntityPlaneShadow::new, MobCategory.MISC)
                 .sized(20.0F, 1.0F)
-                .clientTrackingRange(16)
+                .clientTrackingRange(24)
                 .updateInterval(1));
     }
 

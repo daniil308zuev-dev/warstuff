@@ -16,10 +16,11 @@ import warstuff.entity.EntitySupplyDrop;
 import warstuff.registry.WBlocks;
 
 /**
- * Рендер ящика сброса припасов (3.1): настоящий военный ящик (блок {@code wsupplycrate})
- * с куполом парашюта ({@code wparachute}) на стропах. Вся связка слегка покачивается и
- * поворачивается вокруг вертикали, как груз под парашютом; купол отмасштабирован в 4 блока
- * в ширину (заметно шире ящика) и поднят над ним на стропах.
+ * Рендер ящика сброса припасов (3.1, 3.3): настоящий военный ящик (блок {@code wsupplycrate})
+ * с большим куполом парашюта ({@code wparachute}) на стропах. Вся связка плавно покачивается,
+ * покачивается вверх-вниз и поворачивается вокруг вертикали, как груз под парашютом; купол
+ * отмасштабирован в 5 блоков в ширину и ~1 блока в высоту (заметно шире ящика) и поднят над
+ * ним на стропах, чтобы сброс было видно с земли на высоте 100+ блоков.
  */
 public class SupplyDropRenderer extends EntityRenderer<EntitySupplyDrop> {
     private static final ResourceLocation DUMMY_TEXTURE =
@@ -41,10 +42,12 @@ public class SupplyDropRenderer extends EntityRenderer<EntitySupplyDrop> {
             MultiBufferSource buffer, int packedLight) {
         float age = entity.age() + partialTicks;
         int light = this.getPackedLightCoords(entity, partialTicks);
-        float yawSway = Mth.sin(age * 0.085F) * 7.0F;
-        float tilt = Mth.cos(age * 0.07F) * 2.5F;
+        float yawSway = Mth.sin(age * 0.085F) * 8.0F;
+        float tilt = Mth.cos(age * 0.07F) * 3.5F;
+        float bob = Mth.sin(age * 0.11F) * 0.08F;
 
         poseStack.pushPose();
+        poseStack.translate(0.0F, bob, 0.0F);
         poseStack.mulPose(Axis.YP.rotationDegrees(yawSway));
         poseStack.mulPose(Axis.ZP.rotationDegrees(tilt));
 
@@ -58,7 +61,7 @@ public class SupplyDropRenderer extends EntityRenderer<EntitySupplyDrop> {
         BlockState canopyState = WBlocks.WPARACHUTE.get().defaultBlockState();
         poseStack.pushPose();
         poseStack.translate(-0.5, 1.0, -0.5);
-        poseStack.scale(4.0F, 1.8F, 4.0F);
+        poseStack.scale(5.0F, 2.6F, 5.0F);
         this.blockRenderer.renderSingleBlock(canopyState, poseStack, buffer, light, OverlayTexture.NO_OVERLAY);
         poseStack.popPose();
 
