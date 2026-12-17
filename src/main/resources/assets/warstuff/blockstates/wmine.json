@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "armed=false": {
+      "model": "warstuff:block/wmine"
+    },
+    "armed=true": {
+      "model": "warstuff:block/wmine_armed"
+    }
+  }
+}

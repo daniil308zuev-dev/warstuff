@@ -13,6 +13,7 @@ import warstuff.block.wBigTent;
 import warstuff.block.wBunker;
 import warstuff.block.CampHatchBlock;
 import warstuff.block.wLightBlock;
+import warstuff.block.wMineBlock;
 import warstuff.block.wSmallTent;
 import warstuff.block.TentRoofBlock;
 
@@ -111,6 +112,9 @@ public final class WBlocks {
     public static DeferredBlock<Block> WDWINDOW;
     public static DeferredBlock<Block> WSWINDOW;
 
+    // Мина (2.12): не из 1.7.10, новинка порта.
+    public static DeferredBlock<Block> WMINE;
+
     private WBlocks() {
     }
 
@@ -193,6 +197,15 @@ public final class WBlocks {
         WFWINDOW = glass("wfwindow", 1.5F);
         WDWINDOW = glass("wdwindow", 1.5F);
         WSWINDOW = glass("wswindow", 1.5F);
+
+        WMINE = add(WarStuff.BLOCKS.registerBlock("wmine", wMineBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.METAL)
+                        .sound(SoundType.METAL)
+                        .destroyTime(0.5F)
+                        .explosionResistance(0.5F)
+                        .noCollission()
+                        .noOcclusion()));
     }
 
     private static DeferredBlock<Block> ground(String name, float hardness) {

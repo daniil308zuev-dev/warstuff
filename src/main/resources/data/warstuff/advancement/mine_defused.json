@@ -1,0 +1,32 @@
+{
+  "criteria": {
+    "defuse": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "mine_defused"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "defuse"
+    ]
+  ],
+  "parent": "warstuff:mine_placed",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wknife"
+    },
+    "title": {
+      "translate": "advancements.warstuff.mine_defused.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.mine_defused.description"
+    },
+    "frame": "goal"
+  },
+  "rewards": {
+    "experience": 20
+  }
+}

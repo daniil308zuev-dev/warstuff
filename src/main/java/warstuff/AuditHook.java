@@ -72,12 +72,14 @@ import warstuff.entity.EntitySmokeGrenade;
 import warstuff.entity.ThrowStats;
 import warstuff.item.wThrowable;
 import warstuff.item.wGasMaskItem;
+import warstuff.item.wMineItem;
 import warstuff.advancement.WEventTrigger;
 import warstuff.armor.WArmorSets;
 import warstuff.block.CampDeployer;
 import warstuff.block.CampHatchBlock;
 import warstuff.block.CampStructures;
 import warstuff.block.CampType;
+import warstuff.block.wMineBlock;
 import warstuff.registry.WBlocks;
 import warstuff.registry.WEffects;
 import warstuff.registry.WItems;
@@ -103,7 +105,7 @@ public final class AuditHook {
             "medkit_any", "medkit_big", "medkit_bandage", "mre", "canteen",
             "camp_first", "camp_big", "camp_fold", "camp_loot", "bunker_found", "bunker_loot",
             "explosive_first", "molotov", "smoke", "flashbang", "pyrotechnician", "explosives_all",
-            "survived_blast",
+            "survived_blast", "mine_placed", "mine_defused", "mine_triggered",
             "fortify", "camouflage", "light", "engineer", "carbon");
     private static final List<String> ADVANCEMENT_EVENTS = List.of(
             "camp_built", "camp_built:big_tent", "camp_folded", "camp_looted",
@@ -112,7 +114,7 @@ public final class AuditHook {
             "ate_mre", "drank_canteen",
             "explosive", "explosive:bomb", "explosive:dynamite", "explosive:grenade",
             "molotov", "smoke_grenade", "flashbang", "survived_blast",
-            "knife_kill", "light_toggled");
+            "mine_defused", "mine_triggered", "knife_kill", "light_toggled");
     private static final List<String> FIRED_EVENTS = List.of(
             "camp_built", "camp_built:small_tent", "camp_built:big_tent", "camp_built:bunker",
             "camp_folded", "camp_looted", "bunker_found", "bunker_looted",
@@ -120,7 +122,7 @@ public final class AuditHook {
             "medkit_used:wemergencybandage", "ate_mre", "drank_canteen",
             "explosive", "explosive:bomb", "explosive:dynamite", "explosive:grenade",
             "molotov", "smoke_grenade", "flashbang", "survived_blast",
-            "knife_kill", "light_toggled");
+            "mine_defused", "mine_triggered", "knife_kill", "light_toggled");
 
     private static ServerLevel level;
     private static BlockPos grenadeCrater;
@@ -184,6 +186,7 @@ public final class AuditHook {
         checkArmor();
         checkArmorSets();
         checkGasMask();
+        checkMines();
         prepareExplosions();
         checkMolotov();
         checkSmokeGrenade();
@@ -534,6 +537,84 @@ public final class AuditHook {
         System.out.println("WARSTUFF-AUDIT smoke gas_mask " + ok
                 + " (item=" + itemOk + ", tooltip=" + tooltipOk + ", breaksSet=" + breaksSet
                 + ", smoke=" + smokeOk + ", flash=" + flashOk + ")");
+    }
+
+    /**
+     * Мина (2.12): ставится невзведённой, взводится по тику, взрывается от наступившего
+     * игрока (событие mine_triggered), обезвреживается ножом (mine_defused, предмет
+     * возвращается), без ножа не снимается, от чужого взрыва работает цепная реакция, а
+     * при разрушении блоком выпадает сама мина.
+     */
+    private static void checkMines() {
+        FakePlayer player = fakePlayer();
+        player.getInventory().clearContent();
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+
+        // Взвод: поставленная мина невзведена, через тик взводится.
+        BlockPos armPos = platform(nearSpawn(-72, 10)).above();
+        level.setBlock(armPos, WBlocks.WMINE.get().defaultBlockState(), Block.UPDATE_ALL);
+        boolean unarmedAtStart = !level.getBlockState(armPos).getValue(wMineBlock.ARMED);
+        BlockState unarmedState = level.getBlockState(armPos);
+        ((wMineBlock) WBlocks.WMINE.get()).tick(unarmedState, level, armPos, level.random);
+        boolean armedAfterTick = level.getBlockState(armPos).getValue(wMineBlock.ARMED);
+
+        // Обезвреживание: палкой не снимается, ножом - снимается и возвращает мину.
+        ItemStack knife = new ItemStack(WItems.KNIFE.get());
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(armPos), Direction.UP, armPos, false);
+        level.getBlockState(armPos).useItemOn(new ItemStack(Items.STICK), level, player,
+                InteractionHand.MAIN_HAND, hit);
+        boolean stickNoDefuse = level.getBlockState(armPos).is(WBlocks.WMINE.get());
+        level.getBlockState(armPos).useItemOn(knife, level, player, InteractionHand.MAIN_HAND, hit);
+        boolean defused = level.getBlockState(armPos).isAir();
+        boolean gotMine = false;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            if (player.getInventory().getItem(i).is(WItems.WMINE.get())) {
+                gotMine = true;
+            }
+        }
+        boolean defuseEvent = WTriggers.fired("mine_defused") > 0;
+
+        // Выпадение при разрушении блоком.
+        BlockPos dropPos = nearSpawn(-72, 14).above();
+        level.setBlock(dropPos, WBlocks.WMINE.get().defaultBlockState(), Block.UPDATE_ALL);
+        boolean drops = Block.getDrops(level.getBlockState(dropPos), level, dropPos, null).stream()
+                .anyMatch(stack -> stack.is(WItems.WMINE.get()));
+
+        // Подрыв игроком: мина взведена, игрок далеко; после trigger мина исчезла, кратер на месте.
+        BlockPos boomPos = platform(nearSpawn(-78, 10)).above();
+        level.setBlock(boomPos, WBlocks.WMINE.get().defaultBlockState()
+                .setValue(wMineBlock.ARMED, true), Block.UPDATE_ALL);
+        BlockState boomState = level.getBlockState(boomPos);
+        ((wMineBlock) WBlocks.WMINE.get()).trigger(level, boomPos, boomState, player);
+        boolean boomGone = level.getBlockState(boomPos).isAir();
+        boolean boomCrater = !level.getBlockState(boomPos.below()).is(Blocks.STONE);
+        boolean triggerEvent = WTriggers.fired("mine_triggered") > 0;
+
+        // Цепная реакция: вторая мина в радиусе взрыва тоже срабатывает.
+        BlockPos chainA = platform(nearSpawn(-84, 10)).above();
+        BlockPos chainB = chainA.offset(2, 0, 0);
+        level.setBlock(chainA, WBlocks.WMINE.get().defaultBlockState()
+                .setValue(wMineBlock.ARMED, true), Block.UPDATE_ALL);
+        level.setBlock(chainB, WBlocks.WMINE.get().defaultBlockState()
+                .setValue(wMineBlock.ARMED, true), Block.UPDATE_ALL);
+        ((wMineBlock) WBlocks.WMINE.get()).trigger(level, chainA, level.getBlockState(chainA), null);
+        boolean chainAOk = level.getBlockState(chainA).isAir(); boolean chainBOk = level.getBlockState(chainB).isAir(); boolean chainOk = chainAOk && chainBOk;
+
+        // Убираем за собой невзведённую мину с площадки выпадения.
+        if (level.getBlockState(dropPos).is(WBlocks.WMINE.get())) {
+            level.removeBlock(dropPos, false);
+        }
+
+        boolean tooltips = hasAll(tooltipKeys(new ItemStack(WItems.WMINE.get())),
+                "tooltip.warstuff.blast_radius", wMineItem.ARM_KEY, wMineItem.CHAIN_KEY, wMineItem.DEFUSE_KEY);
+        boolean ok = unarmedAtStart && armedAfterTick && stickNoDefuse && defused && gotMine && defuseEvent
+                && drops && boomGone && boomCrater && triggerEvent && chainOk && tooltips;
+        System.out.println("WARSTUFF-AUDIT smoke mine " + ok
+                + " (arm=" + (unarmedAtStart && armedAfterTick)
+                + ", defuse=" + (stickNoDefuse && defused && gotMine)
+                + ", drops=" + drops + ", boom=" + (boomGone && boomCrater && triggerEvent)
+                + ", chain=" + chainOk + ", tooltips=" + tooltips + ")");
     }
 
     private static AABB wideArea() {

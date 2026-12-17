@@ -1,0 +1,29 @@
+{
+  "criteria": {
+    "boom": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "mine_triggered"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "boom"
+    ]
+  ],
+  "parent": "warstuff:mine_placed",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wmine"
+    },
+    "title": {
+      "translate": "advancements.warstuff.mine_triggered.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.mine_triggered.description"
+    },
+    "hidden": true
+  }
+}

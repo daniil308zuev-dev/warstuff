@@ -71,6 +71,16 @@ public class WRecipeProvider extends RecipeProvider {
                 .define('C', ing("minecraft:charcoal"))
                 .unlockedBy("has_l", has(item("minecraft:leather")))
                 .save(recipeOutput, ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "wgasmask"));
+        // Мина - новинка 2.12: корпус (железо), порох и нажимная плита.
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, item("warstuff:wmine"), 1)
+                .pattern(" I ")
+                .pattern("G G")
+                .pattern("P P")
+                .define('I', ing("minecraft:iron_ingot"))
+                .define('G', ing("minecraft:gunpowder"))
+                .define('P', ing("minecraft:stone_pressure_plate"))
+                .unlockedBy("has_g", has(item("minecraft:gunpowder")))
+                .save(recipeOutput, ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "wmine"));
         ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, item("warstuff:wfhelmet"), 1)
                 .pattern("XXX")
                 .pattern("X X")

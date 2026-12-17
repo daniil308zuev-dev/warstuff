@@ -22,6 +22,7 @@ import warstuff.item.wMedKit;
 import warstuff.item.wMolotov;
 import warstuff.item.wArmorItem;
 import warstuff.item.wGasMaskItem;
+import warstuff.item.wMineItem;
 import warstuff.entity.EntitySmokeGrenade;
 import warstuff.entity.ThrowStats;
 import warstuff.item.wThrowable;
@@ -55,6 +56,7 @@ public final class WItems {
     public static DeferredItem<ArmorItem> WS_LEGS;
     public static DeferredItem<ArmorItem> WS_BOOTS;
     public static DeferredItem<ArmorItem> GAS_MASK;
+    public static DeferredItem<BlockItem> WMINE;
 
     public static DeferredItem<Item> SMALL_MEDKIT;
     public static DeferredItem<Item> BIG_MEDKIT;
@@ -235,6 +237,7 @@ public final class WItems {
         blockItem(WBlocks.WFWINDOW);
         blockItem(WBlocks.WDWINDOW);
         blockItem(WBlocks.WSWINDOW);
+        WMINE = mineItem("wmine");
 
     }
 
@@ -268,6 +271,14 @@ public final class WItems {
         String name = block.unwrapKey().orElseThrow().location().getPath();
         DeferredItem<BlockItem> item = WarStuff.ITEMS.registerItem(name,
                 props -> new wHintBlockItem(block.get(), props, tooltipKeys));
+        ALL.add(item);
+        return item;
+    }
+
+    /** Мина (2.12): block item с тултипом характеристик. */
+    private static DeferredItem<BlockItem> mineItem(String name) {
+        DeferredItem<BlockItem> item = WarStuff.ITEMS.registerItem(name,
+                props -> new wMineItem(WBlocks.WMINE.get(), props));
         ALL.add(item);
         return item;
     }

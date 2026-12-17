@@ -1,0 +1,33 @@
+{
+  "criteria": {
+    "place": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:block_state_property",
+            "block": "warstuff:wmine"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "place"
+    ]
+  ],
+  "parent": "warstuff:explosive_first",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wmine"
+    },
+    "title": {
+      "translate": "advancements.warstuff.mine_placed.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.mine_placed.description"
+    }
+  }
+}

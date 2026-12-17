@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "G": {
+      "item": "minecraft:gunpowder"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "P": {
+      "item": "minecraft:stone_pressure_plate"
+    }
+  },
+  "pattern": [
+    " I ",
+    "G G",
+    "P P"
+  ],
+  "result": {
+    "count": 1,
+    "id": "warstuff:wmine"
+  }
+}
