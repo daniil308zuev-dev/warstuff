@@ -9,6 +9,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -21,6 +22,7 @@ import warstuff.block.CampDeployer;
 import warstuff.block.CampHatchBlock;
 import warstuff.block.CampType;
 import warstuff.registry.WItems;
+import warstuff.registry.WBlocks;
 import warstuff.registry.WTriggers;
 
 /**
@@ -61,6 +63,11 @@ public final class AchievementEvents {
                 WTriggers.fire(player, "airdrop_opened");
             } else if (level.getBlockEntity(pos) instanceof ChestBlockEntity chest && RuinsLoot.isRuins(chest)) {
                 WTriggers.fire(player, "ruins_looted");
+            }
+        } else if (state.is(WBlocks.WSUPPLYCRATE.get())) {
+            BlockEntity blockEntity = level.getBlockEntity(pos);
+            if (blockEntity != null && AirdropLoot.isAirdrop(blockEntity)) {
+                WTriggers.fire(player, "airdrop_opened");
             }
         } else if (state.getBlock() instanceof CampHatchBlock) {
             if (CampDeployer.isGeneratedBunkerHatch(level, pos)) {

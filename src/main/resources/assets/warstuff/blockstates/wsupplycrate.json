@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north,open=false": { "model": "warstuff:block/wsupplycrate" },
+    "facing=north,open=true": { "model": "warstuff:block/wsupplycrate" },
+    "facing=east,open=false": { "model": "warstuff:block/wsupplycrate", "y": 90 },
+    "facing=east,open=true": { "model": "warstuff:block/wsupplycrate", "y": 90 },
+    "facing=south,open=false": { "model": "warstuff:block/wsupplycrate", "y": 180 },
+    "facing=south,open=true": { "model": "warstuff:block/wsupplycrate", "y": 180 },
+    "facing=west,open=false": { "model": "warstuff:block/wsupplycrate", "y": 270 },
+    "facing=west,open=true": { "model": "warstuff:block/wsupplycrate", "y": 270 },
+    "facing=up,open=false": { "model": "warstuff:block/wsupplycrate" },
+    "facing=up,open=true": { "model": "warstuff:block/wsupplycrate" },
+    "facing=down,open=false": { "model": "warstuff:block/wsupplycrate" },
+    "facing=down,open=true": { "model": "warstuff:block/wsupplycrate" }
+  }
+}

@@ -22,10 +22,11 @@ import warstuff.registry.WEntities;
 import warstuff.registry.WItems;
 
 /**
- * Сигнальная ракета (2.14): взлетает вверх с огненным следом, на зените вспыхивает, ставит
- * временный источник света ({@code minecraft:light} на время горения) и вызывает
- * {@link EntitySupplyDrop}. Через {@link #LINGER_TICKS} тиков после вспышки гаснет и
- * убирает свет. Рендерится текстурой предмета через {@code ThrownItemRenderer}.
+ * Сигнальная ракета (3.1, выстрел ракетницы): взлетает вверх с огненным следом, на зените
+ * вспыхивает, ставит временный источник света ({@code minecraft:light} на время горения),
+ * вызывает в небе тень самолёта с гулом двигателей ({@link EntityPlaneShadow}) и сброс
+ * припасов ({@link EntitySupplyDrop}). Через {@link #LINGER_TICKS} тиков после вспышки
+ * гаснет и убирает свет. Рендерится текстурой предмета через {@code ThrownItemRenderer}.
  */
 public class EntitySignalFlare extends Entity implements ItemSupplier {
     /** Сколько тиков ракета поднимается (0.85 блока/тик, около 18 блоков). */
@@ -55,7 +56,7 @@ public class EntitySignalFlare extends Entity implements ItemSupplier {
 
     @Override
     public ItemStack getItem() {
-        return new ItemStack(WItems.SIGNAL_FLARE.get());
+        return new ItemStack(WItems.FLARE_GUN.get());
     }
 
     @Override
@@ -92,6 +93,7 @@ public class EntitySignalFlare extends Entity implements ItemSupplier {
                     this.lightPos = candidate;
                 }
                 EntitySupplyDrop.spawn(serverLevel, center.x, center.z);
+                EntityPlaneShadow.spawn(serverLevel, center);
             } else if (this.age > RISE_TICKS + 1) {
                 Vec3 center = this.position();
                 serverLevel.sendParticles(ParticleTypes.END_ROD,

@@ -16,6 +16,7 @@ import warstuff.entity.EntitySmokeGrenade;
 import warstuff.entity.EntityThrownKnife;
 import warstuff.entity.EntitySignalFlare;
 import warstuff.entity.EntitySupplyDrop;
+import warstuff.entity.EntityPlaneShadow;
 
 /**
  * Сущности мода.
@@ -40,6 +41,7 @@ public final class WEntities {
     public static DeferredHolder<EntityType<?>, EntityType<EntityThrownKnife>> THROWN_KNIFE;
     public static DeferredHolder<EntityType<?>, EntityType<EntitySignalFlare>> SIGNAL_FLARE;
     public static DeferredHolder<EntityType<?>, EntityType<EntitySupplyDrop>> SUPPLY_DROP;
+    public static DeferredHolder<EntityType<?>, EntityType<EntityPlaneShadow>> PLANE_SHADOW;
 
     private WEntities() {
     }
@@ -81,6 +83,12 @@ public final class WEntities {
                 .sized(0.7F, 0.7F)
                 .clientTrackingRange(64)
                 .updateInterval(2));
+        // Тень самолёта-сбросчика (3.1): летит на высоте облаков, поэтому радиус трекинга
+        // 16 чанков и обновление каждый тик; рендерер рисует силуэт самолёта.
+        PLANE_SHADOW = register("plane_shadow", EntityType.Builder.<EntityPlaneShadow>of(EntityPlaneShadow::new, MobCategory.MISC)
+                .sized(8.0F, 0.5F)
+                .clientTrackingRange(16)
+                .updateInterval(1));
     }
 
     private static <T extends Entity> DeferredHolder<EntityType<?>, EntityType<T>> register(String name, EntityType.Builder<T> builder) {

@@ -16,7 +16,7 @@
   "display": {
     "icon": {
       "count": 1,
-      "id": "warstuff:wsignalflare"
+      "id": "warstuff:wflaregun"
     },
     "title": {
       "translate": "advancements.warstuff.signal_flare.title"

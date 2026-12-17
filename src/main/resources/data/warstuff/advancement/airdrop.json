@@ -16,7 +16,7 @@
   "display": {
     "icon": {
       "count": 1,
-      "id": "minecraft:chest"
+      "id": "warstuff:wsupplycrate"
     },
     "title": {
       "translate": "advancements.warstuff.airdrop.title"

@@ -55,7 +55,7 @@ public final class RuinsLoot {
         };
         stacks.add(stack(cloth, 2 + random.nextInt(3)));
         if (random.nextBoolean()) {
-            stacks.add(stack(WItems.SIGNAL_FLARE.get(), 1));
+            stacks.add(stack(WItems.FLARE_GUN.get(), 1));
         }
         Item[] pool = {
                 WItems.GRENADE.get(), WItems.SMOKE_GRENADE.get(), WItems.FLASHBANG.get(),

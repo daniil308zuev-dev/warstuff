@@ -4,7 +4,7 @@ license = "All Rights Reserved"
 
 [[mods]]
 modId = "warstuff"
-version = "3.0.0"
+version = "3.1.0"
 displayName = "WarStuff"
 logoFile = "warstuff.png"
 credits = "bbProgrammer, estplayer"

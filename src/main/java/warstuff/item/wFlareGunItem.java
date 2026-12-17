@@ -2,7 +2,6 @@ package warstuff.item;
 
 import java.util.List;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -12,21 +11,23 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import warstuff.entity.EntitySignalFlare;
+import warstuff.registry.WSounds;
 import warstuff.registry.WTriggers;
 
 /**
- * Сигнальная ракета (2.14): ПКМ запускает вверх {@link EntitySignalFlare}. На зените ракета
- * вспыхивает, освещает место (временный блок света) и вызывает сброс припасов - сверху
- * медленно опускается ящик с лутом ({@link warstuff.entity.EntitySupplyDrop}). Событие
- * достижения "signal_flare" шлётся при запуске; открытие ящика даёт "airdrop_opened".
+ * Ракетница (3.1): ПКМ стреляет вверх сигнальной ракетой {@link EntitySignalFlare}. На
+ * зените ракета вспыхивает, освещает место (временный блок света), в небе проходит тень
+ * самолёта с гулом двигателей, а сверху на парашюте опускается военный ящик снабжения
+ * ({@link warstuff.entity.EntitySupplyDrop}). Событие достижения "signal_flare" шлётся при
+ * выстреле; открытие ящика даёт "airdrop_opened".
  */
-public class wSignalFlareItem extends Item {
-    public static final String INFO_KEY = "tooltip.warstuff.signal_flare";
-    public static final String USE_KEY = "tooltip.warstuff.signal_flare_use";
-    /** Задержка повторного запуска в тиках. */
+public class wFlareGunItem extends Item {
+    public static final String INFO_KEY = "tooltip.warstuff.flare_gun";
+    public static final String USE_KEY = "tooltip.warstuff.flare_gun_use";
+    /** Задержка повторного выстрела в тиках. */
     public static final int COOLDOWN_TICKS = 20;
 
-    public wSignalFlareItem(Properties properties) {
+    public wFlareGunItem(Properties properties) {
         super(properties);
     }
 
@@ -37,7 +38,7 @@ public class wSignalFlareItem extends Item {
             EntitySignalFlare flare = new EntitySignalFlare(level, player);
             level.addFreshEntity(flare);
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                    SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.PLAYERS, 1.0F, 1.0F);
+                    WSounds.FLARE_GUN_SHOT.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
             WTriggers.fire(player, "signal_flare");
             stack.shrink(1);
             player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);

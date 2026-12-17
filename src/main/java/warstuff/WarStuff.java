@@ -11,6 +11,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.slf4j.Logger;
 import warstuff.registry.WBlocks;
+import warstuff.registry.WBlockEntities;
 import warstuff.registry.WCreativeTab;
 import warstuff.registry.WEffects;
 import warstuff.registry.WEntities;
@@ -50,6 +51,7 @@ public final class WarStuff {
         WSounds.SOUNDS.register(modBus);
         WFeatures.FEATURES.register(modBus);
         WTriggers.TRIGGERS.register(modBus);
+        WBlockEntities.BLOCK_ENTITIES.register(modBus);
 
         // Порядок важен: предметы ссылаются на блоки, вкладка — на предметы.
         WMaterials.init();

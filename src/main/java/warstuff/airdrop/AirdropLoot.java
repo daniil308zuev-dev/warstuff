@@ -8,7 +8,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.phys.Vec3;
 import warstuff.registry.WItems;
 
@@ -24,23 +25,23 @@ public final class AirdropLoot {
     private AirdropLoot() {
     }
 
-    public static boolean isAirdrop(ChestBlockEntity chest) {
-        return chest.getPersistentData().getBoolean(AIRDROP_TAG);
+    public static boolean isAirdrop(BlockEntity blockEntity) {
+        return blockEntity != null && blockEntity.getPersistentData().getBoolean(AIRDROP_TAG);
     }
 
-    /** Наполняет сундук лутом и помечает его как ящик сброса. */
-    public static void fill(ChestBlockEntity chest, RandomSource random) {
+    /** Наполняет контейнер (сундук или военный ящик) лутом и помечает его как ящик сброса. */
+    public static void fill(RandomizableContainerBlockEntity container, RandomSource random) {
         List<ItemStack> stacks = createLoot(random);
         List<Integer> slots = new ArrayList<>();
-        for (int i = 0; i < chest.getContainerSize(); i++) {
+        for (int i = 0; i < container.getContainerSize(); i++) {
             slots.add(i);
         }
         Collections.shuffle(slots, new java.util.Random(random.nextLong()));
         for (int i = 0; i < stacks.size() && i < slots.size(); i++) {
-            chest.setItem(slots.get(i), stacks.get(i));
+            container.setItem(slots.get(i), stacks.get(i));
         }
-        chest.getPersistentData().putBoolean(AIRDROP_TAG, true);
-        chest.setChanged();
+        container.getPersistentData().putBoolean(AIRDROP_TAG, true);
+        container.setChanged();
     }
 
     /** Запасной вариант, если сундук поставить некуда: выбрасывает тот же лут предметами. */
@@ -58,7 +59,7 @@ public final class AirdropLoot {
         stacks.add(stack(WItems.SMALL_MEDKIT.get(), 1 + random.nextInt(2)));
         stacks.add(stack(WItems.EMERGENCY_BANDAGE.get(), 1 + random.nextInt(3)));
         stacks.add(stack(WItems.WATER_CANTEEN_FULL.get(), 1));
-        stacks.add(stack(WItems.SIGNAL_FLARE.get(), 1 + random.nextInt(2)));
+        stacks.add(stack(WItems.FLARE_GUN.get(), 1 + random.nextInt(2)));
         if (random.nextBoolean()) {
             stacks.add(stack(WItems.BIG_MEDKIT.get(), 1));
         } else {

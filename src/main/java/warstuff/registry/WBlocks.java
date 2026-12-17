@@ -15,6 +15,7 @@ import warstuff.block.CampHatchBlock;
 import warstuff.block.wLightBlock;
 import warstuff.block.wMineBlock;
 import warstuff.block.wSmallTent;
+import warstuff.block.wSupplyCrateBlock;
 import warstuff.block.TentRoofBlock;
 
 /**
@@ -114,6 +115,8 @@ public final class WBlocks {
 
     // Мина (2.12): не из 1.7.10, новинка порта.
     public static DeferredBlock<Block> WMINE;
+    public static DeferredBlock<wSupplyCrateBlock> WSUPPLYCRATE;
+    public static DeferredBlock<Block> WPARACHUTE;
 
     private WBlocks() {
     }
@@ -206,6 +209,21 @@ public final class WBlocks {
                         .explosionResistance(0.5F)
                         .noCollission()
                         .noOcclusion()));
+        // Военный ящик снабжения (3.1): контейнер, который сбрасывают с неба на парашюте.
+        WSUPPLYCRATE = add(WarStuff.BLOCKS.registerBlock("wsupplycrate", wSupplyCrateBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.WOOD)
+                        .sound(SoundType.WOOD)
+                        .destroyTime(2.0F)
+                        .explosionResistance(12.0F)));
+        // Купол парашюта (3.1): скрытый блок без предмета, рендерится только в связке с
+        // падающим ящиком через SupplyDropRenderer.
+        WPARACHUTE = add(WarStuff.BLOCKS.registerSimpleBlock("wparachute", BlockBehaviour.Properties.of()
+                .mapColor(MapColor.WOOL)
+                .sound(SoundType.WOOL)
+                .noCollission()
+                .noOcclusion()
+                .noLootTable()));
     }
 
     private static DeferredBlock<Block> ground(String name, float hardness) {

@@ -24,7 +24,7 @@ import warstuff.item.wArmorItem;
 import warstuff.item.wGasMaskItem;
 import warstuff.item.wMineItem;
 import warstuff.item.wKnifeItem;
-import warstuff.item.wSignalFlareItem;
+import warstuff.item.wFlareGunItem;
 import warstuff.entity.EntitySmokeGrenade;
 import warstuff.entity.ThrowStats;
 import warstuff.item.wThrowable;
@@ -35,7 +35,8 @@ import warstuff.item.wHintBlockItem;
 import warstuff.item.BunkerLocatorItem;
 
 /**
- * 40 предметов и 55 block item'ов WarStuff.
+ * 42 предмета и 57 block item'ов WarStuff (плюс новые 2.1-3.1: детектор, противогаз,
+ * сигнальная ракета и прочее; счётчики см. в конце init).
  *
  * <p>Порядок регистрации повторяет 1.7.10 ({@code .legacy/registry.csv}), потому что он же
  * задаёт порядок предметов в творческой вкладке. Характеристики — из
@@ -59,7 +60,10 @@ public final class WItems {
     public static DeferredItem<ArmorItem> WS_BOOTS;
     public static DeferredItem<ArmorItem> GAS_MASK;
     public static DeferredItem<BlockItem> WMINE;
-    public static DeferredItem<Item> SIGNAL_FLARE;
+    public static DeferredItem<Item> FLARE_GUN;
+    public static DeferredItem<BlockItem> WSUPPLYCRATE;
+    /** Старый id 3.0.0: предметы из старых миров теперь работают как ракетница. */
+    public static DeferredItem<Item> LEGACY_SIGNAL_FLARE;
 
     public static DeferredItem<Item> SMALL_MEDKIT;
     public static DeferredItem<Item> BIG_MEDKIT;
@@ -241,7 +245,12 @@ public final class WItems {
         blockItem(WBlocks.WDWINDOW);
         blockItem(WBlocks.WSWINDOW);
         WMINE = mineItem("wmine");
-        SIGNAL_FLARE = item("wsignalflare", props -> new wSignalFlareItem(props.stacksTo(16)));
+        FLARE_GUN = item("wflaregun", props -> new wFlareGunItem(props.stacksTo(16)));
+        WSUPPLYCRATE = blockItem(WBlocks.WSUPPLYCRATE, "tooltip.warstuff.supply_crate");
+        // Совместимость с сохранениями 3.0.0: старый id не попадает во вкладку и теги, но
+        // загружается как та же ракетница, чтобы предметы из старых миров не пропадали.
+        LEGACY_SIGNAL_FLARE = WarStuff.ITEMS.registerItem("wsignalflare",
+                props -> new wFlareGunItem(props.stacksTo(16)));
 
     }
 

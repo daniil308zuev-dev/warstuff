@@ -40,6 +40,10 @@ public final class WSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> FLASHBANG_BANG = register("flashbang.bang");
     /** Сворачивание лагеря: ткань, щелчок пряжек, укладка. */
     public static final DeferredHolder<SoundEvent, SoundEvent> CAMP_FOLD = register("camp.fold");
+    /** Выстрел ракетницы: хлопок, лязг и свист уходящей вверх сигнальной ракеты (3.1). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLARE_GUN_SHOT = register("flaregun.shot");
+    /** Пролёт военно-транспортного самолёта над точкой сброса (3.1). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> PLANE_FLYBY = register("airdrop.plane");
 
     private WSounds() {
     }

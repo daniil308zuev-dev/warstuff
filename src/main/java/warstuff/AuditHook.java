@@ -75,12 +75,14 @@ import warstuff.entity.EntitySmokeGrenade;
 import warstuff.entity.EntityThrownKnife;
 import warstuff.entity.EntitySignalFlare;
 import warstuff.entity.EntitySupplyDrop;
+import warstuff.entity.EntityPlaneShadow;
 import warstuff.entity.ThrowStats;
 import warstuff.item.wThrowable;
 import warstuff.item.wGasMaskItem;
 import warstuff.item.wMineItem;
 import warstuff.item.wKnifeItem;
-import warstuff.item.wSignalFlareItem;
+import warstuff.item.wFlareGunItem;
+import warstuff.block.wSupplyCrateBlockEntity;
 import warstuff.airdrop.AirdropLoot;
 import warstuff.airdrop.RuinsLoot;
 import warstuff.worldgen.AbandonedCampFeature;
@@ -735,29 +737,31 @@ public final class AuditHook {
     }
 
     /**
-     * Сигнальная ракета и сброс припасов (2.14): ПКМ запускает ракету (событие signal_flare),
-     * она взлетает, на зените ставит временный свет и вызывает ящик сброса; ящик медленно
-     * опускается, превращается в сундук с лутом (метка airdrop), открытие сундука даёт
-     * событие airdrop_opened; после ракеты свет убирается.
+     * Ракетница и сброс припасов (3.1): выстрел из ракетницы (событие signal_flare), ракета
+     * взлетает, на зените ставит временный свет, в небе появляется тень самолёта, а на
+     * высоте 64 блока - военный ящик с парашютом; ящик садится в блок wsupplycrate с лутом
+     * и меткой airdrop, открытие даёт airdrop_opened, свет после ракеты убирается.
      */
     private static void checkAirdrop() {
         level.getEntitiesOfClass(EntitySignalFlare.class, wideArea()).forEach(Entity::discard);
         level.getEntitiesOfClass(EntitySupplyDrop.class, wideArea()).forEach(Entity::discard);
 
-        boolean tooltips = hasAll(tooltipKeys(new ItemStack(WItems.SIGNAL_FLARE.get())),
-                wSignalFlareItem.INFO_KEY, wSignalFlareItem.USE_KEY);
+        boolean tooltips = hasAll(tooltipKeys(new ItemStack(WItems.FLARE_GUN.get())),
+                wFlareGunItem.INFO_KEY, wFlareGunItem.USE_KEY)
+                && hasAll(tooltipKeys(new ItemStack(WItems.WSUPPLYCRATE.get())), "tooltip.warstuff.supply_crate");
 
+        int planeBefore = EntityPlaneShadow.spawnCount();
         FakePlayer player = fakePlayer();
         player.getInventory().clearContent();
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(WItems.SIGNAL_FLARE.get(), 2));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(WItems.FLARE_GUN.get(), 2));
         player.setPos(level.getSharedSpawnPos().getX() + 0.5, TEST_Y,
                 level.getSharedSpawnPos().getZ() + 0.5);
-        ((wSignalFlareItem) WItems.SIGNAL_FLARE.get()).use(level, player, InteractionHand.MAIN_HAND);
+        ((wFlareGunItem) WItems.FLARE_GUN.get()).use(level, player, InteractionHand.MAIN_HAND);
         boolean launched = WTriggers.fired("signal_flare") > 0
                 && player.getItemInHand(InteractionHand.MAIN_HAND).getCount() == 1;
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 
-        // Взлёт и вспышка: ищем ракету, свет на зените и ящик сброса.
+        // Взлёт и вспышка: ищем ракету, свет на зените, тень самолёта и ящик сброса.
         boolean sawFlare = false;
         boolean sawLight = false;
         BlockPos lightAt = null;
@@ -774,6 +778,7 @@ public final class AuditHook {
         }
         boolean flareGone = level.getEntitiesOfClass(EntitySignalFlare.class, wideArea()).isEmpty();
         boolean lightCleared = lightAt == null || !level.getBlockState(lightAt).is(Blocks.LIGHT);
+        boolean plane = EntityPlaneShadow.spawnCount() > planeBefore;
 
         EntitySupplyDrop drop = null;
         for (EntitySupplyDrop candidate : level.getEntitiesOfClass(EntitySupplyDrop.class, wideArea())) {
@@ -781,37 +786,45 @@ public final class AuditHook {
         }
         boolean dropSpawned = drop != null;
         BlockPos target = drop != null ? drop.targetPos() : null;
+        boolean high = dropSpawned && target != null
+                && drop.getY() - target.getY() >= EntitySupplyDrop.DROP_HEIGHT - 0.5;
         if (drop != null) {
-            for (int i = 0; i < 300 && !drop.isRemoved(); i++) {
+            for (int i = 0; i < 500 && !drop.isRemoved(); i++) {
                 drop.tick();
             }
         }
-        boolean chestPlaced = false;
+        boolean dropLanded = drop != null && drop.isRemoved();
+
+        boolean cratePlaced = false;
         boolean lootOk = false;
-        if (target != null && level.getBlockEntity(target) instanceof ChestBlockEntity chest) {
-            chestPlaced = true;
+        if (target != null && level.getBlockEntity(target) instanceof wSupplyCrateBlockEntity crate) {
+            cratePlaced = level.getBlockState(target).is(WBlocks.WSUPPLYCRATE.get());
             int filled = 0;
-            for (int i = 0; i < chest.getContainerSize(); i++) {
-                if (!chest.getItem(i).isEmpty()) {
+            for (int i = 0; i < crate.getContainerSize(); i++) {
+                if (!crate.getItem(i).isEmpty()) {
                     filled++;
                 }
             }
-            lootOk = filled >= 5 && AirdropLoot.isAirdrop(chest);
+            lootOk = filled >= 5 && AirdropLoot.isAirdrop(crate);
         }
         boolean opened = false;
-        if (target != null && chestPlaced) {
+        if (target != null && cratePlaced) {
             clickBlock(target);
             opened = WTriggers.fired("airdrop_opened") > 0;
+            if (level.getBlockEntity(target) instanceof wSupplyCrateBlockEntity crate) {
+                crate.clearContent();
+            }
             level.removeBlock(target, false);
         }
         // Убираем возможные остатки ящика/предметов.
         level.getEntitiesOfClass(EntitySupplyDrop.class, wideArea()).forEach(Entity::discard);
 
         boolean ok = tooltips && launched && sawFlare && flareGone && sawLight && lightCleared
-                && dropSpawned && chestPlaced && lootOk && opened;
+                && plane && high && dropSpawned && dropLanded && cratePlaced && lootOk && opened;
         System.out.println("WARSTUFF-AUDIT smoke airdrop " + ok
                 + " (launch=" + launched + ", flare=" + (sawFlare && flareGone)
-                + ", light=" + (sawLight && lightCleared) + ", drop=" + (dropSpawned && chestPlaced)
+                + ", light=" + (sawLight && lightCleared) + ", plane=" + plane
+                + ", high=" + high + ", drop=" + (dropSpawned && dropLanded && cratePlaced)
                 + ", loot=" + lootOk + ", opened=" + opened + ", tooltips=" + tooltips + ")");
     }
 

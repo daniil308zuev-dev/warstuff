@@ -13,6 +13,8 @@ import warstuff.client.FlashStarParticle;
 import warstuff.client.ShrapnelParticle;
 import warstuff.client.SmokeCloudParticle;
 import warstuff.registry.WEntities;
+import warstuff.client.SupplyDropRenderer;
+import warstuff.client.PlaneShadowRenderer;
 import warstuff.registry.WParticles;
 
 /**
@@ -36,8 +38,9 @@ public final class ClientSetup {
         event.registerEntityRenderer(WEntities.FLASHBANG.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(WEntities.THROWN_KNIFE.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(WEntities.SIGNAL_FLARE.get(), ThrownItemRenderer::new);
-        event.registerEntityRenderer(WEntities.SUPPLY_DROP.get(), ThrownItemRenderer::new);
-        WarStuff.LOGGER.info("WarStuff: рендереры летящих предметов зарегистрированы (бомба, динамит, граната, молотов, дымовая, флешбанг, нож, ракета, ящик сброса)");
+        event.registerEntityRenderer(WEntities.SUPPLY_DROP.get(), SupplyDropRenderer::new);
+        event.registerEntityRenderer(WEntities.PLANE_SHADOW.get(), PlaneShadowRenderer::new);
+        WarStuff.LOGGER.info("WarStuff: рендереры зарегистрированы (бомба, динамит, граната, молотов, дымовая, флешбанг, нож, ракета, ящик с парашютом, тень самолёта)");
     }
 
     @SubscribeEvent

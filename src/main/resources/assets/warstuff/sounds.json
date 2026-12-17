@@ -70,5 +70,17 @@
     "sounds": [
       "warstuff:camp_fold"
     ]
+  },
+  "flaregun.shot": {
+    "subtitle": "subtitles.warstuff.flaregun_shot",
+    "sounds": [
+      "warstuff:flare_gun"
+    ]
+  },
+  "airdrop.plane": {
+    "subtitle": "subtitles.warstuff.airdrop_plane",
+    "sounds": [
+      "warstuff:airdrop_plane"
+    ]
   }
 }
