@@ -1,4 +1,4 @@
-# Исправления порта WarStuff 2.0.0 (ревизия на этой машине)
+# Исправления порта WarStuff 3.0.0 (ревизия на этой машине)
 
 Порт с другого устройства был проверен против эталона 1.7.10 (`.legacy/resolved`,
 `.legacy/structures.csv`, `.legacy/recipes.csv`) и против живого сервера/клиента 1.21.1.
@@ -636,18 +636,28 @@ recompile Minecraft падал с `error while writing ... package-info: null`.
 `org.gradle.java.home` указывает туда. `GRADLE_USER_HOME` = `D:\warstuf\tools\gradle-home`.
 Системная Java 8 не подходит (нужен `--release 21`).
 
-## Проверки (все зелёные)
-- `gradlew build` -> `warstuff-2.0.0.jar`, BUILD SUCCESSFUL.
-- `gradlew runServer -PwarstuffAudit` -> 13/13 смоук-проверок, включая новые
-  `smalltent_loot=true`, `bigtent_loot=true`; `WARSTUFF-AUDIT done`.
-- `compare_registry.py` -> 55 блоков, 93 предметов, 148 моделей, 90 рецептов - полное совпадение.
-- `verify_structures.py` -> структуры палаток/бункера совпадают с эталоном (сундуки на месте).
-- `verify_recipes.py` -> 90/90 рецептов без расхождений.
-- `verify_lang.py` -> 93/93 названия + заголовок вкладки.
-- `gradlew runClient` -> мод загружен (55 блоков / 93 предметов, 4 рендерера),
-  0 ошибок `Unable to load model` / `missing texture`, звук инициализирован.
+## Проверки (3.0.0, все зелёные)
+- `gradlew build` -> `warstuff-3.0.0.jar`, BUILD SUCCESSFUL.
+- `gradlew runServer -PwarstuffAudit` -> 30/30 смоук-проверок, включая новые `armor_sets`,
+  `gas_mask`, `mine`, `thrown_knife`, `airdrop`, `camp_ruins`, `advancements` (41) и
+  `achievement_events` (31/31); `WARSTUFF-AUDIT recipes 93`; `WARSTUFF-AUDIT done`.
+- `compare_registry.py` -> 65 блоков, 98 предметов (в том числе 65 block item), 93 рецепта,
+  41 достижение; все смоук-ожидания совпали.
+- `validate_assets.py` -> 65 blockstates, 93 модели блоков, 98 item-моделей, 267 ключей
+  en/ru, 45 ключей тултипов, 12 звуков, 4 частицы, 3 иконки эффектов, 41 достижение,
+  3 тега предметов; все ссылки моделей/текстур и переводы разрешаются.
+- `runServerClean` (чистый NeoForge 21.1.268 + `run-clean-server/mods/warstuff-3.0.0.jar`) ->
+  полный аудит зелёный: 65 блоков / 98 предметов, 93 рецепта, 41 достижение, 31/31 событий,
+  30 смоук-проверок; `compare_registry.py` по логу прошёл.
+- `runClientClean` (чистый NeoForge + `run-clean/mods/warstuff-3.0.0.jar`) -> мод загружен:
+  65 блоков / 98 предметов, рендереры бомбы/динамита/гранаты/молотова/дымовой/флешбанга/
+  ножа/ракеты/ящика сброса, звук инициализирован, ошибок моделей, текстур и исключений нет.
+- `gradlew runClient` (dev) -> мод загружен, 0 ошибок `Unable to load model` /
+  `missing texture`, звук инициализирован.
 
 ## Осталось пользователю
-- Визуальная проверка в клиенте (`gradlew runClient`): вкладка WarStuff, разворачивание палаток
-  (сундук с лутом внутри), сети с дырками, прозрачные стёкла, переключение светильника, броня.
+- Визуальная проверка в клиенте (`gradlew runClient`): вкладка WarStuff, палатки и бункеры,
+  достижения (дерево и тосты), бонусы комплектов брони, противогаз, мины, метательные ножи,
+  сигнальная ракета и ящик сброса, заброшенный лагерь в новых чанках, а также старые
+  проверки (сети, стёкла, светильник, броня).
 - Выбор лицензии и публикация - отдельное решение.
