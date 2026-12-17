@@ -1,0 +1,29 @@
+{
+  "criteria": {
+    "loot": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "ruins_looted"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "loot"
+    ]
+  ],
+  "parent": "warstuff:camp_first",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wfsmalltent"
+    },
+    "title": {
+      "translate": "advancements.warstuff.abandoned_camp.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.abandoned_camp.description"
+    },
+    "hidden": true
+  }
+}

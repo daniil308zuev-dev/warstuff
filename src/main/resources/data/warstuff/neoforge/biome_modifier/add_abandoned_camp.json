@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": "warstuff:abandoned_camp",
+  "step": "local_modifications"
+}

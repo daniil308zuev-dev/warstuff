@@ -20,6 +20,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -44,6 +45,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.Container;
@@ -80,6 +82,8 @@ import warstuff.item.wMineItem;
 import warstuff.item.wKnifeItem;
 import warstuff.item.wSignalFlareItem;
 import warstuff.airdrop.AirdropLoot;
+import warstuff.airdrop.RuinsLoot;
+import warstuff.worldgen.AbandonedCampFeature;
 import warstuff.advancement.WEventTrigger;
 import warstuff.armor.WArmorSets;
 import warstuff.block.CampDeployer;
@@ -111,6 +115,7 @@ public final class AuditHook {
             "knife_first", "knives_all", "knife_kill", "knife_throw", "knife_throw_kill",
             "medkit_any", "medkit_big", "medkit_bandage", "mre", "canteen",
             "camp_first", "camp_big", "camp_fold", "camp_loot", "bunker_found", "bunker_loot",
+            "abandoned_camp",
             "explosive_first", "molotov", "smoke", "flashbang", "pyrotechnician", "explosives_all",
             "survived_blast", "mine_placed", "mine_defused", "mine_triggered",
             "signal_flare", "airdrop",
@@ -123,7 +128,7 @@ public final class AuditHook {
             "explosive", "explosive:bomb", "explosive:dynamite", "explosive:grenade",
             "molotov", "smoke_grenade", "flashbang", "survived_blast",
             "mine_defused", "mine_triggered", "knife_kill", "knife_thrown", "knife_thrown_kill",
-            "signal_flare", "airdrop_opened", "light_toggled");
+            "signal_flare", "airdrop_opened", "ruins_looted", "light_toggled");
     private static final List<String> FIRED_EVENTS = List.of(
             "camp_built", "camp_built:small_tent", "camp_built:big_tent", "camp_built:bunker",
             "camp_folded", "camp_looted", "bunker_found", "bunker_looted",
@@ -132,7 +137,7 @@ public final class AuditHook {
             "explosive", "explosive:bomb", "explosive:dynamite", "explosive:grenade",
             "molotov", "smoke_grenade", "flashbang", "survived_blast",
             "mine_defused", "mine_triggered", "knife_kill", "knife_thrown", "knife_thrown_kill",
-            "signal_flare", "airdrop_opened", "light_toggled");
+            "signal_flare", "airdrop_opened", "ruins_looted", "light_toggled");
 
     private static ServerLevel level;
     private static BlockPos grenadeCrater;
@@ -199,6 +204,7 @@ public final class AuditHook {
         checkMines();
         checkThrownKnives();
         checkAirdrop();
+        checkAbandonedCamp();
         prepareExplosions();
         checkMolotov();
         checkSmokeGrenade();
@@ -807,6 +813,67 @@ public final class AuditHook {
                 + " (launch=" + launched + ", flare=" + (sawFlare && flareGone)
                 + ", light=" + (sawLight && lightCleared) + ", drop=" + (dropSpawned && chestPlaced)
                 + ", loot=" + lootOk + ", opened=" + opened + ", tooltips=" + tooltips + ")");
+    }
+
+    /**
+     * Заброшенный лагерь (2.15): фича и её configured/placed-записи зарегистрированы; на
+     * ровной площадке строится полуразрушенная палатка (ткань+скат с проломами), костёр,
+     * баррикада с мешками, навес из сети, паутина и сундук с лутом; открытие сундука даёт
+     * событие ruins_looted.
+     */
+    private static void checkAbandonedCamp() {
+        ResourceLocation featureId = ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "abandoned_camp");
+        boolean featureReg = BuiltInRegistries.FEATURE.containsKey(featureId)
+                && level.getServer().registryAccess().registry(Registries.CONFIGURED_FEATURE)
+                        .map(registry -> registry.containsKey(featureId)).orElse(false)
+                && level.getServer().registryAccess().registry(Registries.PLACED_FEATURE)
+                        .map(registry -> registry.containsKey(featureId)).orElse(false);
+
+        BlockPos gen = nearSpawn(120, 10);
+        forceChunks(gen.offset(-5, 0, -5), gen.offset(5, 0, 5));
+        clearBox(gen, -4, 4, 0, 4, -4, 4);
+        for (int x = -4; x <= 4; x++) {
+            for (int z = -4; z <= 4; z++) {
+                level.setBlock(gen.offset(x, -1, z), Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+        AbandonedCampFeature.build(level, gen, 0, level.random);
+        int canvas = countBlock(gen, -4, 4, 0, 2, -4, 4, WBlocks.WTENTCANVAS_F.get());
+        int roof = countBlock(gen, -4, 4, 0, 2, -4, 4, WBlocks.WTENTROOF_F.get());
+        int barricade = countBlock(gen, -4, 4, 0, 1, -4, 4, WBlocks.WFBARRICADE.get());
+        int barricadeKc = countBlock(gen, -4, 4, 0, 1, -4, 4, WBlocks.WFBARRICADEKC.get());
+        int sandbags = countBlock(gen, -4, 4, 0, 1, -4, 4, WBlocks.WFSANDBAGS.get());
+        int nets = countBlock(gen, -4, 4, 0, 2, -4, 4, WBlocks.FCAMONET.get());
+        int cobwebs = countBlock(gen, -4, 4, 0, 2, -4, 4, Blocks.COBWEB);
+        boolean campfire = level.getBlockState(gen).is(Blocks.CAMPFIRE)
+                && !level.getBlockState(gen).getValue(CampfireBlock.LIT);
+        boolean layout = canvas >= 8 && roof >= 10 && barricade >= 2 && barricadeKc == 1
+                && sandbags == 2 && nets == 2 && cobwebs == 4 && campfire;
+
+        BlockPos chestPos = gen.offset(-3, 0, -2);
+        boolean chest = level.getBlockState(chestPos).is(Blocks.CHEST);
+        boolean tagged = false;
+        int filled = 0;
+        if (level.getBlockEntity(chestPos) instanceof ChestBlockEntity chestBe) {
+            tagged = RuinsLoot.isRuins(chestBe);
+            for (int i = 0; i < chestBe.getContainerSize(); i++) {
+                if (!chestBe.getItem(i).isEmpty()) {
+                    filled++;
+                }
+            }
+        }
+        boolean loot = tagged && filled >= 5;
+        clickBlock(chestPos);
+        boolean opened = WTriggers.fired("ruins_looted") > 0;
+        level.removeBlock(chestPos, false);
+
+        boolean ok = featureReg && layout && chest && loot && opened;
+        System.out.println("WARSTUFF-AUDIT smoke camp_ruins " + ok
+                + " (feature=" + featureReg + ", layout=" + layout + " (canvas=" + canvas
+                + ", roof=" + roof + ", barricade=" + barricade + "/" + barricadeKc
+                + ", sandbags=" + sandbags + ", nets=" + nets + ", cobwebs=" + cobwebs
+                + ", campfire=" + campfire + "), chest=" + chest + ", loot=" + loot
+                + ", opened=" + opened + ")");
     }
 
     private static AABB wideArea() {

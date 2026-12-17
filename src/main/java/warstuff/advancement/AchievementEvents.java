@@ -16,6 +16,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import warstuff.WarStuff;
 import warstuff.airdrop.AirdropLoot;
+import warstuff.airdrop.RuinsLoot;
 import warstuff.block.CampDeployer;
 import warstuff.block.CampHatchBlock;
 import warstuff.block.CampType;
@@ -58,6 +59,8 @@ public final class AchievementEvents {
                 WTriggers.fire(player, "bunker_looted");
             } else if (level.getBlockEntity(pos) instanceof ChestBlockEntity chest && AirdropLoot.isAirdrop(chest)) {
                 WTriggers.fire(player, "airdrop_opened");
+            } else if (level.getBlockEntity(pos) instanceof ChestBlockEntity chest && RuinsLoot.isRuins(chest)) {
+                WTriggers.fire(player, "ruins_looted");
             }
         } else if (state.getBlock() instanceof CampHatchBlock) {
             if (CampDeployer.isGeneratedBunkerHatch(level, pos)) {
