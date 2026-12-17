@@ -31,6 +31,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -69,10 +70,12 @@ import warstuff.entity.EntityDynamite;
 import warstuff.entity.EntityFlashbang;
 import warstuff.entity.EntityMolotov;
 import warstuff.entity.EntitySmokeGrenade;
+import warstuff.entity.EntityThrownKnife;
 import warstuff.entity.ThrowStats;
 import warstuff.item.wThrowable;
 import warstuff.item.wGasMaskItem;
 import warstuff.item.wMineItem;
+import warstuff.item.wKnifeItem;
 import warstuff.advancement.WEventTrigger;
 import warstuff.armor.WArmorSets;
 import warstuff.block.CampDeployer;
@@ -101,7 +104,7 @@ public final class AuditHook {
     private static final int TEST_Y = 150;
     private static final List<String> ADVANCEMENT_IDS = List.of(
             "root", "armor_first", "armor_forest", "armor_desert", "armor_snow", "armor_all", "gas_mask",
-            "knife_first", "knives_all", "knife_kill",
+            "knife_first", "knives_all", "knife_kill", "knife_throw", "knife_throw_kill",
             "medkit_any", "medkit_big", "medkit_bandage", "mre", "canteen",
             "camp_first", "camp_big", "camp_fold", "camp_loot", "bunker_found", "bunker_loot",
             "explosive_first", "molotov", "smoke", "flashbang", "pyrotechnician", "explosives_all",
@@ -114,7 +117,8 @@ public final class AuditHook {
             "ate_mre", "drank_canteen",
             "explosive", "explosive:bomb", "explosive:dynamite", "explosive:grenade",
             "molotov", "smoke_grenade", "flashbang", "survived_blast",
-            "mine_defused", "mine_triggered", "knife_kill", "light_toggled");
+            "mine_defused", "mine_triggered", "knife_kill", "knife_thrown", "knife_thrown_kill",
+            "light_toggled");
     private static final List<String> FIRED_EVENTS = List.of(
             "camp_built", "camp_built:small_tent", "camp_built:big_tent", "camp_built:bunker",
             "camp_folded", "camp_looted", "bunker_found", "bunker_looted",
@@ -122,7 +126,8 @@ public final class AuditHook {
             "medkit_used:wemergencybandage", "ate_mre", "drank_canteen",
             "explosive", "explosive:bomb", "explosive:dynamite", "explosive:grenade",
             "molotov", "smoke_grenade", "flashbang", "survived_blast",
-            "mine_defused", "mine_triggered", "knife_kill", "light_toggled");
+            "mine_defused", "mine_triggered", "knife_kill", "knife_thrown", "knife_thrown_kill",
+            "light_toggled");
 
     private static ServerLevel level;
     private static BlockPos grenadeCrater;
@@ -187,6 +192,7 @@ public final class AuditHook {
         checkArmorSets();
         checkGasMask();
         checkMines();
+        checkThrownKnives();
         prepareExplosions();
         checkMolotov();
         checkSmokeGrenade();
@@ -615,6 +621,105 @@ public final class AuditHook {
                 + ", defuse=" + (stickNoDefuse && defused && gotMine)
                 + ", drops=" + drops + ", boom=" + (boomGone && boomCrater && triggerEvent)
                 + ", chain=" + chainOk + ", tooltips=" + tooltips + ")");
+    }
+
+    /**
+     * Метательные ножи (2.13): ПКМ бросает нож (стак уменьшается, снаряд летит, событие
+     * knife_thrown), брошенный нож ранит и убивает моба (knife_thrown_kill) и оставляет
+     * предмет-нож, который подбирается в инвентарь; при попадании в блок нож тоже падает
+     * предметом. Проверяются тултипы и урон броска у всех трёх ножей.
+     */
+    private static void checkThrownKnives() {
+        level.getEntitiesOfClass(EntityThrownKnife.class, wideArea()).forEach(Entity::discard);
+        level.getEntitiesOfClass(ItemEntity.class, wideArea()).forEach(item -> {
+            if (item.getItem().is(WItems.KNIFE.get()) || item.getItem().is(WItems.KNIFE2.get())
+                    || item.getItem().is(WItems.KNIFE3.get())) {
+                item.discard();
+            }
+        });
+
+        boolean tooltips = hasAll(tooltipKeys(new ItemStack(WItems.KNIFE.get())),
+                wKnifeItem.THROW_DAMAGE_KEY, wKnifeItem.THROW_HINT_KEY);
+        boolean damageValues = Math.abs(((wKnifeItem) WItems.KNIFE.get()).throwDamage() - 6.0F) < 1.0E-6
+                && Math.abs(((wKnifeItem) WItems.KNIFE2.get()).throwDamage() - 7.0F) < 1.0E-6
+                && Math.abs(((wKnifeItem) WItems.KNIFE3.get()).throwDamage() - 8.0F) < 1.0E-6;
+
+        // Бросок через ПКМ: стак уменьшается, снаряд появляется, событие knife_thrown сработало.
+        FakePlayer player = fakePlayer();
+        player.getInventory().clearContent();
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(WItems.KNIFE.get(), 2));
+        player.setPos(level.getSharedSpawnPos().getX() + 0.5, TEST_Y, level.getSharedSpawnPos().getZ() + 0.5);
+        ((wKnifeItem) WItems.KNIFE.get()).use(level, player, InteractionHand.MAIN_HAND);
+        boolean thrown = WTriggers.fired("knife_thrown") > 0;
+        boolean shrunk = player.getItemInHand(InteractionHand.MAIN_HAND).getCount() == 1;
+        int spawned = level.getEntitiesOfClass(EntityThrownKnife.class, wideArea()).size();
+        level.getEntitiesOfClass(EntityThrownKnife.class, wideArea()).forEach(Entity::discard);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+
+        // Попадание в моба: зомби с 4 HP, нож 3-го уровня (8 урона) убивает, нож падает и подбирается.
+        BlockPos mobPad = platform(nearSpawn(2, 2));
+        boolean killed = false;
+        boolean dropped = false;
+        boolean pickup = false;
+        Zombie zombie = EntityType.ZOMBIE.create(level);
+        if (zombie != null) {
+            zombie.setPos(mobPad.getX() + 2.5, TEST_Y + 1, mobPad.getZ() + 0.5);
+            zombie.setHealth(4.0F);
+            level.addFreshEntity(zombie);
+            EntityThrownKnife knife = new EntityThrownKnife(level, player,
+                    new ItemStack(WItems.KNIFE3.get()), ((wKnifeItem) WItems.KNIFE3.get()).throwDamage());
+            knife.setPos(mobPad.getX() + 0.5, TEST_Y + 2.0, mobPad.getZ() + 0.5);
+            knife.setDeltaMovement(0.6, 0.0, 0.0);
+            level.addFreshEntity(knife);
+            for (int i = 0; i < 20 && !knife.isRemoved(); i++) {
+                knife.tick();
+            }
+            killed = zombie.isDeadOrDying() && WTriggers.fired("knife_thrown_kill") > 0;
+            AABB dropArea = new AABB(zombie.getX() - 3, zombie.getY() - 3, zombie.getZ() - 3,
+                    zombie.getX() + 3, zombie.getY() + 3, zombie.getZ() + 3);
+            for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, dropArea)) {
+                if (item.getItem().is(WItems.KNIFE3.get())) {
+                    dropped = true;
+                    item.setPickUpDelay(0);
+                    player.getInventory().clearContent();
+                    item.playerTouch(player);
+                    pickup = item.isRemoved() && player.getInventory().contains(new ItemStack(WItems.KNIFE3.get()));
+                }
+            }
+            zombie.discard();
+        }
+        player.getInventory().clearContent();
+
+        // Попадание в блок: нож тоже падает предметом.
+        BlockPos wallPad = platform(nearSpawn(2, 8));
+        EntityThrownKnife intoBlock = new EntityThrownKnife(level, player,
+                new ItemStack(WItems.KNIFE.get()), 6.0F);
+        intoBlock.setPos(wallPad.getX() + 0.5, TEST_Y + 2.0, wallPad.getZ() + 0.5);
+        intoBlock.setDeltaMovement(0.0, -0.6, 0.0);
+        level.addFreshEntity(intoBlock);
+        for (int i = 0; i < 20 && !intoBlock.isRemoved(); i++) {
+            intoBlock.tick();
+        }
+        AABB wallArea = new AABB(wallPad.getX() - 2, wallPad.getY(), wallPad.getZ() - 2,
+                wallPad.getX() + 3, wallPad.getY() + 4, wallPad.getZ() + 3);
+        boolean blockDrop = intoBlock.isRemoved()
+                && level.getEntitiesOfClass(ItemEntity.class, wallArea).stream()
+                        .anyMatch(item -> item.getItem().is(WItems.KNIFE.get()));
+
+        // Убираем выпавшие ножи, чтобы не копились между прогонами аудита.
+        level.getEntitiesOfClass(ItemEntity.class, wideArea()).forEach(item -> {
+            if (item.getItem().is(WItems.KNIFE.get()) || item.getItem().is(WItems.KNIFE2.get())
+                    || item.getItem().is(WItems.KNIFE3.get())) {
+                item.discard();
+            }
+        });
+
+        boolean ok = tooltips && damageValues && thrown && shrunk && spawned > 0
+                && killed && dropped && pickup && blockDrop;
+        System.out.println("WARSTUFF-AUDIT smoke thrown_knife " + ok
+                + " (throw=" + (thrown && shrunk && spawned > 0) + ", damage=" + damageValues
+                + ", kill=" + killed + ", drop=" + dropped + ", pickup=" + pickup
+                + ", block=" + blockDrop + ", tooltips=" + tooltips + ")");
     }
 
     private static AABB wideArea() {

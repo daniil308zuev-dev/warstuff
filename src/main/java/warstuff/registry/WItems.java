@@ -23,6 +23,7 @@ import warstuff.item.wMolotov;
 import warstuff.item.wArmorItem;
 import warstuff.item.wGasMaskItem;
 import warstuff.item.wMineItem;
+import warstuff.item.wKnifeItem;
 import warstuff.entity.EntitySmokeGrenade;
 import warstuff.entity.ThrowStats;
 import warstuff.item.wThrowable;
@@ -143,9 +144,9 @@ public final class WItems {
         PAINKILLER = item("wpainkiller", props -> new wMedKit(props.stacksTo(8), 1));
         EMERGENCY_BANDAGE = item("wemergencybandage", props -> new wMedKit(props.stacksTo(8), 3));
 
-        KNIFE = item("wknife", props -> sword(props, WMaterials.COMBAT_KNIFE));
-        KNIFE2 = item("wknife2", props -> sword(props, WMaterials.TACTICAL_KNIFE));
-        KNIFE3 = item("wknife3", props -> sword(props, WMaterials.ARMY_KNIFE));
+        KNIFE = item("wknife", props -> knife(props, WMaterials.COMBAT_KNIFE, 6.0F));
+        KNIFE2 = item("wknife2", props -> knife(props, WMaterials.TACTICAL_KNIFE, 7.0F));
+        KNIFE3 = item("wknife3", props -> knife(props, WMaterials.ARMY_KNIFE, 8.0F));
 
         // Взрывчатка: ThrowStats(радиус взрыва, фитиль в тиках, урон осколков, радиус осколков).
         // Бомба и динамит - без осколков. Гранаты различаются мощностью и осколками:
@@ -313,7 +314,7 @@ public final class WItems {
      * Нож: 1.7.10 ItemSword с уроном 4 + damage материала (итого 7/8/9) и без задержки удара,
      * поэтому модификатор скорости атаки нулевой, а не ванильный -2.4.
      */
-    private static SwordItem sword(Item.Properties props, net.minecraft.world.item.Tier tier) {
+    private static SwordItem knife(Item.Properties props, net.minecraft.world.item.Tier tier, float throwDamage) {
         // Только урон: в 1.7.10 у ножей не было задержки удара, поэтому модификатор скорости
         // не задаём (атака и так идёт с базовой скоростью игрока 4.0), и в тултипе нет строки
         // «0 Скорость атаки».
@@ -323,8 +324,8 @@ public final class WItems {
                                 3.0 + tier.getAttackDamageBonus(), AttributeModifier.Operation.ADD_VALUE),
                         EquipmentSlotGroup.MAINHAND)
                 .build();
-        return new SwordItem(tier, props.stacksTo(1)
+        return new wKnifeItem(tier, props.stacksTo(1)
                 .durability(tier.getUses())
-                .attributes(modifiers));
+                .attributes(modifiers), throwDamage);
     }
 }

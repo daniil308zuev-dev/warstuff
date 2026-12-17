@@ -1,0 +1,32 @@
+{
+  "criteria": {
+    "kill": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "knife_thrown_kill"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "kill"
+    ]
+  ],
+  "parent": "warstuff:knife_throw",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wknife3"
+    },
+    "title": {
+      "translate": "advancements.warstuff.knife_throw_kill.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.knife_throw_kill.description"
+    },
+    "frame": "goal"
+  },
+  "rewards": {
+    "experience": 20
+  }
+}

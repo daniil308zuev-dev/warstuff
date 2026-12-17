@@ -1,0 +1,28 @@
+{
+  "criteria": {
+    "throw": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "knife_thrown"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "throw"
+    ]
+  ],
+  "parent": "warstuff:knife_first",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wknife"
+    },
+    "title": {
+      "translate": "advancements.warstuff.knife_throw.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.knife_throw.description"
+    }
+  }
+}
