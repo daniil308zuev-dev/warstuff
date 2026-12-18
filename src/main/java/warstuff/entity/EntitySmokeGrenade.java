@@ -1,6 +1,8 @@
 package warstuff.entity;
 
-import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -39,6 +41,17 @@ public class EntitySmokeGrenade extends wFuseProjectile {
     public static final double RADIUS = 5.5;
     private static final int EFFECT_REFRESH = 10;
 
+    // Один маркер начала вместо тысяч частиц с сервера. Поздно вошедший
+    // клиент тоже видит правильную стадию облака.
+    private static final EntityDataAccessor<Long> START =
+            SynchedEntityData.defineId(EntitySmokeGrenade.class, EntityDataSerializers.LONG);
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(START, -1L);
+    }
+
     private int smokeTicks;
     private int smokeAge;
 
@@ -63,20 +76,31 @@ public class EntitySmokeGrenade extends wFuseProjectile {
     @Override
     protected void onFuseEnd() {
         // Вместо взрыва начинаем дымить на месте.
+        this.setDeltaMovement(Vec3.ZERO);
+        if (this.level().isClientSide) {
+            return;
+        }
+        this.entityData.set(START, this.level().getGameTime());
         this.smokeTicks = SMOKE_TICKS;
         this.smokeAge = 0;
-        this.setDeltaMovement(Vec3.ZERO);
-        if (!this.level().isClientSide) {
-            if (this.getOwner() instanceof ServerPlayer player) {
-                WTriggers.fire(player, "smoke_grenade");
-            }
-            this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
-                    WSounds.SMOKE_HISS.get(), SoundSource.PLAYERS, 1.2F, 1.0F);
+        if (this.getOwner() instanceof ServerPlayer player) {
+            WTriggers.fire(player, "smoke_grenade");
         }
+        this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
+                WSounds.SMOKE_HISS.get(), SoundSource.PLAYERS, 1.2F, 1.0F);
     }
 
     @Override
     public void tick() {
+        long start = this.entityData.get(START);
+        if (this.level().isClientSide && start >= 0) {
+            this.setDeltaMovement(Vec3.ZERO);
+            int age = (int) Math.max(0, this.level().getGameTime() - start);
+            if (age < SMOKE_TICKS && this.level().getNearestPlayer(this, 40) != null) {
+                this.emitSmoke(age);
+            }
+            return;
+        }
         if (this.smokeTicks > 0) {
             this.tickSmoke();
             return;
@@ -91,7 +115,6 @@ public class EntitySmokeGrenade extends wFuseProjectile {
         this.zo = this.getZ();
 
         if (this.level() instanceof ServerLevel serverLevel) {
-            emitSmoke(serverLevel);
             if (this.smokeAge % EFFECT_REFRESH == 0) {
                 applySmoke(serverLevel);
             }
@@ -103,20 +126,23 @@ public class EntitySmokeGrenade extends wFuseProjectile {
         }
     }
 
-    /** Плотное облако: своя частица дыма плюс ванильный белый дым для объёма. */
-    private void emitSmoke(ServerLevel level) {
-        // Облако стало шире (радиус 5.5), поэтому частиц больше, чтобы оно не стало редким.
-        double spread = RADIUS * 0.50;
-        level.sendParticles(WParticles.SMOKE.get(),
-                this.getX(), this.getY() + 0.5, this.getZ(),
-                12, spread, 0.85, spread, 0.010);
-        level.sendParticles(ParticleTypes.WHITE_SMOKE,
-                this.getX(), this.getY() + 0.4, this.getZ(),
-                5, spread * 0.85, 0.65, spread * 0.85, 0.006);
-        if (this.random.nextInt(3) == 0) {
-            level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE,
-                    this.getX(), this.getY() + 0.3, this.getZ(),
-                    1, spread * 0.5, 0.25, spread * 0.5, 0.003);
+    private static double radius(int age) {
+        return Math.min(RADIUS, 1.1 + age * .11);
+    }
+
+    private void emitSmoke(int age) {
+        // Медленное рассеивание у земли. Густота уменьшается к внешнему краю.
+        double extent = radius(age);
+        int count = age < 15 ? 4 : age > SMOKE_TICKS - 35 ? 3 : 8;
+        for (int i = 0; i < count; i++) {
+            double angle = this.random.nextDouble() * Math.PI * 2;
+            double distance = extent * this.random.nextDouble();
+            Vec3 p = this.position().add(Math.cos(angle) * distance,
+                    .18 + this.random.nextDouble() * 1.45, Math.sin(angle) * distance);
+            if (Cover.clear(this, p)) {
+                this.level().addParticle(WParticles.SMOKE.get(), p.x, p.y, p.z,
+                        .009 + Math.cos(angle) * .012, .004, Math.sin(angle) * .012);
+            }
         }
     }
 
@@ -126,7 +152,10 @@ public class EntitySmokeGrenade extends wFuseProjectile {
                 this.getX() - RADIUS, this.getY() - 2.0, this.getZ() - RADIUS,
                 this.getX() + RADIUS, this.getY() + 2.5, this.getZ() + RADIUS);
         for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, box)) {
-            if (wGasMaskItem.isWornBy(entity)) {
+            Vec3 offset = entity.position().subtract(this.position());
+            double extent = radius(this.smokeAge);
+            if (offset.horizontalDistanceSqr() > extent * extent
+                    || wGasMaskItem.isWornBy(entity) || !Cover.exposed(this, entity)) {
                 continue;
             }
             entity.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 60, 0, false, false, true));
@@ -146,5 +175,8 @@ public class EntitySmokeGrenade extends wFuseProjectile {
         super.readAdditionalSaveData(tag);
         this.smokeTicks = tag.getInt("Smoke");
         this.smokeAge = tag.getInt("SmokeAge");
+        if (this.smokeTicks > 0) {
+            this.entityData.set(START, Math.max(0, this.level().getGameTime() - this.smokeAge));
+        }
     }
 }

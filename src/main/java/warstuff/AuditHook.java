@@ -1584,21 +1584,39 @@ public final class AuditHook {
         witness.setPos(origin.getX() + 2.0, origin.getY() + 1.0, origin.getZ() + 0.5);
         level.addFreshEntity(witness);
 
-        // фитиль 50 тиков, затем облако
-        for (int i = 0; i < 60; i++) {
+        ArmorStand covered = new ArmorStand(EntityType.ARMOR_STAND, level);
+        covered.setPos(origin.getX() + .5, origin.getY() + 1, origin.getZ() + 3.5);
+        level.addFreshEntity(covered);
+        BlockPos wall = origin.offset(0, 1, 1);
+        level.setBlockAndUpdate(wall, Blocks.BEDROCK.defaultBlockState());
+        level.setBlockAndUpdate(wall.above(), Blocks.BEDROCK.defaultBlockState());
+        ArmorStand diagonal = new ArmorStand(EntityType.ARMOR_STAND, level);
+        diagonal.setPos(origin.getX() + 5.5, origin.getY() + 1, origin.getZ() - 4.5);
+        level.addFreshEntity(diagonal);
+        for (int i = 0; i < 49; i++) {
             smoke.tick();
         }
-        boolean smoking = smoke.isSmoking();
+        boolean exact = !smoke.isSmoking();
+        smoke.tick();
+        boolean smoking = exact && smoke.isSmoking();
         for (int i = 0; i < 20; i++) {
             smoke.tick();
         }
         boolean effects = witness.hasEffect(MobEffects.BLINDNESS) && witness.hasEffect(WEffects.SMOKED);
-        boolean alive = !smoke.isRemoved();
+        for (int i = 20; i < 239; i++) smoke.tick();
+        boolean alive = !smoke.isRemoved() && !covered.hasEffect(WEffects.SMOKED)
+                && !diagonal.hasEffect(WEffects.SMOKED);
+        smoke.tick();
+        boolean expired = smoke.isRemoved();
+        covered.discard();
+        diagonal.discard();
+        level.removeBlock(wall, false);
+        level.removeBlock(wall.above(), false);
         boolean noCrater = level.getBlockState(origin).is(Blocks.STONE);
 
         System.out.println("WARSTUFF-AUDIT smoke smoke_grenade "
-                + (smoking && effects && alive && noCrater)
-                + " (smoking=" + smoking + ", effects=" + effects + ", alive=" + alive
+                + (smoking && effects && alive && expired && noCrater)
+                + " (smoking=" + smoking + ", effects=" + effects + ", coverAndLifetime=" + (alive && expired)
                 + ", noCrater=" + noCrater + ")");
 
         witness.discard();
@@ -1737,7 +1755,7 @@ public final class AuditHook {
         mk2.setDeltaMovement(0.0, 0.0, 0.0);
         level.addFreshEntity(mk2);
 
-        for (int i = 0; i < 45; i++) {
+        for (int i = 0; i < 39; i++) {
             if (!gold.isRemoved()) {
                 gold.tick();
             }
@@ -1745,7 +1763,10 @@ public final class AuditHook {
                 mk2.tick();
             }
         }
-        boolean fuseOk = gold.isRemoved() && !mk2.isRemoved();
+        boolean fuseOk = !gold.isRemoved() && !mk2.isRemoved();
+        gold.tick();
+        mk2.tick();
+        fuseOk &= gold.isRemoved() && !mk2.isRemoved();
         mk2.discard();
 
         System.out.println("WARSTUFF-AUDIT smoke grenade_tiers " + (statsOk && tooltipOk && fuseOk)

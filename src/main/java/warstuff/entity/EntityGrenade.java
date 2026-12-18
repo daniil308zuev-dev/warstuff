@@ -6,6 +6,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
@@ -59,7 +61,26 @@ public class EntityGrenade extends wFuseProjectile {
             level.sendParticles(WParticles.SHRAPNEL.get(), this.getX(), this.getY(), this.getZ(), 0, dir.x, dir.y, dir.z, 0.5);
         }
         burst(level, ParticleTypes.SMOKE, 10, 0.4);
-        fragmentDamage(level, this.fragmentRadius, this.fragmentDamage);
+    }
+
+    /** Урон осколками: живые сущности в радиусе получают урон, спадающий с расстоянием. */
+    @Override
+    protected java.util.Map<LivingEntity, Float> fragmentTargets(ServerLevel level) {
+        double radius = this.fragmentRadius;
+        var targets = new java.util.LinkedHashMap<LivingEntity, Float>();
+        AABB box = new AABB(this.getX() - radius, this.getY() - radius, this.getZ() - radius,
+                this.getX() + radius, this.getY() + radius, this.getZ() + radius);
+        for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, box)) {
+            double dist = entity.distanceTo(this);
+            if (dist > radius || !Cover.exposed(this, entity)) {
+                continue;
+            }
+            float amount = (float) (this.fragmentDamage * (1.0 - dist / radius));
+            if (amount > 0.0F) {
+                targets.put(entity, amount);
+            }
+        }
+        return targets;
     }
 
     @Override

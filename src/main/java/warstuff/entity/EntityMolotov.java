@@ -80,7 +80,8 @@ public class EntityMolotov extends ThrowableItemProjectile {
                     }
                     BlockPos pos = origin.offset(dx, dy, dz);
                     BlockState fire = Blocks.FIRE.defaultBlockState();
-                    if (level.getBlockState(pos).isAir() && fire.canSurvive(level, pos)) {
+                    if (level.getBlockState(pos).isAir() && fire.canSurvive(level, pos)
+                            && Cover.clear(this, Vec3.atCenterOf(pos))) {
                         level.setBlockAndUpdate(pos, fire);
                     }
                 }
@@ -92,7 +93,7 @@ public class EntityMolotov extends ThrowableItemProjectile {
                 center.x + RADIUS, center.y + RADIUS, center.z + RADIUS);
         for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, box)) {
             double distance = victim.position().distanceTo(center);
-            if (distance > RADIUS) {
+            if (distance > RADIUS || !Cover.exposed(this, victim)) {
                 continue;
             }
             float factor = (float) (1.0 - distance / RADIUS);

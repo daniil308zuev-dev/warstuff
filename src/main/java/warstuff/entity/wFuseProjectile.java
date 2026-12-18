@@ -14,7 +14,8 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.phys.Vec3;
 import warstuff.registry.WSounds;
 import warstuff.registry.WTriggers;
@@ -34,6 +35,15 @@ import warstuff.registry.WTriggers;
 public abstract class wFuseProjectile extends ThrowableItemProjectile {
     /** Фитиль по умолчанию (50 тиков = 2.5 с), как в 1.7.10. */
     public static final int FUSE_TICKS = 50;
+
+    // Ограничиваем только собственные взрывы. До разрушения стены у полностью
+    // закрытой цели не должно быть даже минимального ванильного урона.
+    private static final ExplosionDamageCalculator BLAST = new ExplosionDamageCalculator() {
+        @Override
+        public boolean shouldDamageEntity(Explosion explosion, Entity target) {
+            return Explosion.getSeenPercent(explosion.center(), target) > 0;
+        }
+    };
 
     private int fuse;
     private int fuseTicks = FUSE_TICKS;
@@ -73,7 +83,7 @@ public abstract class wFuseProjectile extends ThrowableItemProjectile {
 
         this.setDeltaMovement(motion);
 
-        if (this.fuse++ >= this.fuseTicks) {
+        if (++this.fuse >= this.fuseTicks) {
             this.onFuseEnd();
         } else if (this.level().isClientSide) {
             this.level().addParticle(ParticleTypes.SMOKE, this.getX(), this.getY() + 0.5, this.getZ(), 0.0, 0.0, 0.0);
@@ -99,7 +109,9 @@ public abstract class wFuseProjectile extends ThrowableItemProjectile {
         Entity owner = this.getOwner();
         double blastRadius = this.damage;
         // Без огня (fire=false) и со своим звуком взрыва вместо ванильного GENERIC_EXPLODE.
-        lvl.explode(null, null, null,
+        // Обломки учитывают стену, даже если этот же взрыв её разрушит.
+        var targets = fragmentTargets((ServerLevel) lvl);
+        lvl.explode(null, null, BLAST,
                 this.getX(), this.getY(), this.getZ(), this.damage, false,
                 Level.ExplosionInteraction.TNT,
                 ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER,
@@ -112,6 +124,8 @@ public abstract class wFuseProjectile extends ThrowableItemProjectile {
                     WTriggers.fire(player, "survived_blast");
                 }
             }
+            targets.forEach((entity, amount) ->
+                    entity.hurt(serverLevel.damageSources().explosion(this, owner), amount));
             explodeEffect(serverLevel);
         }
     }
@@ -148,26 +162,14 @@ public abstract class wFuseProjectile extends ThrowableItemProjectile {
         return new Vec3(r * Math.cos(theta), z, r * Math.sin(theta));
     }
 
-    /** Урон осколками: живые сущности в радиусе получают урон, спадающий с расстоянием. */
-    protected void fragmentDamage(ServerLevel level, double radius, float maxDamage) {
-        AABB box = new AABB(this.getX() - radius, this.getY() - radius, this.getZ() - radius,
-                this.getX() + radius, this.getY() + radius, this.getZ() + radius);
-        for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, box)) {
-            double dist = entity.distanceTo(this);
-            if (dist > radius) {
-                continue;
-            }
-            float amount = (float) (maxDamage * (1.0 - dist / radius));
-            if (amount > 0.0F) {
-                entity.hurt(level.damageSources().explosion(this, this.getOwner()), amount);
-            }
-        }
+    protected java.util.Map<LivingEntity, Float> fragmentTargets(ServerLevel level) {
+        return java.util.Map.of();
     }
 
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putByte("Fuse", (byte) this.fuse);
+        tag.putInt("Fuse", this.fuse);
         tag.putInt("FuseTicks", this.fuseTicks);
         tag.putFloat("Damage", this.damage);
     }
@@ -175,7 +177,7 @@ public abstract class wFuseProjectile extends ThrowableItemProjectile {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        this.fuse = tag.getByte("Fuse");
+        this.fuse = tag.getInt("Fuse");
         int savedFuseTicks = tag.getInt("FuseTicks");
         this.fuseTicks = savedFuseTicks > 0 ? savedFuseTicks : FUSE_TICKS;
         this.damage = tag.getFloat("Damage");

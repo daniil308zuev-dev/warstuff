@@ -90,7 +90,7 @@ public class EntityFlashbang extends wFuseProjectile {
         // Экранная засветка игрокам в радиусе: ближе и «в лицо» - сильнее.
         for (ServerPlayer player : level.players()) {
             double distance = player.position().distanceTo(center);
-            if (distance > RADIUS) {
+            if (distance > RADIUS || !Cover.clear(this, player.getEyePosition())) {
                 continue;
             }
             float factor = (float) (1.0 - distance / RADIUS);
@@ -112,7 +112,7 @@ public class EntityFlashbang extends wFuseProjectile {
                 center.x + RADIUS, center.y + RADIUS, center.z + RADIUS);
         for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, box)) {
             double distance = victim.position().distanceTo(center);
-            if (distance > RADIUS) {
+            if (distance > RADIUS || !Cover.clear(this, victim.getEyePosition())) {
                 continue;
             }
             float factor = (float) (1.0 - distance / RADIUS);
