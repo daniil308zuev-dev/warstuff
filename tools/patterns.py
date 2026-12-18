@@ -12,6 +12,15 @@ PALETTE = dict(zip(
      "402638 772841 af3946 e95851 ff9170").split()))
 assert len(PALETTE) == 46
 
+# Lighter materials for grenades, the bottle and the bomb, including their icons.
+THROW_PALETTE = {**PALETTE,
+    '#': '242b35', '0': '303a49', '1': '415061', '2': '526274',
+    '3': '697a8a', '4': '8192a3', '5': '9faeb9', '6': 'c2d0d5',
+    'e': '48533b', 'f': '606f46', 'g': '7d9051', 'h': 'a1af68', 'i': 'd3d58b',
+    'j': '22464c', 'k': '28625e', 'l': '3a8378', 'm': '54a699', 'n': '83d2aa',
+    'a': '9d5338', 'b': 'd48a49', 'c': 'ffbe59',
+}
+
 PATTERNS = {}
 
 

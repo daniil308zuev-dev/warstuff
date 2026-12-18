@@ -8,17 +8,17 @@ import zlib
 from pathlib import Path
 
 from uniforms import flare_materials, gear_icons, layer
-from patterns import PALETTE, PATTERNS, icon
+from patterns import PALETTE, THROW_PALETTE, PATTERNS, icon
 
 ASSETS = Path(__file__).resolve().parents[1] / 'src/main/resources/assets/warstuff'
 SPRITES = dict(wknife='wcombatknife', wknife2='wtacticalknife', wknife3='warmyknife')
 
 
-def png(rows):
+def png(rows, palette=PALETTE):
     def chunk(tag, data):
         return struct.pack('>I', len(data)) + tag + data + struct.pack('>I', zlib.crc32(tag + data))
 
-    colors = {k: bytes.fromhex(v+'ff') for k, v in PALETTE.items()}
+    colors = {k: bytes.fromhex(v+'ff') for k, v in palette.items()}
     colors['.'] = bytes(4)
     w, h = len(rows[0]), len(rows)
     assert all(len(row) == w for row in rows)
@@ -183,38 +183,61 @@ def transform(rot, shift, scale):
     return dict(rotation=rot, translation=shift, scale=[scale]*3)
 
 
+# First-person translation, rotation and scale about the vanilla hand centre.
+# Both hands use the same transform. Minecraft mirrors X, yaw and roll.
+THROW_GRIPS = {
+    **{name: ([-.88, 2.20, -.23], [-6, 10, 5], .51)
+       for name in ('wgrenade', 'wgrenadem67', 'wgrenadem67gold')},
+    **{name: ([-.89, 2.23, -.24], [-5, 10, 4], .52)
+       for name in ('wsmokegrenade', 'wflashbang')},
+    'wmolotov': ([-.84, 2.24, -.20], [-7, 10, 6], .47),
+    'wbomb': ([-.88, 2.23, -.23], [-6, 10, 5], .59),
+}
+
+OTHER_GRIPS = {
+    'wdynamite': ([-.84, 2.12, -.20], [-6, 10, 5], .49),
+    'wdynamitebundle': ([-.75, 2.49, -.22], [-7, 10, 5], .48),
+    'wbunkerlocator': ([-.72, 2.29, -.18], [-22, -16, 4], .48),
+    'wsmallmedkit': ([-.74, 2.58, -.20], [-18, -16, 5], .46),
+    'wbigmedkit': ([-.77, 2.68, -.17], [-18, -16, 5], .44),
+    'wemergencybandage': ([-.77, 2.06, -.19], [-9, 12, 5], .49),
+    'wpainkiller': ([-.83, 2.02, -.20], [-6, 10, 5], .49),
+    'wmre': ([-.78, 2.22, -.20], [-10, 12, 5], .48),
+    **{name: ([-.82, 2.18, -.21], [-7, 10, 5], .50)
+       for name in ('wwatercanteenempty', 'wwatercanteenfull')},
+}
+
+
 def grip(name):
     """Translations from the hand origin, in model pixels. Minecraft mirrors X."""
     if name.startswith('wknife'):
         # Move toward the wrist along the arm, keeping the guard above the palm.
         return [-.672, .012, .238]
     # The palm masks the lower edge. Give deep bodies clearance behind it.
-    if name.startswith('wgrenade') or name in ('wsmokegrenade','wflashbang','wbomb'):
-        return [-1.93, 4.05, -1.32]
-    if name == 'wmolotov':
-        return [-1.93, 4.12, -1.30]
-    if name in ('wbigmedkit','wsmallmedkit','wbunkerlocator'):
-        return [-2.04, 4.57, -.94]
-    if name in ('wwatercanteenempty','wwatercanteenfull'):
-        return [-1.99, 3.90, -1.08]
-    return [-2.02, 3.87, -.80]
+    if name in THROW_GRIPS:
+        return THROW_GRIPS[name][0]
+    return OTHER_GRIPS[name][0]
 
 
 def build_model(name, rows):
     knife = name.startswith('wknife')
-    big = name in ('wbigmedkit','wsmallmedkit','wbunkerlocator')
-    scale = .82 if knife else .43 if big or name=='wmolotov' else .5
+    scale = .82
+    shift = grip(name)
+    third = [0,-2,1.7] if knife else [0,1.65,1.55]
+    if name in THROW_GRIPS:
+        third = [0,.8,1.8]
     # In first person the origin is the centre of the hand. Mirroring the blade
     # requires reversing the X axis, unlike the symmetrical upright objects.
     display = {}
     for hand, sign in [('righthand',1),('lefthand',-1)]:
         # Follow the arm yaw in EquipmentInHand. Minecraft mirrors the 10° offset on the left.
-        fp = [0,90*sign + 10,85*sign] if knife else [-8,-21,6]
+        fp = [0,90*sign + 10,85*sign] if knife else None
         tp = [90,90 if sign==1 else -90,-6*sign] if knife else [90,0,0]
-        if name == 'wbunkerlocator':
-            fp = [-16,-26,0]
-        display['firstperson_'+hand] = transform(fp,grip(name),scale)
-        display['thirdperson_'+hand] = transform(tp,[0,-2 if knife else 1.65,1.7 if knife else 1.55],.74 if knife else .64)
+        if not knife:
+            _, fp, scale = (THROW_GRIPS if name in THROW_GRIPS else OTHER_GRIPS)[name]
+        display['firstperson_'+hand] = transform(fp,shift,scale)
+        third_scale = .74 if knife else .72 if name == 'wbomb' else .64
+        display['thirdperson_'+hand] = transform(tp,third,third_scale)
     display['ground'] = transform([0,0,0],[-1 if knife else 0,1,0],.48)
     display['fixed'] = transform([0,0,0],[-4 if knife else 0,-1,0],.7 if knife else 1)
     display['head'] = transform([0,0,0],[0,12,0],.67)
@@ -223,7 +246,8 @@ def build_model(name, rows):
     base = dict(textures=dict(art=art, particle=sprite),display=display,
                 elements=shape(name,rows),render_type='minecraft:solid')
     gui = {'parent':'minecraft:item/generated','textures':{'layer0':sprite}}
-    return dict(loader='neoforge:separate_transforms',textures={'layer0':sprite,'particle':sprite},
+    # SeparateTransformsModel uses the outer lighting setting even for its GUI child.
+    return dict(loader='neoforge:separate_transforms',gui_light='front',textures={'layer0':sprite,'particle':sprite},
                 base=base,perspectives={'gui':gui},display=display)
 
 
@@ -237,6 +261,29 @@ def emit(path, content):
         path.write_bytes(content)
 
 
+def check_throw_grip(name, display):
+    fp = display['firstperson_righthand']
+    assert fp == display['firstperson_lefthand'], name
+    assert display['thirdperson_righthand'] == display['thirdperson_lefthand'], name
+    assert 0 < display['thirdperson_righthand']['translation'][1] < 1, name
+    x, y, z = fp['translation']
+    scale = fp['scale'][0]
+    assert -.95 <= x <= -.80 and -.30 < z < -.15 and .46 <= scale <= .62, name
+    pitch, yaw, roll = map(radians, fp['rotation'])
+    # Local up after Rx Ry Rz. Mirroring both the hand and item preserves distance.
+    ux = -cos(yaw)*sin(roll)
+    uy = cos(pitch)*cos(roll) - sin(pitch)*sin(yaw)*sin(roll)
+    uz = sin(pitch)*cos(roll) + cos(pitch)*sin(yaw)*sin(roll)
+    assert uy > .96 and ux < 0 and uz < 0, (name, 'tilt')
+    nx = sin(radians(10))*cos(radians(74))
+    ny = sin(radians(74))
+    nz = cos(radians(10))*cos(radians(74))
+    unit, (_, pivot), _ = PROFILES[name]
+    centre = nx*x + ny*y + nz*z - 1.8
+    bottom = centre - (16-pivot)*unit*scale*(nx*ux + ny*uy + nz*uz)
+    assert .12 <= centre <= .35 and -1.45 <= bottom <= -.55, (name, 'palm contact', centre, bottom)
+
+
 def main():
     assert len(PATTERNS) == 20 and set(PATTERNS) == set(PROFILES)
     assert len(rectangles(['#'*16]+['#'+'.'*14+'#']*14+['#'*16],[[1]*16]*16)) == 4
@@ -247,6 +294,8 @@ def main():
         assert len(material) == 16 and all(len(row)==16 for row in material)
     for name,rows in PATTERNS.items():
         model = build_model(name,rows)
+        assert model.get('gui_light') == 'front', name
+        assert model['perspectives']['gui']['textures']['layer0'] == 'warstuff:item/'+SPRITES.get(name,name), name
         right = model['display']['firstperson_righthand']['translation']
         left = model['display']['firstperson_lefthand']['translation']
         # The renderer flips X once. A negative sign here on just one side would flip it twice.
@@ -313,15 +362,37 @@ def main():
                 vx, vy, vz = -side * (.315 + x/16), .324 - y/16, .625 - z/16
                 facing = abs(nx*vx + ny*vy + nz*vz) / (vx*vx + vy*vy + vz*vz)**.5
                 assert .15 < facing < .6, (name, hand, 'blade too flat or edge-on')
+        elif name in THROW_GRIPS:
+            check_throw_grip(name, model['display'])
         else:
-            assert -3.0 <= x <= -1.6 and 3.0 <= y <= 5.5 and -1.6 <= z < 0, (name,right)
+            fp = model['display']['firstperson_righthand']
+            assert fp == model['display']['firstperson_lefthand'], name
+            assert -.95 <= x <= -.6 and -.4 <= z <= 0, (name, right)
+            scale = fp['scale'][0]
+            assert .42 <= scale <= .54, (name, scale)
+            pitch, yaw, roll = map(radians, fp['rotation'])
+            if name in ('wbunkerlocator', 'wsmallmedkit', 'wbigmedkit'):
+                # The readable face points inward and upward toward the player's eye.
+                assert -.5 < sin(yaw) < -.12 and -.5 < sin(pitch) < -.20, (name, 'face angle')
+            # Projection of the local up axis onto the vanilla palm's outward normal.
+            ux = -cos(yaw)*sin(roll)
+            uy = cos(pitch)*cos(roll) - sin(pitch)*sin(yaw)*sin(roll)
+            uz = sin(pitch)*cos(roll) + cos(pitch)*sin(yaw)*sin(roll)
+            nx = sin(radians(10))*cos(radians(74))
+            ny = sin(radians(74))
+            nz = cos(radians(10))*cos(radians(74))
+            bottom_y = min(e['from'][1] for e in model['base']['elements']) - 8
+            centre = nx*x + ny*y + nz*z - 1.8
+            bottom = centre + bottom_y*scale*(nx*ux + ny*uy + nz*uz)
+            assert -.2 <= centre <= .85 and -1.7 <= bottom <= 0, (name, centre, bottom)
         for part in model['base']['elements']:
             assert all(-16 <= a < b <= 32 for a,b in zip(part['from'],part['to'])), name
             for face in part['faces'].values():
                 assert all(0 <= p <= 16 for p in face['uv']), name
         data = json.dumps(model, separators=(',',':')).replace('{"from":','\n    {"from":')
         emit(ASSETS/'models/item'/(name+'.json'),(data+'\n').encode())
-        emit(ASSETS/'textures/item'/(SPRITES.get(name,name)+'.png'),png(icon(name)))
+        palette = THROW_PALETTE if name in THROW_GRIPS else PALETTE
+        emit(ASSETS/'textures/item'/(SPRITES.get(name,name)+'.png'),png(icon(name), palette))
         if name in SPRITES:
             emit(ASSETS/'textures/item'/(name+'_edge.png'),png(rows))
     for name,rows in gear_icons():

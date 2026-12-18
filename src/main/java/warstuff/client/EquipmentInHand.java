@@ -57,10 +57,10 @@ public final class EquipmentInHand {
         event.setCanceled(true);
         stack.pushPose();
         float swing = Mth.sin(Mth.sqrt(event.getSwingProgress()) * Mth.PI);
-        // For knives, the origin is the centre of the vanilla hand.
-        float handHeight = knife ? -.324F : -.52F;
-        float handX = knife ? .315F : .56F;
-        float handZ = knife ? -.625F : -.72F;
+        // These grips use the centre of the vanilla hand as their pivot.
+        float handHeight = -.324F;
+        float handX = .315F;
+        float handZ = -.625F;
         stack.translate(side * (handX - .08F * swing), handHeight - .6F * event.getEquipProgress(),
                 handZ - .1F * swing);
         stack.mulPose(Axis.XP.rotationDegrees(-24F * swing));
@@ -73,14 +73,18 @@ public final class EquipmentInHand {
             if (throwable) {
                 float t = Mth.clamp(ticks / ThrowHelper.TICKS, 0, 1);
                 float draw = Mth.sin(t * Mth.PI);
-                stack.translate(side * (knife ? -.08F : .032F) * draw, (knife ? .085F : .13F) * draw, (knife ? .035F : .08F) * draw - .12F * t);
+                if (knife) {
+                    stack.translate(side * -.08F * draw, .085F * draw, .035F * draw - .12F * t);
+                } else {
+                    stack.translate(side * -.045F * draw, .065F * draw, .04F * draw - .12F * t);
+                }
                 stack.mulPose(Axis.XP.rotationDegrees(24F * draw - 16F * t));
-                stack.mulPose(Axis.ZP.rotationDegrees(side * (knife ? 18F : -10F) * draw));
+                stack.mulPose(Axis.ZP.rotationDegrees(side * (knife ? 18F : 12F) * draw));
             } else {
                 float lift = Math.min(1, ticks / 6F);
-                stack.translate(-side * .33F * lift, (.21F + .025F * Mth.sin(ticks * .92F)) * lift, .26F * lift);
-                stack.mulPose(Axis.XP.rotationDegrees(32F * lift));
-                stack.mulPose(Axis.ZP.rotationDegrees(side * 28F * lift));
+                stack.translate(-side * .16F * lift, (.12F + .025F * Mth.sin(ticks * .92F)) * lift, .15F * lift);
+                stack.mulPose(Axis.XP.rotationDegrees(24F * lift));
+                stack.mulPose(Axis.ZP.rotationDegrees(side * 15F * lift));
             }
         }
         dispatcher.getItemInHandRenderer().renderItem(player, event.getItemStack(), context, !right, stack, buffers, light);
@@ -89,15 +93,9 @@ public final class EquipmentInHand {
             LocatorScreen.draw(stack, buffers, player, event.getItemStack(), context, !right);
         }
         if (!player.isInvisible()) {
-            if (flare) {
-                stack.translate(-side * .067F, .171F, .054F);
-            } else if (!knife) {
-                stack.translate(-side * .09125F, .17F, .018F);
-            }
-            stack.mulPose(Axis.YP.rotationDegrees(side * (knife ? 10F : 25F)));
-            stack.mulPose(Axis.XP.rotationDegrees(knife ? -74F : -60F));
-            float scale = knife ? .90F : .68F;
-            stack.scale(scale, scale, scale);
+            stack.mulPose(Axis.YP.rotationDegrees(side * 10F));
+            stack.mulPose(Axis.XP.rotationDegrees(-74F));
+            stack.scale(.90F, .90F, .90F);
             float offset = player.getSkin().model() == PlayerSkin.Model.SLIM ? 5.5F : 6F;
             stack.translate(side * offset / 16F, -10F / 16F, 0);
             if (right) {
