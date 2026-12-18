@@ -1,12 +1,12 @@
 package warstuff.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import warstuff.item.BunkerLocatorItem;
 
@@ -14,16 +14,16 @@ import warstuff.item.BunkerLocatorItem;
 final class LocatorScreen {
     private LocatorScreen() {}
 
-    static void draw(PoseStack stack, MultiBufferSource buffers, LocalPlayer player, ItemStack item, int side) {
+    static void draw(PoseStack stack, MultiBufferSource buffers, LocalPlayer player, ItemStack item,
+            ItemDisplayContext context, boolean leftHand) {
         var target = BunkerLocatorItem.lastTarget(item, player.level());
         Font font = Minecraft.getInstance().font;
         stack.pushPose();
-        // Лицевая панель wbunkerlocator в tools/equipment.py.
-        stack.translate(-side * 1.46F / 16, 5.2F / 16, 0);
-        stack.mulPose(Axis.XP.rotationDegrees(-16));
-        stack.mulPose(Axis.YP.rotationDegrees(-side * 26));
-        stack.scale(.43F / 16, .43F / 16, .43F / 16);
-        stack.translate(-.73F, 1, 1.51F);
+        // Используем то же преобразование, что и у корпуса в выбранной руке.
+        Minecraft.getInstance().getItemRenderer().getModel(item, player.level(), player, player.getId())
+                .applyTransform(context, stack, leftHand);
+        stack.scale(1F / 16, 1F / 16, 1F / 16);
+        stack.translate(-.795F, .795F, 1.51F);
         stack.scale(.126F, -.126F, .126F);
         String top = net.minecraft.core.Direction.fromYRot(player.getYRot()).name().substring(0, 1);
         String bottom = "---";

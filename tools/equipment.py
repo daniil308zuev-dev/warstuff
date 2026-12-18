@@ -1,234 +1,340 @@
-"""Generate and validate the equipment models. Run with Python 3.10+ and --test to check."""
+"""Build original WarStuff sprites and relief models with matching pixel boundaries."""
 import json
+from itertools import groupby
+from math import cos, radians, sin
+import struct
 import sys
+import zlib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-OUT_DIR = ROOT / 'src/main/resources/assets/warstuff/models/item'
-MATS = dict(black='black_concrete', steel='polished_deepslate', iron='iron_block',
-            edge='smooth_stone', gunmetal='gray_concrete', white='white_concrete',
-            olive='green_terracotta', army='green_concrete', cloth='green_wool',
-            brown='brown_terracotta', leather='spruce_planks', dark='black_terracotta',
-            gold='gold_block', brass='yellow_terracotta', red='red_concrete',
-            ember='orange_concrete', glow='yellow_concrete', cyan='cyan_terracotta',
-            lime='lime_concrete', glass='dark_prismarine', tape='light_gray_wool',
-            sand='terracotta', label='white_terracotta', foil='light_gray_concrete')
+from uniforms import flare_materials, gear_icons, layer
+from patterns import PALETTE, PATTERNS, icon
+
+ASSETS = Path(__file__).resolve().parents[1] / 'src/main/resources/assets/warstuff'
 SPRITES = dict(wknife='wcombatknife', wknife2='wtacticalknife', wknife3='warmyknife')
 
 
-def box(mat, x, y, z, width, height, depth):
-    """Centre coordinates in pixels, relative to the grip."""
-    return mat, (x, y, z), (width, height, depth)
+def png(rows):
+    def chunk(tag, data):
+        return struct.pack('>I', len(data)) + tag + data + struct.pack('>I', zlib.crc32(tag + data))
+
+    colors = {k: bytes.fromhex(v+'ff') for k, v in PALETTE.items()}
+    colors['.'] = bytes(4)
+    w, h = len(rows[0]), len(rows)
+    assert all(len(row) == w for row in rows)
+    raw = b''.join(b'\0' + b''.join(colors[p] for p in row) for row in rows)
+    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0))
+            + chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b''))
 
 
-def drum(mat, y, r, h, x=0, z=0):
-    # Three nested strips make a stepped octagon. Avoid coplanar faces.
-    return [box(mat, x, y, z, r*2, h, r*1.1),
-            box(mat, x, y, z, r*1.62, h+.014, r*1.62),
-            box(mat, x, y, z, r*1.1, h+.028, r*2)]
+def rectangles(grid, depths):
+    seen = set()
+    out = []
+    for y in range(len(grid)):
+        for x in range(len(grid[y])):
+            if grid[y][x] == '.' or (x, y) in seen:
+                continue
+            d = depths[y][x]
+            w = 1
+            while x + w < len(grid[y]) and grid[y][x+w] != '.' and depths[y][x+w] == d and (x+w, y) not in seen:
+                w += 1
+            h = 1
+            while y + h < len(grid):
+                ok = True
+                for xx in range(x, x+w):
+                    if grid[y+h][xx] == '.' or depths[y+h][xx] != d or (xx, y+h) in seen:
+                        ok = False
+                        break
+                if not ok:
+                    break
+                h += 1
+            out.append((x, y, w, h, d))
+            for yy in range(y, y+h):
+                for xx in range(x, x+w):
+                    seen.add((xx, yy))
+    return out
 
 
-def knife_parts(grip, blade, length):
-    p = [box(grip,0,0,0,5.6,1.63,1.24), box('steel',-3,0,0,.65,1.86,1.52),
-         box('gunmetal',2.92,0,0,.58,3.8,1.75), box('iron',3.4,0,0,.42,2.25,.84)]
-    for x in (-2.15, -1.05, .05, 1.15, 2.25):
-        p.append(box('black',x,0,0,.21,1.7,1.29))
-    for x in (-1.6, 1.7):
-        p.append(box('edge',x,0,0,.31,.31,1.38))
-    p += [box(blade,3.5+length/2,.27,0,length,1.56,.54),
-          box('iron',3.5+length/2,-.71,0,length,.42,.23),
-          box('gunmetal',4.4+length*.34,.57,0,length*.68,.18,.57)]
-    for i in range(5):
-        h = 1.52 - i*.29
-        x = 3.5 + length + .24 + i*.48
-        p.extend([box(blade,x,1.05-h/2,0,.48,h,.48-i*.06),
-                  box('iron',x,.9-h,0,.48,.31,.12)])
-    if grip == 'olive':
-        for i in range(5):
-            p.append(box('steel',4+i*.7,1.13,0,.38,.16,.38))
-    return p
+# One unit of relief corresponds to one painted pixel, before grip scaling.
+# Pitch, pivot on the silhouette and thickness of each horizontal band.
+GRENADE = (2, 2, 3, 4, 4, 4, 6, 8, 9, 9, 9, 8, 8, 7, 6, 4)
+ROUND = (2, 2, 3, 4, 4, 4, 6, 8, 9, 9, 9, 9, 8, 8, 6, 5)
+CAN = (2, 2, 3, 4, 4, 4, 7, 8, 8, 8, 7, 7, 7, 7, 8, 6)
+PROFILES = {
+    'wgrenade': (.48, (8, 10.6), GRENADE),
+    'wgrenadem67': (.47, (7.5, 10.6), ROUND),
+    'wgrenadem67gold': (.47, (7.5, 10.6), ROUND),
+    'wsmokegrenade': (.49, (8, 11), CAN),
+    'wflashbang': (.49, (8, 11), CAN),
+    'wmolotov': (.70, (8, 12), (1,1,1,2,2,4,3,3,5,6,6,6,6,6,6,5)),
+    'wbomb': (.47, (8, 11), (1,1,1,1,1,4,5,8,10,10,10,10,10,8,6,4)),
+    'wdynamite': (.62, (8, 11), (1,1,1,1,2)+(4,)*11),
+    'wdynamitebundle': (.59, (7.5, 11), (1,1,1,1,3,4,4,5,5,4,4,5,5,4,3,3)),
+    'wbunkerlocator': (.53, (8, 12), (2,2,2,2,2,4,5,5,5,5,5,5,5,5,5,4)),
+    'wbigmedkit': (.65, (8, 11), (6,2,2,2)+(6,)*12),
+    'wsmallmedkit': (.6, (8, 11), (6,6,2,2,2)+(6,)*11),
+    'wemergencybandage': (.46, (8, 10), (5,)*16),
+    'wpainkiller': (.43, (8, 10), (6,)*16),
+    'wmre': (.49, (8, 10), (3,)*16),
+    'wwatercanteenfull': (.49, (8, 11), (3,4,4,4,5,6)+(7,)*10),
+    'wwatercanteenempty': (.49, (8, 11), (3,4,4,4,5,6)+(7,)*10),
+    **{name: (length, (5, 16), (1,)*32)
+       for name,length in zip(SPRITES, (.49, .505, .52))}
+}
 
 
-def grenade_parts(kind):
-    if kind in ('smoke','flash'):
-        p = drum('foil' if kind=='flash' else 'olive',1.25,2.05,6)
-        for y in (-1.8,4.35):
-            p += drum('steel',y,2.13,.45)
-        p += drum('brass' if kind=='flash' else 'white',3,2.1,1.05)
-        if kind == 'flash':
-            for x in (-.68,.68):
-                for y in (-.98,.33,1.64):
-                    p.append(box('black',x,y,0,.66,.68,4.14))
-        else:
-            p += [box('label',0,.42,2.07,2.12,2.8,.12)]
-            for y in (0,.42,.84):
-                p.append(box('army',0,y,2.15,1.58,.2,.08))
-        top = 4.65
-    elif kind == 'mk2':
-        p = drum('black',.8,1.96,4.75)
-        for y, r in [(-1,2.2),(.27,2.48),(1.54,2.52),(2.81,2.21),(4.08,1.72)]:
-            p += drum('olive' if y < 4 else 'army',y,r,1.12)
-            for x in (-.56,.56):
-                p.append(box('black',x,y,0,.11,1.13,r*2+.06))
-                p.append(box('black',0,y,x,r*2+.06,1.13,.11))
-        top = 4.69
-    else:
-        mat = 'gold' if kind=='gold' else 'army'
-        p = []
-        for y,r,h in [(-1.75,1.5,.6),(-1.04,2.26,.83),(.78,2.76,2.82),
-                      (2.59,2.26,.83),(3.3,1.5,.6)]:
-            p += drum(mat,y,r,h)
-        p += drum('dark' if kind=='gold' else 'brass',1.3,2.79,.41)
-        top = 3.65
-    p += [box('steel',0,top+.59,0,2.12,1.38,1.8),
-          box('edge',-.9,top+1.38,0,4,.32,1.1),
-          box('gunmetal',-2.85,top-1.11,0,.36,5.12,1.13),
-          box('iron',.59,top+.8,0,.31,.31,2.65)]
-    # Open pin loop, visible from the palm side.
-    for x in (.47,2.28):
-        p.append(box('iron',x,top-.12,1.38,.22,1.89,.23))
-    for y in (top+.8,top-1.04):
-        p.append(box('iron',1.38,y,1.38,1.85,.22,.23))
-    return p
-
-def medkit_parts(body, large):
-    w, h = (11, 7.5) if large else (8.5, 6)
-    p = [box(body,0,1,0,w,h,4.4),box('gunmetal',0,1,0,w+.09,.34,4.51),
-         box('steel',0,h/2+2.34,0,3.8,.56,.78)]
-    for sign in (-1,1):
-        p += [box('steel',1.65*sign,h/2+1.65,0,.5,1.4,.78),
-              box('iron',w*.36*sign,1.28,2.29,.75,1.18,.34),
-              box('red',0,1,2.28*sign,1.14,3.58,.22),
-              box('red',0,1,2.27*sign,3.58,1.14,.28)]
-        for y in (1-h/2+.5,1+h/2-.5):
-            p.append(box('gunmetal',(w/2-.48)*sign,y,0,1.06,1.08,4.56))
-    return p
+def thickness(name, x, y, width, left, right):
+    if name in SPRITES:
+        return 2.4 if x < 10 else 3.4 if x < 12 else .85
+    if name.startswith('wgrenade') or name in ('wflashbang', 'wsmokegrenade'):
+        if y < 6 and (x < 4 or x >= 9):
+            return 1.4
+    if name == 'wmolotov' and (y <= 4 or (x < 5 and y < 9)):
+        return 1.15
+    if name == 'wbunkerlocator':
+        if 7 <= y <= 13 and 2 <= x <= 10:
+            return 5.55
+        if x in (12,13) and y in (7,8,10,11,12):
+            return 5.8
+        return width
+    if name == 'wdynamitebundle' and y >= 5 and width == 4:
+        return 5 if 5 <= x <= 9 else 4
+    edge = min(x-left, right-x)
+    if name == 'wgrenade' and y in (8,11):
+        return width - 2
+    if name not in ('wbigmedkit','wsmallmedkit','wmre') and width >= 5:
+        return width - (3 if edge == 0 else 1 if edge == 1 else 0)
+    return width
 
 
-def canteen_parts(full):
-    p = [box('olive',0,1,0,5.6,5.6,3.5),box('cloth',0,.9,0,6.35,4,3.2),
-         box('army',0,1,0,4.6,5.8,3.9),box('iron',0,4.2,0,1.78,.65,1.78),
-         box('black',0,4.72,0,2.05,.55,2.05),
-         box('brass',0,.7,2.02,1.44,.81,.24)]
-    for side in (-1,1):
-        p.append(box('brown',side*2.08,1,0,.58,6,4.08))
-    p += [box('dark',1.74,4.8,0,1.6,.33,.41),box('dark',2.45,3.84,0,.3,2,.41)]
-    if full:
-        p += drum('gunmetal',5.31,1.2,.72)
-    else:
-        p += drum('gunmetal',3.08,.82,.6,3.39)
-    return p
+def knife_sections(rows, depths):
+    """Keep texture coordinates, but split the blade wherever its cross-section changes."""
+    spans = []
+    for x, column in enumerate(zip(*rows)):
+        occupied = [i for i, pixel in enumerate(column) if pixel != '.']
+        if not occupied:
+            spans.append(None)
+            continue
+        y, h = occupied[0], len(occupied)
+        d = depths[y][x]
+        assert occupied[-1] == y+h-1 and all(depths[v][x] == d for v in occupied), x
+        spans.append((y, h, d))
+
+    x = 0
+    for span, columns in groupby(spans):
+        w = len(list(columns))
+        if span:
+            y, h, d = span
+            yield x, y, w, h, d
+        x += w
 
 
-def dynamite_parts(bundle):
-    p = []
-    for x in ((-2.21,0,2.21) if bundle else (0,)):
-        p += drum('red',1.1,1.08,8,x)
-        p += drum('dark',5.2,.95,.27,x)
-    for y in (-1,3):
-        p.append(box('gunmetal',0,y,0,6.72 if bundle else 2.26,.75,2.3))
-    return p + [box('sand',0,5.88,0,.35,1.34,.35),
-                box('sand',.39,6.44,0,1.08,.35,.35),box('ember',.96,6.47,0,.45,.5,.5)]
+def shape(name, rows):
+    pitch, (px, py), profile = PROFILES[name]
+    unit_y = pitch * .78 if name in SPRITES else pitch
 
+    def model_x(column):
+        dx = column - px
+        if name in SPRITES:
+            # Stretch only the grip (columns 0..9) about its pivot at column 5.
+            # Shift the guard and blade together, preserving their pixel pitch.
+            dx += .36 * min(dx, 5)
+        return 8 + dx * pitch
 
-def molotov_parts():
-    return (drum('glass',.68,1.84,6.8)+drum('army',4.42,1.39,.8)
-            + drum('olive',6.08,.77,2.64)+drum('army',7.4,.96,.44)
-            + drum('sand',1.2,1.9,2.79)+drum('red',1.42,1.97,.59)
-            + [box('tape',0,7.88,0,1.4,.95,1.38),box('tape',-.74,7.57,0,1,1,.75),
-               box('ember',-.46,8.96,0,1.45,1.62,1.24),box('glow',-.27,9.85,0,.72,1.24,.82),
-               box('glow',-.62,8.74,.61,.8,1,.27)])
-
-
-def bunker_parts():
-    p = [box('gunmetal',0,1,0,8,6,2.3), box('black',0,1,0,7.51,5.45,2.58),
-         box('army',-.73,1,1.31,5.5,4.5,.15),box('glass',-.73,1,1.4,5.14,4.14,.14),
-         box('black',-3,5.6,0,.46,3.35,.55),box('brass',-3,7.23,0,.6,.54,.67)]
-    for y,mat in [(2.6,'lime'),(1.45,'iron'),(.3,'iron'),(-.85,'ember')]:
-        p.append(box(mat,2.79,y,1.38,.88,.68,.26))
-    return p
-
-
-def make_models():
-    parts = dict(wknife=knife_parts('dark','edge',6.4), wknife2=knife_parts('black','gunmetal',7.3),
-                 wknife3=knife_parts('olive','steel',8.4), wgrenade=grenade_parts('mk2'),
-                 wgrenadem67=grenade_parts('m67'), wgrenadem67gold=grenade_parts('gold'),
-                 wsmokegrenade=grenade_parts('smoke'), wflashbang=grenade_parts('flash'),
-                 wmolotov=molotov_parts(), wsmallmedkit=medkit_parts('white',False),
-                 wbigmedkit=medkit_parts('olive',True), wwatercanteenfull=canteen_parts(True),
-                 wwatercanteenempty=canteen_parts(False), wbunkerlocator=bunker_parts(),
-                 wdynamite=dynamite_parts(False), wdynamitebundle=dynamite_parts(True))
-    parts['wbomb'] = (drum('steel',1,2.8,3.6)+drum('gunmetal',1,2.3,4.8)
-                      + drum('black',1,1.45,5.6)+drum('iron',4.1,.81,.75)
-                      + [box('brown',0,4.94,0,.47,1.3,.46),box('ember',0,5.7,0,.53,.5,.53)])
-    parts['wpainkiller'] = (drum('white',.85,1.54,4.6)+drum('red',3.55,1.63,.88)
-                            +drum('cyan',1,1.58,1.61)+[box('white',0,1,1.62,.65,.66,.23)])
-    parts['wemergencybandage'] = [box('tape',0,1,0,6,4,2.3),box('white',0,1,0,4.3,4.22,2.38),
-                                  box('red',0,1,1.2,.69,2,.18),box('red',0,1,1.2,2,.69,.22)]
-    parts['wmre'] = [box('sand',0,1,0,6.3,7.5,1.65),box('brown',0,4.77,0,6.55,.61,1.13),
-                    box('brown',0,-2.77,0,6.55,.61,1.13),box('label',0,.2,.9,4.39,2.76,.2)]
-    for y in (.9,.4,-.1,-.6):
-        parts['wmre'].append(box('dark',0,y,1.04,3.4,.21,.11))
-    for k in (-1,1):
-        parts['wmre'].append(box('dark',0,3,k*.84,4.9,.61,.12))
-    return {name:build_model(name,boxes) for name,boxes in parts.items()}
+    depths = []
+    for y, row in enumerate(rows):
+        left = len(row) - len(row.lstrip('.'))
+        right = len(row.rstrip('.')) - 1
+        depths.append([thickness(name, x, y, profile[y], left, right) if ch != '.' else 0
+                       for x, ch in enumerate(row)])
+    elements = []
+    size = len(rows)
+    assert all(len(row) == size for row in rows)
+    coverage = [[0]*size for _ in rows]
+    rects = knife_sections(rows, depths) if name in SPRITES else rectangles(rows, depths)
+    for x, y, w, h, d in rects:
+        assert d > 0, (name, x, y)
+        for v in range(y, y+h):
+            for u in range(x, x+w):
+                coverage[v][u] += 1
+        # The front/back follow the entire drawing. Sides sample the same
+        # uninterrupted run, so bands and marks continue around a curved body.
+        i, k = x, x+w
+        while i and all(row[i-1] != '.' for row in rows[y:y+h]):
+            i -= 1
+        while k < size and all(row[k] != '.' for row in rows[y:y+h]):
+            k += 1
+        trim = 1 if k-i >= 4 else 0
+        sides = [i+trim, y, k-trim, y+h]
+        uv = dict(south=[x,y,x+w,y+h], north=[x+w,y,x,y+h],
+                  west=sides, east=sides, up=[x,y,x+w,y+1], down=[x,y+h-1,x+w,y+h])
+        # Centre the grip, guard and taper on one axis, even for an asymmetric drawing.
+        pivot_y = y + h/2 if name in SPRITES else py
+        start = (model_x(x), 8+(pivot_y-y-h)*unit_y, 8-d*pitch/2)
+        end = (model_x(x+w), 8+(pivot_y-y)*unit_y, 8+d*pitch/2)
+        elements.append({'from':[round(t,4) for t in start], 'to':[round(t,4) for t in end],
+                         'faces':{f:dict(texture='#art',uv=[p*16/size for p in coords]) for f,coords in uv.items()}})
+    for y, row in enumerate(rows):
+        assert coverage[y] == [int(c != '.') for c in row], name
+    return elements
 
 
 def transform(rot, shift, scale):
     return dict(rotation=rot, translation=shift, scale=[scale]*3)
 
 
-def build_model(name, parts):
+def grip(name):
+    """Translations from the hand origin, in model pixels. Minecraft mirrors X."""
+    if name.startswith('wknife'):
+        # Move toward the wrist along the arm, keeping the guard above the palm.
+        return [-.672, .012, .238]
+    # The palm masks the lower edge. Give deep bodies clearance behind it.
+    if name.startswith('wgrenade') or name in ('wsmokegrenade','wflashbang','wbomb'):
+        return [-1.93, 4.05, -1.32]
+    if name == 'wmolotov':
+        return [-1.93, 4.12, -1.30]
+    if name in ('wbigmedkit','wsmallmedkit','wbunkerlocator'):
+        return [-2.04, 4.57, -.94]
+    if name in ('wwatercanteenempty','wwatercanteenfull'):
+        return [-1.99, 3.90, -1.08]
+    return [-2.02, 3.87, -.80]
+
+
+def build_model(name, rows):
     knife = name.startswith('wknife')
     big = name in ('wbigmedkit','wsmallmedkit','wbunkerlocator')
-    scale = .43 if knife or big or name=='wmolotov' else .5
+    scale = .82 if knife else .43 if big or name=='wmolotov' else .5
     # In first person the origin is the centre of the hand. Mirroring the blade
     # requires reversing the X axis, unlike the symmetrical upright objects.
     display = {}
     for hand, sign in [('righthand',1),('lefthand',-1)]:
-        fp = [7,119 if sign==1 else -61,21*sign] if knife else [-9,-22,5]
-        tp = [90,84 if sign==1 else -96,0] if knife else [90,0,0]
+        # Follow the arm yaw in EquipmentInHand. Minecraft mirrors the 10° offset on the left.
+        fp = [0,90*sign + 10,85*sign] if knife else [-8,-21,6]
+        tp = [90,90 if sign==1 else -90,-6*sign] if knife else [90,0,0]
         if name == 'wbunkerlocator':
             fp = [-16,-26,0]
-        display['firstperson_'+hand] = transform(fp,[-1.46,3.16 if knife else 5.2 if big else 4.23,0],scale)
-        display['thirdperson_'+hand] = transform(tp,[0,-.55 if knife else 1.65,1.38 if knife else 1.55],.59 if knife else .64)
+        display['firstperson_'+hand] = transform(fp,grip(name),scale)
+        display['thirdperson_'+hand] = transform(tp,[0,-2 if knife else 1.65,1.7 if knife else 1.55],.74 if knife else .64)
     display['ground'] = transform([0,0,0],[-1 if knife else 0,1,0],.48)
     display['fixed'] = transform([0,0,0],[-4 if knife else 0,-1,0],.7 if knife else 1)
     display['head'] = transform([0,0,0],[0,12,0],.67)
     sprite = 'warstuff:item/'+SPRITES.get(name,name)
-    textures = {'particle':sprite,'layer0':sprite}
-    elements = []
-    for mat, xyz, whd in parts:
-        textures[mat] = 'minecraft:block/'+MATS[mat]
-        frm,to = [[round(8+p+s*d/2,4) for p,d in zip(xyz,whd)] for s in (-1,1)]
-        faces = {f:dict(texture='#'+mat,uv=[0,0,8,8]) for f in ('north','south','east','west','up','down')}
-        elements.append({'from':frm,'to':to,'faces':faces})
-    base = dict(textures=textures,display=display,elements=elements,render_type='minecraft:solid')
+    art = 'warstuff:item/'+name+'_edge' if knife else sprite
+    base = dict(textures=dict(art=art, particle=sprite),display=display,
+                elements=shape(name,rows),render_type='minecraft:solid')
     gui = {'parent':'minecraft:item/generated','textures':{'layer0':sprite}}
     return dict(loader='neoforge:separate_transforms',textures={'layer0':sprite,'particle':sprite},
                 base=base,perspectives={'gui':gui},display=display)
 
 
-def main():
-    models = make_models()
-    assert len(models)==20
-    for name,model in models.items():
-        base = model['base']
-        assert base['elements'] and len(base['display']) == 7
-        assert (OUT_DIR.parents[1]/'textures/item'/(SPRITES.get(name,name)+'.png')).exists()
-        for el in base['elements']:
-            for lo,hi in zip(el['from'],el['to']):
-                assert -16 <= lo < hi <= 32, (name,el)
-            for face in el['faces'].values():
-                assert face['texture'][1:] in base['textures']
-        path = OUT_DIR/(name+'.json')
-        if '--test' in sys.argv:
-            assert json.loads(path.read_text('utf8')) == model, name
+def emit(path, content):
+    if '--test' in sys.argv:
+        if path.suffix == '.json':
+            assert json.loads(path.read_text('utf-8')) == json.loads(content), path
         else:
-            # One line per cuboid keeps generated diffs local.
-            data = json.dumps(model, separators=(',',':')).replace('{"from":','\n    {"from":')
-            path.write_text(data+'\n',encoding='utf8',newline='\n')
-    print(len(models),'models OK')
+            assert path.read_bytes() == content, path
+    else:
+        path.write_bytes(content)
+
+
+def main():
+    assert len(PATTERNS) == 20 and set(PATTERNS) == set(PROFILES)
+    assert len(rectangles(['#'*16]+['#'+'.'*14+'#']*14+['#'*16],[[1]*16]*16)) == 4
+    for code in ('f','s','d'):
+        torso = layer(code,1)
+        assert all(torso[y][48:52] == '....' for y in range(16,20)), 'Floating cuff'
+    for _, material in flare_materials():
+        assert len(material) == 16 and all(len(row)==16 for row in material)
+    for name,rows in PATTERNS.items():
+        model = build_model(name,rows)
+        right = model['display']['firstperson_righthand']['translation']
+        left = model['display']['firstperson_lefthand']['translation']
+        # The renderer flips X once. A negative sign here on just one side would flip it twice.
+        assert left == right == grip(name), name
+        x,y,z = right
+        if name.startswith('wknife'):
+            assert .20 <= z <= .28, (name, 'grip depth', z)
+            for e in model['base']['elements']:
+                assert abs(e['from'][1] + e['to'][1] - 16) < .001, name
+                assert abs(e['from'][2] + e['to'][2] - 16) < .001, name
+            handle, = (p for p in model['base']['elements'] if p['from'][0] < 8 < p['to'][0])
+            assert abs(handle['from'][0] + handle['to'][0] - 16) < .001, name
+            length = handle['to'][0] - handle['from'][0]
+            # Cancel the vanilla layer's +2 px forward offset to centre the handle.
+            assert model['display']['thirdperson_righthand']['translation'][1] == -2, name
+            # Minecraft negates yaw and roll on the left. Reverse local +X as well.
+            for view in ('firstperson_', 'thirdperson_'):
+                r = model['display'][view+'righthand']
+                l = model['display'][view+'lefthand']
+                pitch, yaw, roll = r['rotation']
+                assert all(abs(a-b) < 1e-9 for a,b in zip(l['rotation'], [pitch, yaw-180, -roll])), (name,view)
+                assert l['scale'] == r['scale'] and l['translation'] == r['translation'], name
+            fp_scale = model['display']['firstperson_righthand']['scale'][0]
+            assert 5.4 <= length * fp_scale <= 5.9, (name, length * fp_scale)
+            # Rx Ry Rz applied to the blade (+X) and its cutting edge (-Y).
+            for hand, side in (('righthand', 1), ('lefthand', -1)):
+                pitch, yaw, roll = map(radians, model['display']['firstperson_'+hand]['rotation'])
+                yaw, roll = side * yaw, side * roll
+                cp, sp = cos(pitch), sin(pitch)
+                cy, sy = cos(yaw), sin(yaw)
+                cr, sr = cos(roll), sin(roll)
+                edge_x = cy * sr
+                hx, hy, hz = cy*cr, cp*sr + sp*sy*cr, sp*sr - cp*sy*cr
+                edge_y = -cp*cr + sp*sy*sr
+                edge_z = -sp*cr - cp*sy*sr
+                yaw_arm, pitch_arm = radians(10), radians(74)
+                # The edge should have no sideways component across the wrist.
+                lateral = edge_x*cos(yaw_arm) - side*edge_z*sin(yaw_arm)
+                assert abs(lateral) < 1e-6, (name, hand, 'edge across wrist', lateral)
+                assert -.02 < side*hx < 0 and hy > .97, (name, hand, 'tip')
+                assert -.105 < hz < -.069, (name, hand, 'hz')
+                assert -.105 < edge_y < -.069, (name, hand, 'edge_y')
+                assert edge_z < -.97, (name, hand, 'edge_z')
+                # The palm plane follows the vanilla arm in EquipmentInHand.
+                # Its surface is 2 skin pixels from the pivot, scaled by .90.
+                nx = side * sin(yaw_arm) * cos(pitch_arm)
+                ny = sin(pitch_arm)
+                nz = cos(yaw_arm) * cos(pitch_arm)
+                gx = side * x + hx * length / 2 * fp_scale
+                gy = y + hy * length / 2 * fp_scale
+                gz = z + hz * length / 2 * fp_scale
+                dist = nx*gx + ny*gy + nz*gz - 1.8
+                assert .65 <= dist <= 1.02, (name, hand, 'guard clearance', dist)
+                assert -.8 <= side * gx <= -.5, (name, hand, 'guard lateral', side * gx)
+                # The guard's lower corner can still clip even if its centre clears the hand.
+                guard = next(e for e in model['base']['elements'] if e['from'][0] == handle['to'][0])
+                half_span = (guard['to'][1] - 8) * fp_scale
+                half_depth = (guard['to'][2] - 8) * fp_scale
+                across = abs(nx*edge_x + ny*edge_y + nz*edge_z)
+                depth = abs(nx*sy - ny*sp*cy + nz*cp*cy)
+                clearance = dist - half_span*across - half_depth*depth
+                assert clearance >= 0, (name, hand, 'guard intersects palm', clearance)
+                nx, ny, nz = sy, -sp*cy, cp*cy
+                vx, vy, vz = -side * (.315 + x/16), .324 - y/16, .625 - z/16
+                facing = abs(nx*vx + ny*vy + nz*vz) / (vx*vx + vy*vy + vz*vz)**.5
+                assert .15 < facing < .6, (name, hand, 'blade too flat or edge-on')
+        else:
+            assert -3.0 <= x <= -1.6 and 3.0 <= y <= 5.5 and -1.6 <= z < 0, (name,right)
+        for part in model['base']['elements']:
+            assert all(-16 <= a < b <= 32 for a,b in zip(part['from'],part['to'])), name
+            for face in part['faces'].values():
+                assert all(0 <= p <= 16 for p in face['uv']), name
+        data = json.dumps(model, separators=(',',':')).replace('{"from":','\n    {"from":')
+        emit(ASSETS/'models/item'/(name+'.json'),(data+'\n').encode())
+        emit(ASSETS/'textures/item'/(SPRITES.get(name,name)+'.png'),png(icon(name)))
+        if name in SPRITES:
+            emit(ASSETS/'textures/item'/(name+'_edge.png'),png(rows))
+    for name,rows in gear_icons():
+        assert len(rows)==16 and all(len(row)==16 for row in rows), name
+        emit(ASSETS/'textures/item'/(name+'.png'),png(rows))
+    for name,rows in flare_materials():
+        emit(ASSETS/'textures/item'/(name+'.png'),png(rows))
+    for code in ('f','s','d','mask'):
+        material = 'wgasmask' if code == 'mask' else 'w'+code+'armor'
+        for number in (1,2):
+            rows = layer(code,number)
+            emit(ASSETS/'textures/models/armor'/f'{material}_layer_{number}.png',png(rows))
+    print(len(PATTERNS),'models OK')
 
 
 if __name__ == '__main__':
