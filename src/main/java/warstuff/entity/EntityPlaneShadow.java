@@ -25,6 +25,8 @@ public class EntityPlaneShadow extends Entity {
     public static final int DURATION = 110;
     public static final double SPEED = 0.55;
     public static final double START_OFFSET = 32.0;
+    /** Тик от взрыва ракеты до сброса припасов: round(START_OFFSET / SPEED) = 58. */
+    public static final int DROP_DELAY_TICKS = (int) Math.round(START_OFFSET / SPEED);
     /** Высота тени относительно зенита ракеты (зенит 3.3 - примерно 120 блоков над игроком). */
     public static final double ALTITUDE_ABOVE_APEX = 30.0;
     /** Громкость гула: при высоте ~150 блоков обычные 4.0 (радиус 64) не слышны. */

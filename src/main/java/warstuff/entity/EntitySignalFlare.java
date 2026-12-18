@@ -27,7 +27,7 @@ import warstuff.registry.WEntities;
  * Сигнальная ракета (3.3): красная ракета, выпущенная из ракетницы, за 3.5 секунды
  * поднимается на {@link #RISE_HEIGHT} блоков в небо (до ~120 блоков над игроком, с
  * плавным замедлением к зениту), оставляя красный искристый след и дым. На зените
- * взрывается большим красным залпом: несколько волн красно-оранжевых искр, белые
+ * взрывается большим красным залпом: облако красно-оранжевых искр, белые
  * вспышки, дым и громкий хлопок; ещё {@link #LINGER_TICKS} тиков осыпаются падающие
  * красные угольки. Вспышка вызывает самолёт-сбросчик ({@link EntityPlaneShadow}) и
  * сброс припасов на парашюте ({@link EntitySupplyDrop}) и ставит временный источник
@@ -66,6 +66,8 @@ public class EntitySignalFlare extends Entity {
     private double apexY;
     @Nullable
     private BlockPos lightPos;
+    /** Сброс припасов отложен на DROP_DELAY_TICKS тиков после взрыва (переживает сохранение). */
+    private boolean dropPending;
 
     public EntitySignalFlare(EntityType<? extends EntitySignalFlare> type, Level level) {
         super(type, level);
@@ -136,6 +138,11 @@ public class EntitySignalFlare extends Entity {
             }
         } else {
             this.emitLinger(serverLevel);
+            // Задержку отсчитывает ракета, поскольку тень самолёта не сохраняется в чанке.
+            if (this.dropPending && this.age - RISE_TICKS >= EntityPlaneShadow.DROP_DELAY_TICKS) {
+                this.dropPending = false;
+                EntitySupplyDrop.spawn(serverLevel, this.getX(), this.getZ());
+            }
         }
         this.age++;
         this.entityData.set(DATA_AGE, this.age);
@@ -175,9 +182,9 @@ public class EntitySignalFlare extends Entity {
         Vec3 c = this.position();
         bursts++;
         lastBurstY = c.y;
-        this.playBurst(level, c, 1.0F);
+        this.playBurst(level, c);
         level.playSound(null, c.x, c.y, c.z, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST,
-                SoundSource.PLAYERS, 12.0F, 0.85F);
+                SoundSource.PLAYERS, 18.0F, 0.9F);
         level.playSound(null, c.x, c.y, c.z, SoundEvents.FIREWORK_ROCKET_TWINKLE,
                 SoundSource.PLAYERS, 8.0F, 1.0F);
 
@@ -186,36 +193,35 @@ public class EntitySignalFlare extends Entity {
             level.setBlock(candidate, Blocks.LIGHT.defaultBlockState(), Block.UPDATE_CLIENTS);
             this.lightPos = candidate;
         }
-        EntitySupplyDrop.spawn(level, c.x, c.z);
+        // Сброс сработает и в измерении без неба, где нет тени самолёта.
+        this.dropPending = true;
         EntityPlaneShadow.spawn(level, c);
     }
 
-    private void playBurst(ServerLevel level, Vec3 c, float power) {
-        broadcast(level, ParticleTypes.FLASH, c.x, c.y, c.z, 14, 0.2, 0.2, 0.2, 0.0);
+    private void playBurst(ServerLevel level, Vec3 c) {
+        broadcast(level, ParticleTypes.FLASH, c.x, c.y, c.z, 3, 0.2, 0.2, 0.2, 0.0);
         broadcast(level, new DustParticleOptions(COL_WHITE, 4.5F), c.x, c.y, c.z,
-                Math.round(70 * power), 2.4 * power, 2.4 * power, 2.4 * power, 1.2);
+                30, 2.4, 2.4, 2.4, 1.2);
         broadcast(level, new DustParticleOptions(COL_RED, 4.2F), c.x, c.y, c.z,
-                Math.round(160 * power), 4.6 * power, 4.6 * power, 4.6 * power, 1.05);
+                70, 4.6, 4.6, 4.6, 1.05);
         broadcast(level, new DustParticleOptions(COL_ORANGE, 3.6F), c.x, c.y, c.z,
-                Math.round(120 * power), 5.0 * power, 5.0 * power, 5.0 * power, 0.85);
+                55, 5.0, 5.0, 5.0, 0.85);
         broadcast(level, ParticleTypes.FIREWORK, c.x, c.y, c.z,
-                Math.round(130 * power), 3.8 * power, 3.8 * power, 3.8 * power, 1.15);
+                55, 3.8, 3.8, 3.8, 1.15);
         broadcast(level, ParticleTypes.END_ROD, c.x, c.y, c.z,
-                Math.round(90 * power), 3.2 * power, 3.2 * power, 3.2 * power, 0.8);
+                35, 3.2, 3.2, 3.2, 0.8);
         broadcast(level, ParticleTypes.FLAME, c.x, c.y, c.z,
-                Math.round(70 * power), 2.6 * power, 2.6 * power, 2.6 * power, 0.6);
+                25, 2.6, 2.6, 2.6, 0.6);
         broadcast(level, ParticleTypes.SMOKE, c.x, c.y, c.z,
-                Math.round(55 * power), 3.0 * power, 3.0 * power, 3.0 * power, 0.2);
+                20, 3.0, 3.0, 3.0, 0.2);
     }
 
-    /** Осыпающиеся красные угольки после взрыва; на 12-м тике - короткая вторая вспышка. */
+    /** Осыпающиеся красные угольки после взрыва (пониженная нагрузка, вторую вспышку рисует клиент). */
     private void emitLinger(ServerLevel level) {
         int t = this.age - (RISE_TICKS + 1);
-        if (t == 12) {
-            Vec3 c = this.position();
-            playBurst(level, c, 0.55F);
-            level.playSound(null, c.x, c.y, c.z, SoundEvents.FIREWORK_ROCKET_TWINKLE,
-                    SoundSource.PLAYERS, 8.0F, 1.25F);
+        if (t == 17) {
+            level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.FIREWORK_ROCKET_TWINKLE,
+                    SoundSource.PLAYERS, 9.0F, 1.25F);
         }
         double k = Math.max(0.0, 1.0 - (double) t / LINGER_TICKS);
         double fall = 20.0 * ((double) t / LINGER_TICKS);
@@ -224,18 +230,18 @@ public class EntitySignalFlare extends Entity {
         double z = this.getZ();
         double spread = 2.8 + 5.0 * ((double) t / LINGER_TICKS);
         broadcast(level, new DustParticleOptions(COL_RED, 2.2F + 1.2F * (float) k), x, y, z,
-                4, spread, spread * 0.75, spread, 0.07);
+                2, spread, spread * 0.75, spread, 0.07);
         broadcast(level, new DustParticleOptions(COL_ORANGE, 2.4F), x, y, z,
-                3, spread * 0.85, spread * 0.65, spread * 0.85, 0.05);
+                2, spread * 0.85, spread * 0.65, spread * 0.85, 0.05);
         if (t % 2 == 0) {
             broadcast(level, ParticleTypes.SMOKE, x, y - 0.8, z,
-                    2, spread * 0.8, spread * 0.5, spread * 0.8, 0.03);
+                    1, spread * 0.8, spread * 0.5, spread * 0.8, 0.03);
         }
         if (t % 4 == 0) {
             broadcast(level, ParticleTypes.END_ROD, x, y, z,
-                    3, spread * 0.7, spread * 0.6, spread * 0.7, 0.04);
+                    1, spread * 0.7, spread * 0.6, spread * 0.7, 0.04);
             broadcast(level, ParticleTypes.FIREWORK, x, y, z,
-                    3, spread * 0.8, spread * 0.7, spread * 0.8, 0.05);
+                    1, spread * 0.8, spread * 0.7, spread * 0.8, 0.05);
         }
     }
 
@@ -270,6 +276,7 @@ public class EntitySignalFlare extends Entity {
         tag.putDouble("StartY", this.startY);
         tag.putDouble("StartZ", this.startZ);
         tag.putDouble("ApexY", this.apexY);
+        tag.putBoolean("DropPending", this.dropPending);
         if (this.lightPos != null) {
             tag.putLong("Light", this.lightPos.asLong());
         }
@@ -284,6 +291,8 @@ public class EntitySignalFlare extends Entity {
         this.apexY = tag.contains("ApexY") ? tag.getDouble("ApexY") : this.startY + RISE_HEIGHT;
         this.burst = this.age > RISE_TICKS;
         this.entityData.set(DATA_AGE, this.age);
+        // В 3.3.0 ящик уже появлялся при взрыве. Отсутствующий флаг означает, что повторять сброс нельзя.
+        this.dropPending = tag.getBoolean("DropPending");
         if (tag.contains("Light")) {
             this.lightPos = BlockPos.of(tag.getLong("Light"));
         }

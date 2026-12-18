@@ -45,6 +45,7 @@ public class PlaneShadowRenderer extends EntityRenderer<EntityPlaneShadow> {
             MultiBufferSource buffer, int packedLight) {
         float age = entity.age() + partialTicks;
         poseStack.pushPose();
+        DistantEffectHelper.pullWithinFog(entity, partialTicks, poseStack);
         poseStack.translate(0.0, Mth.sin(age * 0.22F) * 0.25F, 0.0);
         PoseStack.Pose pose = poseStack.last();
 

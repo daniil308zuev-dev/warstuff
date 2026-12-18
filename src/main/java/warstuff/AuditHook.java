@@ -21,6 +21,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -740,7 +741,7 @@ public final class AuditHook {
     /**
      * Ракетница и сброс припасов (3.1): выстрел из ракетницы (событие signal_flare), ракета
      * взлетает, на зените ставит временный свет, в небе появляется тень самолёта, а на
-     * высоте 64 блока - военный ящик с парашютом; ящик садится в блок wsupplycrate с лутом
+     * высоте 105 блоков - военный ящик с парашютом; ящик садится в блок wsupplycrate с лутом
      * и меткой airdrop, открытие даёт airdrop_opened, свет после ракеты убирается.
      */
     private static void checkAirdrop() {
@@ -774,6 +775,10 @@ public final class AuditHook {
         BlockPos lightAt = null;
         double maxFlareY = launchY;
         int flareTicks = 0;
+        int burstTick = -1;
+        boolean dropTiming = true;
+        boolean dropSave = false;
+        boolean overhead = false;
         for (int i = 0; i < EntitySignalFlare.RISE_TICKS + EntitySignalFlare.LINGER_TICKS + 25; i++) {
             List<EntitySignalFlare> flares = level.getEntitiesOfClass(EntitySignalFlare.class, wideArea());
             if (flares.isEmpty()) {
@@ -783,6 +788,29 @@ public final class AuditHook {
                 sawFlare = true;
                 flare.tick();
                 flareTicks++;
+                if (flare.isBurst() && burstTick < 0) {
+                    burstTick = flareTicks;
+                    // В новом мире сохраняем ожидающий сброс, в старом не повторяем уже сделанный.
+                    CompoundTag saved = flare.saveWithoutId(new CompoundTag());
+                    EntitySignalFlare copy = new EntitySignalFlare(level, player);
+                    copy.load(saved);
+                    dropSave = copy.saveWithoutId(new CompoundTag()).getBoolean("DropPending");
+                    saved.remove("DropPending");
+                    copy.load(saved);
+                    dropSave &= !copy.saveWithoutId(new CompoundTag()).getBoolean("DropPending");
+                }
+                int sinceBurst = burstTick < 0 ? -1 : flareTicks - burstTick;
+                if (sinceBurst > 0) {
+                    for (EntityPlaneShadow shadow : level.getEntitiesOfClass(EntityPlaneShadow.class, wideArea())) {
+                        shadow.tick();
+                        if (sinceBurst == 58) {
+                            overhead = Math.abs(shadow.getX() - flare.getX()) < EntityPlaneShadow.SPEED / 2;
+                            dropSave &= !flare.saveWithoutId(new CompoundTag()).getBoolean("DropPending");
+                        }
+                    }
+                }
+                int expectedDrops = sinceBurst >= 58 ? 1 : 0;
+                dropTiming &= level.getEntitiesOfClass(EntitySupplyDrop.class, wideArea()).size() == expectedDrops;
                 maxFlareY = Math.max(maxFlareY, flare.getY());
                 BlockPos at = flare.blockPosition();
                 if (!sawLight && level.getBlockState(at).is(Blocks.LIGHT)) {
@@ -847,7 +875,7 @@ public final class AuditHook {
                     }
                 }
             }
-            lootOk = filled >= 5 && AirdropLoot.isAirdrop(crate);
+            lootOk = filled >= 7 && filled <= 8 && AirdropLoot.isAirdrop(crate);
         }
         boolean opened = false;
         if (target != null && cratePlaced) {
@@ -866,12 +894,14 @@ public final class AuditHook {
         boolean redBurst = burstHigh && burstLong;
         boolean ok = tooltips && launched && sawFlare && flareHigh && redBurst && flareGone
                 && sawLight && lightCleared && planeHigh && high && firmGround && dropSpawned
+                && dropTiming && overhead && dropSave
                 && dropLanded && slowDescent && cratePlaced && lootOk && noFlare && opened;
         System.out.println("WARSTUFF-AUDIT smoke airdrop " + ok
                 + " (launch=" + launched + ", flareHigh=" + (sawFlare && flareHigh)
                 + ", redBurst=" + (burst && redBurst) + ", linger=" + burstLong
                 + ", light=" + (sawLight && lightCleared) + ", planeHigh=" + planeHigh
                 + ", high=" + (high && firmGround) + ", drop=" + (dropSpawned && dropLanded && cratePlaced)
+                + ", dropTiming=" + (dropTiming && overhead) + ", dropSave=" + dropSave
                 + ", parachute=" + slowDescent + ", loot=" + lootOk + ", noflare=" + noFlare
                 + ", opened=" + opened + ", tooltips=" + tooltips + ")");
     }
