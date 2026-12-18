@@ -953,7 +953,8 @@ public final class AuditHook {
                 }
             }
         }
-        boolean loot = tagged && filled >= 5;
+        // RuinsLoot: три обязательные стопки, до трёх случайных и одна или две из пула.
+        boolean loot = tagged && filled >= 4 && filled <= 8;
         clickBlock(chestPos);
         boolean opened = WTriggers.fired("ruins_looted") > 0;
         level.removeBlock(chestPos, false);
@@ -963,7 +964,7 @@ public final class AuditHook {
                 + " (feature=" + featureReg + ", layout=" + layout + " (canvas=" + canvas
                 + ", roof=" + roof + ", barricade=" + barricade + "/" + barricadeKc
                 + ", sandbags=" + sandbags + ", nets=" + nets + ", cobwebs=" + cobwebs
-                + ", campfire=" + campfire + "), chest=" + chest + ", loot=" + loot
+                + ", campfire=" + campfire + "), chest=" + chest + ", filled=" + filled + ", loot=" + loot
                 + ", opened=" + opened + ")");
     }
 

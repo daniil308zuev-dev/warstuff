@@ -13,27 +13,11 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import warstuff.entity.EntitySignalFlare;
 
-/**
- * Рендер сигнальной ракеты (3.3): яркий красный билборд с ракетой, белой полосой,
- * пламенем и красным ореолом, а под ним - вытянутый светящийся красно-оранжевый след
- * ({@code flare_trail.png}) длиной до 11 блоков, чтобы подъём ракеты на 120 блоков был
- * хорошо виден с земли. Текстуры эмиссивные (не зависят от освещения) и повёрнуты к
- * камере. После взрыва вместо ракеты на ~2.2 секунды разворачивается большая красная
- * звезда-вспышка ({@code flare_burst.png}) с белым ядром и второй пульсацией-мерцанием;
- * дальше остаются только частицы залпа и падающие угольки.
- *
- * <p>На старте размер и яркость зависят от расстояния до фактической камеры.</p>
- */
+/** Корпус направлен вверх, только вспышка в зените поворачивается к камере. */
 public class SignalFlareRenderer extends EntityRenderer<EntitySignalFlare> {
-    private static final ResourceLocation ROCKET_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath("warstuff", "textures/entity/flare_rocket.png");
     private static final ResourceLocation BURST_TEXTURE =
             ResourceLocation.fromNamespaceAndPath("warstuff", "textures/entity/flare_burst.png");
-    private static final ResourceLocation TRAIL_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath("warstuff", "textures/entity/flare_trail.png");
-    private static final RenderType ROCKET_TYPE = RenderType.entityTranslucentEmissive(ROCKET_TEXTURE);
     private static final RenderType BURST_TYPE = RenderType.entityTranslucentEmissive(BURST_TEXTURE);
-    private static final RenderType TRAIL_TYPE = RenderType.entityTranslucentEmissive(TRAIL_TEXTURE);
     private static final int FULL_BRIGHT = 15728880;
     /** Сколько тиков рисуется звезда взрыва (остальное - частицы). */
     private static final int BURST_RENDER_TICKS = 45;
@@ -44,7 +28,7 @@ public class SignalFlareRenderer extends EntityRenderer<EntitySignalFlare> {
 
     @Override
     public ResourceLocation getTextureLocation(EntitySignalFlare entity) {
-        return ROCKET_TEXTURE;
+        return entity.isBurst() ? BURST_TEXTURE : RocketMesh.TEXTURE;
     }
 
     @Override
@@ -58,14 +42,14 @@ public class SignalFlareRenderer extends EntityRenderer<EntitySignalFlare> {
         }
         poseStack.pushPose();
         DistantEffectHelper.pullWithinFog(entity, partialTicks, poseStack);
-        poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
         if (entity.isBurst()) {
+            poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
             float age = entity.age() - (EntitySignalFlare.RISE_TICKS + 1) + partialTicks;
             if (age >= 0 && age < BURST_RENDER_TICKS) {
                 renderBurst(age, nearFade, poseStack, buffer);
             }
         } else {
-            renderRocket(entity, partialTicks, poseStack, buffer, nearFade, distance);
+            RocketMesh.draw(poseStack, buffer, nearFade, distance, entity.age() + partialTicks);
         }
         poseStack.popPose();
     }
@@ -97,32 +81,6 @@ public class SignalFlareRenderer extends EntityRenderer<EntitySignalFlare> {
             quad(star, stack.last(), 255, 255, 255, Math.round(255 * core));
             stack.popPose();
         }
-    }
-
-    private static void renderRocket(EntitySignalFlare entity, float partialTicks, PoseStack stack,
-            MultiBufferSource buffer, float nearFade, float distance) {
-        float flicker = 0.93F + 0.07F * Mth.sin((entity.tickCount + partialTicks) * 1.9F);
-        float scale = flicker * nearFade;
-        float trail = smoothStep((distance - 8.0F) / 30.0F);
-        if (trail > 0) {
-            stack.pushPose();
-            stack.translate(0.0, -0.75F * scale, 0.0);
-            stack.scale(1.25F * flicker * trail, 10.5F * trail, 1.0F);
-            // Узкое начало под соплом и плавный переход к полной ширине шлейфа.
-            VertexConsumer tail = buffer.getBuffer(TRAIL_TYPE);
-            int alpha = Math.round(225 * trail);
-            PoseStack.Pose pose = stack.last();
-            vertex(tail, pose, -0.5F, -1, 0, 1, 255, 255, 255, alpha);
-            vertex(tail, pose, 0.5F, -1, 1, 1, 255, 255, 255, alpha);
-            vertex(tail, pose, 0.18F, 0, 1, 0, 255, 255, 255, alpha);
-            vertex(tail, pose, -0.18F, 0, 0, 0, 255, 255, 255, alpha);
-            stack.popPose();
-        }
-        stack.pushPose();
-        stack.translate(0.0, 0.55F * scale, 0.0);
-        stack.scale(2.0F * scale, 3.8F * scale, 1.0F);
-        quad(buffer.getBuffer(ROCKET_TYPE), stack.last(), 255, 255, 255, Math.round(255 * nearFade));
-        stack.popPose();
     }
 
     private static void quad(VertexConsumer consumer, PoseStack.Pose pose, int r, int g, int b, int a) {

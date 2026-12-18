@@ -7,6 +7,7 @@
     "band": "warstuff:item/wflaregun_band",
     "flare": "warstuff:item/wflaregun_flare"
   },
+  "render_type": "minecraft:solid",
   "gui_light": "front",
   "display": {
     "gui": {
@@ -63,69 +64,69 @@
     "thirdperson_righthand": {
       "rotation": [
         90.0,
-        62.0,
-        6.0
+        82.0,
+        0.0
       ],
       "translation": [
-        1.65,
-        2.2,
-        0.6
+        0.2,
+        0.2,
+        3.0
       ],
       "scale": [
-        0.8,
-        0.8,
-        0.8
+        0.68,
+        0.68,
+        0.68
       ]
     },
     "thirdperson_lefthand": {
       "rotation": [
         90.0,
-        -118.0,
-        -6.0
+        -98.0,
+        -0.0
       ],
       "translation": [
-        1.65,
-        2.2,
-        0.6
+        0.2,
+        0.2,
+        3.0
       ],
       "scale": [
-        0.8,
-        0.8,
-        0.8
+        0.68,
+        0.68,
+        0.68
       ]
     },
     "firstperson_righthand": {
       "rotation": [
-        8.0,
-        108.0,
+        6.0,
+        106.0,
         0.0
       ],
       "translation": [
-        -1.2,
-        4.2,
-        0.8
+        -1.4,
+        4.6,
+        -0.5
       ],
       "scale": [
-        0.72,
-        0.72,
-        0.72
+        0.57,
+        0.57,
+        0.57
       ]
     },
     "firstperson_lefthand": {
       "rotation": [
-        8.0,
-        108.0,
-        0.0
+        6.0,
+        -74.0,
+        -0.0
       ],
       "translation": [
-        -1.2,
-        4.2,
-        0.8
+        -1.4,
+        4.6,
+        -0.5
       ],
       "scale": [
-        0.72,
-        0.72,
-        0.72
+        0.57,
+        0.57,
+        0.57
       ]
     },
     "head": {
