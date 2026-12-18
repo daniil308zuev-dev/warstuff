@@ -7,6 +7,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
@@ -44,18 +45,35 @@ public class wKnifeItem extends SwordItem {
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (!level.isClientSide) {
-            EntityThrownKnife knife = new EntityThrownKnife(level, player, stack.copyWithCount(1), this.throwDamage);
-            knife.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F,
-                    THROW_SPEED, THROW_INACCURACY);
-            level.addFreshEntity(knife);
-            level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                    SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 0.7F, 1.35F);
-            WTriggers.fire(player, "knife_thrown");
-            stack.shrink(1);
+        return ThrowHelper.beginUse(player, hand);
+    }
+
+    @Override
+    public int getUseDuration(ItemStack stack, LivingEntity entity) {
+        return ThrowHelper.TICKS;
+    }
+
+    @Override
+    public void releaseUsing(ItemStack stack, Level level, LivingEntity entity, int remaining) {
+        if (remaining > 0) {
+            ThrowHelper.finish(level, entity, stack, this::launch);
         }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    @Override
+    public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
+        return ThrowHelper.finish(level, entity, stack, this::launch);
+    }
+
+    private void launch(Level level, Player player, ItemStack stack) {
+        EntityThrownKnife knife = new EntityThrownKnife(level, player, stack.copyWithCount(1), this.throwDamage);
+        knife.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F,
+                THROW_SPEED, THROW_INACCURACY);
+        level.addFreshEntity(knife);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 0.7F, 1.35F);
+        WTriggers.fire(player, "knife_thrown");
+        stack.shrink(1);
     }
 
     @Override

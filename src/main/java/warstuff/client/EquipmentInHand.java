@@ -15,15 +15,29 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import warstuff.WarStuff;
 import warstuff.item.wFlareGunItem;
+import warstuff.item.BunkerLocatorItem;
+import warstuff.item.ThrowHelper;
+import warstuff.item.wKnifeItem;
+import warstuff.item.wMolotov;
+import warstuff.item.wThrowable;
+import warstuff.item.wMedKit;
+import warstuff.item.wFood;
+import warstuff.item.wWaterCanteen;
+import warstuff.registry.WItems;
 
-/** От первого лица кисть со скином игрока и ракетница движутся вместе. */
+/** От первого лица кисть со скином игрока и предмет движутся вместе. */
 @EventBusSubscriber(modid = WarStuff.MOD_ID, value = Dist.CLIENT)
-public final class FlareGunInHand {
-    private FlareGunInHand() {}
+public final class EquipmentInHand {
+    private EquipmentInHand() {}
 
     @SubscribeEvent
     public static void render(RenderHandEvent event) {
-        if (!(event.getItemStack().getItem() instanceof wFlareGunItem)) {
+        var item = event.getItemStack().getItem();
+        boolean flare = item instanceof wFlareGunItem;
+        boolean throwable = item instanceof wKnifeItem || item instanceof wMolotov || item instanceof wThrowable;
+        boolean locator = item instanceof BunkerLocatorItem;
+        if (!flare && !throwable && !locator && !(item instanceof wFood || item instanceof wWaterCanteen
+                || item instanceof wMedKit || item == WItems.WATER_CANTEEN_EMPTY.get())) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
@@ -44,13 +58,33 @@ public final class FlareGunInHand {
         float swing = Mth.sin(Mth.sqrt(event.getSwingProgress()) * Mth.PI);
         stack.translate(side * (.56F - .08F * swing), -.52F - .6F * event.getEquipProgress(), -.72F - .1F * swing);
         stack.mulPose(Axis.XP.rotationDegrees(-24F * swing));
+        if (player.isUsingItem() && player.getUsedItemHand() == event.getHand()
+                && player.getUseItem().is(item)) {
+            float ticks = player.getTicksUsingItem() + event.getPartialTick();
+            if (throwable) {
+                float t = Mth.clamp(ticks / ThrowHelper.TICKS, 0, 1);
+                float draw = Mth.sin(t * Mth.PI);
+                stack.translate(side * .032F * draw, .13F * draw, .08F * draw - .12F * t);
+                stack.mulPose(Axis.XP.rotationDegrees(24F * draw - 16F * t));
+                stack.mulPose(Axis.ZP.rotationDegrees(side * -10F * draw));
+            } else {
+                float lift = Math.min(1, ticks / 6F);
+                stack.translate(-side * .33F * lift, (.21F + .025F * Mth.sin(ticks * .92F)) * lift, .26F * lift);
+                stack.mulPose(Axis.XP.rotationDegrees(32F * lift));
+                stack.mulPose(Axis.ZP.rotationDegrees(side * 28F * lift));
+            }
+        }
         dispatcher.getItemInHandRenderer().renderItem(player, event.getItemStack(), context, !right, stack, buffers, light);
 
+        if (locator) {
+            LocatorScreen.draw(stack, buffers, player, event.getItemStack(), side);
+        }
         if (!player.isInvisible()) {
-            // Центр рукояти после firstperson_* в wflaregun.json, в координатах предмета.
-            stack.translate(-side * .067F, .195F, .03F);
-            // Сместить запястье чуть ниже спусковой скобы и к игроку.
-            stack.translate(0, -.024F, .024F);
+            if (flare) {
+                stack.translate(-side * .067F, .171F, .054F);
+            } else {
+                stack.translate(-side * .09125F, .17F, .018F);
+            }
             stack.mulPose(Axis.YP.rotationDegrees(side * 25F));
             stack.mulPose(Axis.XP.rotationDegrees(-60F));
             stack.scale(.68F, .68F, .68F);

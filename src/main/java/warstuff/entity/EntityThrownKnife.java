@@ -1,6 +1,14 @@
 package warstuff.entity;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -17,16 +25,28 @@ import warstuff.registry.WEntities;
 import warstuff.registry.WItems;
 import warstuff.registry.WTriggers;
 
-/**
- * Брошенный нож (2.13). Летит как снежок (рендерится текстурой предмета через
- * {@code ThrownItemRenderer}), при попадании в живое существо наносит урон ножа, при
- * попадании в блок или существо оставляет на земле предмет-нож, который можно подобрать.
- * Если нож убил моба, владельцу-игроку шлётся событие достижения "knife_thrown_kill".
- * Если нож так и не попал (долетел/завис), через 200 тиков он тоже падает предметом.
- */
+/** Нож застревает в твёрдой поверхности и возвращается предметом через 10 секунд. */
 public class EntityThrownKnife extends ThrowableItemProjectile {
     private static final int MAX_FLIGHT_TICKS = 200;
+    private static final EntityDataAccessor<Integer> FACE =
+            SynchedEntityData.defineId(EntityThrownKnife.class, EntityDataSerializers.INT);
     private float damage = 6.0F;
+    private BlockPos anchor;
+    private int embeddedTicks;
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(FACE, -1);
+    }
+
+    public boolean isEmbedded() {
+        return this.entityData.get(FACE) >= 0;
+    }
+
+    public Direction face() {
+        return Direction.from3DDataValue(this.entityData.get(FACE));
+    }
 
     public EntityThrownKnife(EntityType<? extends EntityThrownKnife> type, Level level) {
         super(type, level);
@@ -49,6 +69,15 @@ public class EntityThrownKnife extends ThrowableItemProjectile {
 
     @Override
     public void tick() {
+        if (isEmbedded()) {
+            this.setDeltaMovement(Vec3.ZERO);
+            if (this.level() instanceof ServerLevel server && (++embeddedTicks >= MAX_FLIGHT_TICKS
+                    || server.getBlockState(anchor).getCollisionShape(server, anchor).isEmpty())) {
+                dropKnife(server);
+                discard();
+            }
+            return;
+        }
         super.tick();
         if (!this.level().isClientSide && !this.isRemoved() && this.tickCount > MAX_FLIGHT_TICKS) {
             if (this.level() instanceof ServerLevel serverLevel) {
@@ -63,6 +92,20 @@ public class EntityThrownKnife extends ThrowableItemProjectile {
         super.onHit(result);
         if (!(this.level() instanceof ServerLevel serverLevel) || this.isRemoved()) {
             return;
+        }
+        if (result instanceof BlockHitResult block && result.getType() == HitResult.Type.BLOCK) {
+            anchor = block.getBlockPos().immutable();
+            var state = serverLevel.getBlockState(anchor);
+            if (!state.getCollisionShape(serverLevel, anchor).isEmpty()) {
+                this.entityData.set(FACE, block.getDirection().get3DDataValue());
+                this.setPos(block.getLocation().relative(block.getDirection(), .055));
+                this.setDeltaMovement(Vec3.ZERO);
+                this.setNoGravity(true);
+                this.hasImpulse = true;
+                serverLevel.playSound(null, anchor, state.getSoundType(serverLevel, anchor, this).getHitSound(),
+                        SoundSource.PLAYERS, .85F, 1.18F);
+                return;
+            }
         }
         Entity owner = this.getOwner();
         if (result instanceof EntityHitResult entityHit && entityHit.getEntity() instanceof LivingEntity living) {
@@ -92,11 +135,22 @@ public class EntityThrownKnife extends ThrowableItemProjectile {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putFloat("Damage", this.damage);
+        if (isEmbedded()) {
+            tag.putLong("Anchor", anchor.asLong());
+            tag.putInt("EmbeddedTicks", embeddedTicks);
+            tag.putInt("Face", this.entityData.get(FACE));
+        }
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         this.damage = tag.getFloat("Damage");
+        if (tag.contains("Anchor")) {
+            anchor = BlockPos.of(tag.getLong("Anchor"));
+            embeddedTicks = tag.getInt("EmbeddedTicks");
+            this.entityData.set(FACE, tag.getInt("Face"));
+            this.setNoGravity(true);
+        }
     }
 }

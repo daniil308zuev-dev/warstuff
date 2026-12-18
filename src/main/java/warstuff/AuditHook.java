@@ -98,6 +98,7 @@ import warstuff.block.wMineBlock;
 import warstuff.registry.WBlocks;
 import warstuff.registry.WEffects;
 import warstuff.registry.WItems;
+import warstuff.registry.WEntities;
 import warstuff.registry.WTriggers;
 import warstuff.worldgen.BunkerLocator;
 
@@ -642,8 +643,8 @@ public final class AuditHook {
     /**
      * Метательные ножи (2.13): ПКМ бросает нож (стак уменьшается, снаряд летит, событие
      * knife_thrown), брошенный нож ранит и убивает моба (knife_thrown_kill) и оставляет
-     * предмет-нож, который подбирается в инвентарь; при попадании в блок нож тоже падает
-     * предметом. Проверяются тултипы и урон броска у всех трёх ножей.
+     * предмет-нож, который подбирается в инвентарь; при попадании в блок нож остаётся
+     * в нём до разрушения или истечения таймера. Проверяются тултипы и урон броска у всех трёх ножей.
      */
     private static void checkThrownKnives() {
         level.getEntitiesOfClass(EntityThrownKnife.class, wideArea()).forEach(Entity::discard);
@@ -666,7 +667,9 @@ public final class AuditHook {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(WItems.KNIFE.get(), 2));
         player.setPos(level.getSharedSpawnPos().getX() + 0.5, TEST_Y, level.getSharedSpawnPos().getZ() + 0.5);
         ((wKnifeItem) WItems.KNIFE.get()).use(level, player, InteractionHand.MAIN_HAND);
-        boolean thrown = WTriggers.fired("knife_thrown") > 0;
+        boolean winding = player.isUsingItem() && level.getEntitiesOfClass(EntityThrownKnife.class, wideArea()).isEmpty();
+        player.releaseUsingItem();
+        boolean thrown = winding && WTriggers.fired("knife_thrown") > 0;
         boolean shrunk = player.getItemInHand(InteractionHand.MAIN_HAND).getCount() == 1;
         int spawned = level.getEntitiesOfClass(EntityThrownKnife.class, wideArea()).size();
         level.getEntitiesOfClass(EntityThrownKnife.class, wideArea()).forEach(Entity::discard);
@@ -706,7 +709,7 @@ public final class AuditHook {
         }
         player.getInventory().clearContent();
 
-        // Попадание в блок: нож тоже падает предметом.
+        // Попадание в блок, сохранение и возвращение ровно одного ножа.
         BlockPos wallPad = platform(nearSpawn(2, 8));
         EntityThrownKnife intoBlock = new EntityThrownKnife(level, player,
                 new ItemStack(WItems.KNIFE.get()), 6.0F);
@@ -718,9 +721,18 @@ public final class AuditHook {
         }
         AABB wallArea = new AABB(wallPad.getX() - 2, wallPad.getY(), wallPad.getZ() - 2,
                 wallPad.getX() + 3, wallPad.getY() + 4, wallPad.getZ() + 3);
-        boolean blockDrop = intoBlock.isRemoved()
+        boolean embedded = intoBlock.isEmbedded() && !intoBlock.isRemoved();
+        var savedKnife = intoBlock.saveWithoutId(new CompoundTag());
+        intoBlock.discard();
+        var restored = new EntityThrownKnife(WEntities.THROWN_KNIFE.get(), level);
+        restored.load(savedKnife);
+        embedded &= restored.isEmbedded();
+        level.addFreshEntity(restored);
+        for (int i = 0; i < 205 && !restored.isRemoved(); i++) restored.tick();
+        boolean blockDrop = embedded && restored.isRemoved()
                 && level.getEntitiesOfClass(ItemEntity.class, wallArea).stream()
-                        .anyMatch(item -> item.getItem().is(WItems.KNIFE.get()));
+                        .filter(item -> item.getItem().is(WItems.KNIFE.get()))
+                        .mapToInt(item -> item.getItem().getCount()).sum() == 1;
 
         // Убираем выпавшие ножи, чтобы не копились между прогонами аудита.
         level.getEntitiesOfClass(ItemEntity.class, wideArea()).forEach(item -> {
@@ -730,10 +742,10 @@ public final class AuditHook {
             }
         });
 
-        boolean ok = tooltips && damageValues && thrown && shrunk && spawned > 0
+        boolean ok = tooltips && damageValues && thrown && shrunk && spawned == 1
                 && killed && dropped && pickup && blockDrop;
         System.out.println("WARSTUFF-AUDIT smoke thrown_knife " + ok
-                + " (throw=" + (thrown && shrunk && spawned > 0) + ", damage=" + damageValues
+                + " (throw=" + (thrown && shrunk && spawned == 1) + ", damage=" + damageValues
                 + ", kill=" + killed + ", drop=" + dropped + ", pickup=" + pickup
                 + ", block=" + blockDrop + ", tooltips=" + tooltips + ")");
     }
@@ -1741,8 +1753,38 @@ public final class AuditHook {
                 && tooltipStatArgs(new ItemStack(goldItem), "tooltip.warstuff.blast_radius").equals(List.of("4.5"))
                 && tooltipStatArgs(new ItemStack(goldItem), "tooltip.warstuff.fragments").equals(List.of("8", "7"));
 
-        // Проверка фитиля на практике.
         level.getEntitiesOfClass(EntityGrenade.class, wideArea()).forEach(Entity::discard);
+        FakePlayer user = fakePlayer();
+        BlockPos pad = platform(nearSpawn(-36, -52));
+        user.stopUsingItem();
+        user.setPos(level.getSharedSpawnPos().getX() + .5, TEST_Y, level.getSharedSpawnPos().getZ() + .5);
+        user.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(mk2Item));
+        ItemStack held = user.getMainHandItem();
+        mk2Item.use(level, user, InteractionHand.MAIN_HAND);
+        boolean windup = user.isUsingItem() && held.getUseDuration(user) == 5;
+        held.finishUsingItem(level, user);
+        user.stopUsingItem();
+        var launched = level.getEntitiesOfClass(EntityGrenade.class, wideArea());
+        boolean release = windup && held.isEmpty() && launched.size() == 1;
+        launched.forEach(Entity::discard);
+
+        BlockPos wall = pad.above().east();
+        var original = level.getBlockState(wall);
+        level.setBlockAndUpdate(wall, Blocks.IRON_BLOCK.defaultBlockState());
+        EntityGrenade test = new EntityGrenade(level, user, mk2Item.stats());
+        test.setPos(pad.getX() + .5, pad.getY() + 1.1, pad.getZ() + .5);
+        test.setDeltaMovement(.45, -.18, 0);
+        test.tick();
+        var bounce = test.getDeltaMovement();
+        boolean reflected = bounce.x < 0 && bounce.y > 0 && bounce.lengthSqr() < .24;
+        level.setBlockAndUpdate(wall, original);
+        for (int i = 0; i < 25; ++i) {
+            test.tick();
+        }
+        boolean stopped = test.getDeltaMovement().lengthSqr() < 1E-6;
+        test.discard();
+
+        // Проверка фитиля на практике.
         BlockPos goldPos = platform(nearSpawn(-40, -40));
         EntityGrenade gold = new EntityGrenade(level, fakePlayer(), goldItem.stats());
         gold.setPos(goldPos.getX() + 0.5, goldPos.getY() + 2.0, goldPos.getZ() + 0.5);
@@ -1767,10 +1809,17 @@ public final class AuditHook {
         gold.tick();
         mk2.tick();
         fuseOk &= gold.isRemoved() && !mk2.isRemoved();
+        for (int i = 40; i < 49 && !mk2.isRemoved(); ++i) mk2.tick();
+        fuseOk &= !mk2.isRemoved();
+        mk2.tick();
+        fuseOk &= mk2.isRemoved();
         mk2.discard();
 
-        System.out.println("WARSTUFF-AUDIT smoke grenade_tiers " + (statsOk && tooltipOk && fuseOk)
-                + " (stats=" + statsOk + ", tooltip=" + tooltipOk + ", fuse=" + fuseOk + ")");
+        boolean ok = statsOk && tooltipOk && fuseOk && release && reflected && stopped;
+        System.out.println("WARSTUFF-AUDIT smoke grenade_tiers " + ok
+                + " (stats=" + statsOk + ", tooltip=" + tooltipOk + ", fuse=" + fuseOk
+                + ", windup=" + windup + ", spent=" + held.isEmpty() + ", count=" + launched.size()
+                + ", release=" + release + ", bounce=" + reflected + ", stopped=" + stopped + ")");
     }
 
     /** Свои звуки разворота конструкций зарегистрированы (файлы проверяет validate_assets.py). */

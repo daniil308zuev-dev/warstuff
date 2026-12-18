@@ -51,15 +51,15 @@ public final class WEntities {
         BOMB = register("bomb", EntityType.Builder.<EntityBomb>of(EntityBomb::new, MobCategory.MISC)
                 .sized(0.2F, 0.2F)
                 .clientTrackingRange(4)
-                .updateInterval(10));
+                .updateInterval(2));
         DYNAMITE = register("dynamite", EntityType.Builder.<EntityDynamite>of(EntityDynamite::new, MobCategory.MISC)
                 .sized(0.2F, 0.2F)
                 .clientTrackingRange(4)
-                .updateInterval(10));
+                .updateInterval(2));
         GRENADE = register("grenade", EntityType.Builder.<EntityGrenade>of(EntityGrenade::new, MobCategory.MISC)
                 .sized(0.2F, 0.2F)
                 .clientTrackingRange(4)
-                .updateInterval(10));
+                .updateInterval(2));
         MOLOTOV = register("molotov", EntityType.Builder.<EntityMolotov>of(EntityMolotov::new, MobCategory.MISC)
                 .sized(0.25F, 0.25F)
                 .clientTrackingRange(4)
@@ -75,7 +75,7 @@ public final class WEntities {
         THROWN_KNIFE = register("thrown_knife", EntityType.Builder.<EntityThrownKnife>of(EntityThrownKnife::new, MobCategory.MISC)
                 .sized(0.25F, 0.25F)
                 .clientTrackingRange(4)
-                .updateInterval(10));
+                .updateInterval(2));
         SIGNAL_FLARE = register("signal_flare", EntityType.Builder.<EntitySignalFlare>of(EntitySignalFlare::new, MobCategory.MISC)
                 .sized(0.8F, 1.8F)
                 .clientTrackingRange(64)

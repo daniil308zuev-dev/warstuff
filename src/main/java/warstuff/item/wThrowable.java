@@ -8,6 +8,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -57,21 +58,37 @@ public class wThrowable extends Item {
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (!level.isClientSide) {
-            wFuseProjectile projectile = this.factory.create(level, player, this.stats);
-            // Снаряд несёт брошенный предмет, чтобы рисоваться его летящей текстурой.
-            projectile.setItem(stack);
-            projectile.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, 1.5F, 1.0F);
-            level.addFreshEntity(projectile);
-            if (this.throwSound != null) {
-                level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                        this.throwSound.value(), SoundSource.PLAYERS, 0.8F, 1.0F);
-            }
-            stack.shrink(1);
-        }
+        return ThrowHelper.beginUse(player, hand);
+    }
 
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    @Override
+    public int getUseDuration(ItemStack stack, LivingEntity entity) {
+        return ThrowHelper.TICKS;
+    }
+
+    @Override
+    public void releaseUsing(ItemStack stack, Level level, LivingEntity entity, int remaining) {
+        if (remaining > 0) {
+            ThrowHelper.finish(level, entity, stack, this::launch);
+        }
+    }
+
+    @Override
+    public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
+        return ThrowHelper.finish(level, entity, stack, this::launch);
+    }
+
+    private void launch(Level level, Player player, ItemStack stack) {
+        wFuseProjectile projectile = this.factory.create(level, player, this.stats);
+        // Снаряд несёт брошенный предмет, чтобы сохранить его модель в полёте.
+        projectile.setItem(stack);
+        projectile.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, 1.5F, 1.0F);
+        level.addFreshEntity(projectile);
+        if (this.throwSound != null) {
+            level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                    this.throwSound.value(), SoundSource.PLAYERS, 0.8F, 1.0F);
+        }
+        stack.shrink(1);
     }
 
     @Override

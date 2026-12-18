@@ -2,6 +2,7 @@ package warstuff.entity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -56,9 +57,22 @@ public class EntityMolotov extends ThrowableItemProjectile {
     }
 
     @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide && !isRemoved()) {
+            level().addParticle(ParticleTypes.SMALL_FLAME, getX(), getY() + .18, getZ(), 0, .012, 0);
+        }
+    }
+
+    @Override
     protected void onHit(HitResult result) {
         super.onHit(result);
         if (this.level() instanceof ServerLevel serverLevel) {
+            Vec3 hit = result.getLocation();
+            if (result instanceof net.minecraft.world.phys.BlockHitResult block) {
+                hit = hit.relative(block.getDirection(), .08);
+            }
+            this.setPos(hit);
             this.shatter(serverLevel);
             if (this.getOwner() instanceof ServerPlayer player) {
                 WTriggers.fire(player, "molotov");
@@ -104,6 +118,8 @@ public class EntityMolotov extends ThrowableItemProjectile {
         }
 
         // 3. Визуал и звук.
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.GREEN_STAINED_GLASS.defaultBlockState()),
+                center.x, center.y + .15, center.z, 22, .18, .16, .18, .26);
         level.sendParticles(ParticleTypes.FLAME, center.x, center.y, center.z, 45, 1.2, 0.7, 1.2, 0.05);
         level.sendParticles(ParticleTypes.LARGE_SMOKE, center.x, center.y, center.z, 20, 1.0, 0.6, 1.0, 0.02);
         level.sendParticles(ParticleTypes.LAVA, center.x, center.y, center.z, 10, 0.7, 0.4, 0.7, 0.0);

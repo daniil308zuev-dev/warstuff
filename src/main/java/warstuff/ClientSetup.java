@@ -6,7 +6,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
-import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import warstuff.client.ThrownEquipmentRenderer;
 import warstuff.client.FlashOverlay;
 import warstuff.client.FlashRingParticle;
 import warstuff.client.FlashStarParticle;
@@ -18,12 +18,7 @@ import warstuff.client.PlaneShadowRenderer;
 import warstuff.client.SignalFlareRenderer;
 import warstuff.registry.WParticles;
 
-/**
- * Клиентская регистрация рендереров (в 1.7.10 — {@code ClientProxy.registerRenderers}).
- *
- * <p>Снаряды мода несут предмет и рисуются его летящей текстурой ({@link ThrownItemRenderer}),
- * как ванильные снежок/яйцо. В 1.7.10 они были невидимыми; здесь видны в полёте.</p>
- */
+/** Клиентские модели и эффекты. */
 @EventBusSubscriber(modid = WarStuff.MOD_ID, value = Dist.CLIENT)
 public final class ClientSetup {
     private ClientSetup() {
@@ -31,13 +26,13 @@ public final class ClientSetup {
 
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(WEntities.BOMB.get(), ThrownItemRenderer::new);
-        event.registerEntityRenderer(WEntities.DYNAMITE.get(), ThrownItemRenderer::new);
-        event.registerEntityRenderer(WEntities.GRENADE.get(), ThrownItemRenderer::new);
-        event.registerEntityRenderer(WEntities.MOLOTOV.get(), ThrownItemRenderer::new);
-        event.registerEntityRenderer(WEntities.SMOKE_GRENADE.get(), ThrownItemRenderer::new);
-        event.registerEntityRenderer(WEntities.FLASHBANG.get(), ThrownItemRenderer::new);
-        event.registerEntityRenderer(WEntities.THROWN_KNIFE.get(), ThrownItemRenderer::new);
+        event.registerEntityRenderer(WEntities.BOMB.get(), ThrownEquipmentRenderer::new);
+        event.registerEntityRenderer(WEntities.DYNAMITE.get(), ThrownEquipmentRenderer::new);
+        event.registerEntityRenderer(WEntities.GRENADE.get(), ThrownEquipmentRenderer::new);
+        event.registerEntityRenderer(WEntities.MOLOTOV.get(), ThrownEquipmentRenderer::new);
+        event.registerEntityRenderer(WEntities.SMOKE_GRENADE.get(), ThrownEquipmentRenderer::new);
+        event.registerEntityRenderer(WEntities.FLASHBANG.get(), ThrownEquipmentRenderer::new);
+        event.registerEntityRenderer(WEntities.THROWN_KNIFE.get(), ThrownEquipmentRenderer::new);
         event.registerEntityRenderer(WEntities.SIGNAL_FLARE.get(), SignalFlareRenderer::new);
         event.registerEntityRenderer(WEntities.SUPPLY_DROP.get(), SupplyDropRenderer::new);
         event.registerEntityRenderer(WEntities.PLANE_SHADOW.get(), PlaneShadowRenderer::new);

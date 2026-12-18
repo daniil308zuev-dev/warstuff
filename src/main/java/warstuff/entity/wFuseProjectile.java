@@ -20,18 +20,7 @@ import net.minecraft.world.phys.Vec3;
 import warstuff.registry.WSounds;
 import warstuff.registry.WTriggers;
 
-/**
- * Общая физика бомбы, динамита и гранаты.
- *
- * <p>1.7.10 целиком перекрывал {@code onUpdate}: гравитация 0.04, трение 0.98, отскок от земли
- * 0.7/-0.5, фитиль 50 тиков и дымный след. Всё это перенесено без изменений.</p>
- *
- * <p>Снаряд теперь {@link ThrowableItemProjectile}: несёт предмет и рисуется летящей текстурой
- * ({@code ThrownItemRenderer}), а не невидимым, как в 1.7.10.</p>
- *
- * <p>Эффект взрыва задаётся подклассом через {@link #explodeEffect}: бомба - пыль/обломки,
- * динамит - сильный выброс пыли и искры, граната - разброс осколков плюс урон осколками.</p>
- */
+/** Общая физика и таймер метательных зарядов. */
 public abstract class wFuseProjectile extends ThrowableItemProjectile {
     /** Фитиль по умолчанию (50 тиков = 2.5 с), как в 1.7.10. */
     public static final int FUSE_TICKS = 50;
@@ -66,26 +55,80 @@ public abstract class wFuseProjectile extends ThrowableItemProjectile {
         this.fuseTicks = fuseTicks;
     }
 
+    private int lastImpact = -10;
+    private float oldRoll;
+    private float roll;
+    private float heading;
+
+    public float roll(float partial) {
+        if (this instanceof EntitySmokeGrenade smoke && smoke.isSmoking()) return roll;
+        return oldRoll + (roll - oldRoll) * partial;
+    }
+
+    public float heading() {
+        return heading;
+    }
+
+    private void moveAndBounce() {
+        Vec3 before = position();
+        Vec3 incoming = getDeltaMovement().add(0, -.04, 0);
+        setDeltaMovement(incoming);
+        move(MoverType.SELF, incoming);
+        // Движок уже обнулил скорость по заблокированным осям. Для отскока
+        // нужна исходная скорость и фактическое смещение.
+        Vec3 moved = position().subtract(before);
+        boolean hitX = Math.abs(moved.x - incoming.x) > 1E-5;
+        boolean hitZ = Math.abs(moved.z - incoming.z) > 1E-5;
+        boolean hitY = Math.abs(moved.y - incoming.y) > 1E-5;
+        boolean floor = hitY && incoming.y < 0;
+        double drag = floor ? .81 : .98;
+        double vx = incoming.x * (hitX ? -.48 : drag);
+        double vz = incoming.z * (hitZ ? -.48 : drag);
+        double vy = hitY ? (Math.abs(incoming.y) > .115 ? -.43 * incoming.y : 0) : .98 * incoming.y;
+        if (floor && vx * vx + vz * vz < .00024) {
+            vx = vz = 0;
+        }
+        setDeltaMovement(vx, vy, vz);
+
+        if (level().isClientSide) {
+            oldRoll = roll;
+            if (moved.horizontalDistanceSqr() > .0001) {
+                heading = (float) Math.atan2(-moved.z, moved.x);
+            }
+            roll -= (float) Math.min(.72, moved.length() * (floor ? 6 : .48));
+        } else if (tickCount - lastImpact >= 4) {
+            double ix = hitX ? incoming.x : 0;
+            double iy = hitY ? incoming.y : 0;
+            double iz = hitZ ? incoming.z : 0;
+            double speed = Math.max(Math.abs(ix), Math.max(Math.abs(iy), Math.abs(iz)));
+            if (speed > .135) {
+                var pos = net.minecraft.core.BlockPos.containing(getX() + Math.signum(ix) * (getBbWidth() / 2 + .02),
+                        getY() + (iy < 0 ? -.02 : iy > 0 ? getBbHeight() + .02 : getBbHeight() / 2),
+                        getZ() + Math.signum(iz) * (getBbWidth() / 2 + .02));
+                var state = level().getBlockState(pos);
+                if (!state.isAir()) {
+                    level().playSound(null, pos, state.getSoundType(level(), pos, this).getHitSound(),
+                            net.minecraft.sounds.SoundSource.PLAYERS, (float) Math.min(.8, speed), 1.16F);
+                    lastImpact = tickCount;
+                }
+            }
+        }
+    }
+
     @Override
     public void tick() {
         this.xo = this.getX();
         this.yo = this.getY();
         this.zo = this.getZ();
 
-        Vec3 motion = this.getDeltaMovement().add(0.0, -0.04, 0.0);
-        this.setDeltaMovement(motion);
-        this.move(MoverType.SELF, motion);
-
-        motion = this.getDeltaMovement().multiply(0.98, 0.98, 0.98);
-        if (this.onGround()) {
-            motion = new Vec3(motion.x * 0.7, motion.y * -0.5, motion.z * 0.7);
-        }
-
-        this.setDeltaMovement(motion);
+        this.moveAndBounce();
 
         if (++this.fuse >= this.fuseTicks) {
             this.onFuseEnd();
         } else if (this.level().isClientSide) {
+            if (this instanceof EntityDynamite) {
+                this.level().addParticle(ParticleTypes.FLAME, this.getX(), this.getY() + .24, this.getZ(), 0, .012, 0);
+            }
             this.level().addParticle(ParticleTypes.SMOKE, this.getX(), this.getY() + 0.5, this.getZ(), 0.0, 0.0, 0.0);
         }
     }

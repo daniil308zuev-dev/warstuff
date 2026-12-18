@@ -2,6 +2,8 @@ package warstuff.item;
 
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,6 +22,8 @@ import warstuff.worldgen.BunkerLocator;
  * перенестись к бункеру. Не крафтится, лежит только во вкладке WarStuff.
  */
 public class BunkerLocatorItem extends Item {
+    private static final String POSITION = "warstuff:bunker";
+    private static final String DIMENSION = "warstuff:dimension";
     private static final int COOLDOWN_TICKS = 40;
 
     public BunkerLocatorItem(Properties properties) {
@@ -44,6 +48,15 @@ public class BunkerLocatorItem extends Item {
         BlockPos center = player.blockPosition();
         boolean teleport = player.isSecondaryUseActive();
         BunkerLocator.Search search = BunkerLocator.findNearest(server, center, BunkerLocator.DEFAULT_RADIUS_CHUNKS);
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+            if (search.found() == null) {
+                tag.remove(POSITION);
+                tag.remove(DIMENSION);
+            } else {
+                tag.putLong(POSITION, search.found().origin().asLong());
+                tag.putString(DIMENSION, level.dimension().location().toString());
+            }
+        });
         if (search.found() == null) {
             player.displayClientMessage(Component.translatable("command.warstuff.bunker.not_found",
                     BunkerLocator.DEFAULT_RADIUS_CHUNKS * 16, search.scannedChunks()), false);
@@ -61,6 +74,13 @@ public class BunkerLocatorItem extends Item {
             player.displayClientMessage(BunkerLocator.describe(result, center), false);
         }
         return InteractionResultHolder.consume(stack);
+    }
+
+    @javax.annotation.Nullable
+    public static BlockPos lastTarget(ItemStack stack, Level level) {
+        var tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        return tag.contains(POSITION) && level.dimension().location().toString().equals(tag.getString(DIMENSION))
+                ? BlockPos.of(tag.getLong(POSITION)) : null;
     }
 
     @Override

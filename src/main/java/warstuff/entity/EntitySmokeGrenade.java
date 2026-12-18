@@ -70,7 +70,7 @@ public class EntitySmokeGrenade extends wFuseProjectile {
 
     /** Дымит ли снаряд прямо сейчас (используется в аудите). */
     public boolean isSmoking() {
-        return this.smokeTicks > 0;
+        return this.smokeTicks > 0 || this.entityData.get(START) >= 0 && this.level().isClientSide;
     }
 
     @Override
