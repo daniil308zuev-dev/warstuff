@@ -21,7 +21,7 @@ import warstuff.block.CampStructures;
  * <p>Бункер-ящик нельзя скрафтить: предмет доступен только в креативе, а в обычном мире
  * такие бункеры встречаются как находки. Фича выбирает ровную естественную площадку 9x9
  * (не океан, не пляж, не река, без воды и построек), подбирает цвет камуфляжа по биому
- * (лес/пустыня/снег) и ставит ту же раскладку, что и при разворачивании, вместе с лутом в
+ * (лес/пустыня/снег) и выбирает жилую или складскую раскладку вместе с лутом в
  * сундуке. В {@code CampData} такой бункер не записывается: это постоянная постройка мира,
  * свернуть её нельзя (в отличие от лагеря, развёрнутого из ящика).</p>
  *
@@ -91,7 +91,9 @@ public class CampBunkerFeature extends Feature<NoneFeatureConfiguration> {
         }
 
         int color = colorFor(biome.value());
-        CampStructures.placeGenerated(level, buildOrigin, color);
+        CampStructures.Layout layout = context.random().nextBoolean()
+                ? CampStructures.Layout.FIELD : CampStructures.Layout.SUPPLY;
+        CampStructures.placeGenerated(level, buildOrigin, color, layout);
         return true;
     }
 

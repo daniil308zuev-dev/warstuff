@@ -1,6 +1,6 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "warstuff:block/sandbag_stack",
   "textures": {
-    "all": "warstuff:block/dsandbags"
+    "bag": "warstuff:block/dsandbags"
   }
 }

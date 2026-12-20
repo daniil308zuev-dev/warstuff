@@ -1,5 +1,5 @@
 {
-  "parent": "minecraft:block/cube_bottom_top",
+  "parent": "warstuff:block/barricade_relief",
   "textures": {
     "side": "warstuff:block/wfbarricade_side",
     "top": "warstuff:block/wfbarricade_top",

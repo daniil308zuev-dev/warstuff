@@ -77,15 +77,24 @@ def fabric(ramp, roof=False):
 
 
 def bags(ramp):
-    tile = Tile(ramp[0])
-    for y in range(0, 16, 4):
-        for start in (-8, 0, 8, 16):
-            x = start + (4 if y % 8 else 0)
-            tile.rect((x+1, y, x+6, y+3), ramp[1])
-            tile.rect((x, y+1, x+7, y+2), ramp[1])
-            tile.rect((x+1, y+1, x+6, y+2), ramp[2])
-            tile.rect((x+2, y, x+5, y), ramp[3])
-            tile.dot(x+6, y+1, ramp[4])
+    # Top half: the side of one bag. Bottom half: its broad cloth surface.
+    tile = Tile(ramp[1])
+    tile.rect((1, 1, 14, 6), ramp[2])
+    tile.rect((2, 1, 13, 1), ramp[3])
+    tile.rect((2, 6, 13, 6), ramp[0])
+    tile.rect((3, 3, 5, 4), ramp[3])
+    tile.rect((8, 4, 10, 5), ramp[1])
+    tile.rect((14, 2, 14, 5), ramp[0])
+    for y in (2, 4):
+        tile.dot(13, y, ramp[3])
+    tile.rect((1, 8, 14, 15), ramp[2])
+    tile.rect((2, 8, 13, 8), ramp[3])
+    tile.rect((1, 9, 1, 14), ramp[3])
+    tile.rect((3, 10, 6, 11), ramp[3])
+    tile.rect((9, 12, 12, 13), ramp[1])
+    tile.rect((14, 9, 14, 14), ramp[0])
+    for x in (3, 6, 9, 12):
+        tile.dot(x, 15, ramp[3])
     return tile
 
 

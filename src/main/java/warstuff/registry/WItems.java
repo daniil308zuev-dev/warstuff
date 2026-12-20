@@ -145,10 +145,10 @@ public final class WItems {
         // Новинка 2.7: креативный детектор бункеров (не крафтится, только вкладка WarStuff).
         BUNKER_LOCATOR = item("wbunkerlocator", props -> new BunkerLocatorItem(props.stacksTo(1)));
 
-        SMALL_MEDKIT = item("wsmallmedkit", props -> new wMedKit(props.stacksTo(1), 4));
-        BIG_MEDKIT = item("wbigmedkit", props -> new wMedKit(props.stacksTo(1), 6));
-        PAINKILLER = item("wpainkiller", props -> new wMedKit(props.stacksTo(8), 1));
-        EMERGENCY_BANDAGE = item("wemergencybandage", props -> new wMedKit(props.stacksTo(8), 3));
+        SMALL_MEDKIT = item("wsmallmedkit", props -> new wMedKit(props.stacksTo(1), wMedKit.Treatment.SMALL));
+        BIG_MEDKIT = item("wbigmedkit", props -> new wMedKit(props.stacksTo(1), wMedKit.Treatment.BIG));
+        PAINKILLER = item("wpainkiller", props -> new wMedKit(props.stacksTo(8), wMedKit.Treatment.PAINKILLER));
+        EMERGENCY_BANDAGE = item("wemergencybandage", props -> new wMedKit(props.stacksTo(8), wMedKit.Treatment.BANDAGE));
 
         KNIFE = item("wknife", props -> knife(props, WMaterials.COMBAT_KNIFE, 6.0F));
         KNIFE2 = item("wknife2", props -> knife(props, WMaterials.TACTICAL_KNIFE, 7.0F));

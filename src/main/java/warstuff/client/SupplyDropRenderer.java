@@ -64,7 +64,8 @@ public class SupplyDropRenderer extends EntityRenderer<EntitySupplyDrop> {
                 .setValue(wSupplyCrateBlock.FACING, Direction.NORTH);
         poseStack.pushPose();
         poseStack.translate(-0.5, 0.0, -0.5);
-        this.blockRenderer.renderSingleBlock(crateState, poseStack, buffer, light, OverlayTexture.NO_OVERLAY);
+        SupplyCrateRenderer.renderPart(this.blockRenderer, SupplyCrateRenderer.CLOSED_MODEL, crateState,
+                poseStack, buffer, light, OverlayTexture.NO_OVERLAY);
         poseStack.popPose();
 
         renderRopes(poseStack.last(), buffer.getBuffer(ROPE_TYPE), light);

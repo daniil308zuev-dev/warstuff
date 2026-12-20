@@ -14,12 +14,15 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CarpetBlock;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.FurnaceBlock;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.LanternBlock;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -44,6 +47,10 @@ import warstuff.registry.WItems;
  * сворачивании и для аудита, поэтому постройка и её «паспорт» не могут разойтись.</p>
  */
 public final class CampStructures {
+    public enum Layout {
+        LEGACY, FIELD, SUPPLY
+    }
+
     /**
      * Один блок раскладки: смещение от origin, состояние и признак декорации.
      * Декорация (маскировка бункера: камуфляжные кочки, сети, трава) не входит в проверку
@@ -108,8 +115,13 @@ public final class CampStructures {
         return base.setValue(TentRoofBlock.SIDE, side).setValue(TentRoofBlock.PROFILE, profile);
     }
 
-    private static BlockState bed(BedPart part, Direction facing) {
-        return Blocks.RED_BED.defaultBlockState()
+    private static BlockState bed(int color, Layout layout, BedPart part, Direction facing) {
+        Block block = layout == Layout.LEGACY ? Blocks.RED_BED : switch (Math.floorMod(color, 3)) {
+            case 0 -> Blocks.GREEN_BED;
+            case 1 -> Blocks.BROWN_BED;
+            default -> Blocks.LIGHT_GRAY_BED;
+        };
+        return block.defaultBlockState()
                 .setValue(BedBlock.PART, part)
                 .setValue(BedBlock.FACING, facing)
                 .setValue(BlockStateProperties.OCCUPIED, false);
@@ -174,6 +186,22 @@ public final class CampStructures {
         return Blocks.CRAFTING_TABLE.defaultBlockState();
     }
 
+    private static BlockState barrel(Direction facing) {
+        return Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, facing);
+    }
+
+    private static BlockState carpet(int color) {
+        return switch (Math.floorMod(color, 3)) {
+            case 0 -> Blocks.GREEN_CARPET.defaultBlockState();
+            case 1 -> Blocks.BROWN_CARPET.defaultBlockState();
+            default -> Blocks.LIGHT_GRAY_CARPET.defaultBlockState();
+        };
+    }
+
+    private static BlockState bench() {
+        return Blocks.SPRUCE_SLAB.defaultBlockState();
+    }
+
     // ------------------------------------------------------------------ сборщик раскладки
 
     private static final class Builder {
@@ -211,7 +239,7 @@ public final class CampStructures {
 
     // ------------------------------------------------------------------ малая палатка
 
-    private static List<Placement> smallTent(int color) {
+    private static List<Placement> smallTent(int color, Layout layout) {
         Builder b = new Builder();
         BlockState canvas = canvas(color);
         BlockState log = log();
@@ -249,12 +277,20 @@ public final class CampStructures {
         }
         // мебель: кровать вплотную к западной и северной стенам (изголовье к стене),
         // печь, верстак и сундук у северной стены, фонарь под потолком
-        b.put(-2, 0, -2, bed(BedPart.HEAD, Direction.NORTH));
-        b.put(-2, 0, -1, bed(BedPart.FOOT, Direction.NORTH));
+        b.put(-2, 0, -2, bed(color, layout, BedPart.HEAD, Direction.NORTH));
+        b.put(-2, 0, -1, bed(color, layout, BedPart.FOOT, Direction.NORTH));
         b.put(-1, 0, -2, furnace());
         b.put(0, 0, -2, crafting());
         b.put(1, 0, -2, chest());
         b.put(0, 1, -2, standingLantern()); // фонарь на верстаке, головой не задеваешь
+        if (layout != Layout.LEGACY) {
+            // Полевой быт: сиденье и запасная бочка у стены, проход в центре.
+            b.put(1, 0, 0, barrel(Direction.WEST));
+            b.put(1, 0, 1, bench());
+            for (int z = 0; z <= 2; z++) {
+                b.put(-1, 0, z, carpet(color));
+            }
+        }
         // расчистка: интерьер 4x5x2 и дверной проём 2x2
         b.fillAir(-2, 1, 0, 1, -2, 2);
         b.fillAir(-1, 0, 0, 1, 3, 3);
@@ -263,7 +299,7 @@ public final class CampStructures {
 
     // ------------------------------------------------------------------ большая палатка
 
-    private static List<Placement> bigTent(int color) {
+    private static List<Placement> bigTent(int color, Layout layout) {
         Builder b = new Builder();
         BlockState canvas = canvas(color);
         BlockState log = log();
@@ -309,16 +345,33 @@ public final class CampStructures {
         }
         // мебель: кровати у западной и восточной стен изголовьями к северной, между ними
         // двойной сундук (две половины), печь и верстак; фонари под потолком
-        b.put(-3, 0, -4, bed(BedPart.HEAD, Direction.NORTH));
-        b.put(-3, 0, -3, bed(BedPart.FOOT, Direction.NORTH));
-        b.put(2, 0, -4, bed(BedPart.HEAD, Direction.NORTH));
-        b.put(2, 0, -3, bed(BedPart.FOOT, Direction.NORTH));
+        b.put(-3, 0, -4, bed(color, layout, BedPart.HEAD, Direction.NORTH));
+        b.put(-3, 0, -3, bed(color, layout, BedPart.FOOT, Direction.NORTH));
+        b.put(2, 0, -4, bed(color, layout, BedPart.HEAD, Direction.NORTH));
+        b.put(2, 0, -3, bed(color, layout, BedPart.FOOT, Direction.NORTH));
         b.put(-2, 0, -4, chest(ChestType.RIGHT)); // западная половина двойного сундука
         b.put(-1, 0, -4, chest(ChestType.LEFT));  // восточная половина
         b.put(0, 0, -4, furnace());
         b.put(1, 0, -4, crafting());
         b.put(-1, 2, -2, hangingLantern());
         b.put(0, 2, 1, hangingLantern());
+        if (layout != Layout.LEGACY) {
+            b.put(-3, 0, 0, barrel(Direction.EAST));
+            b.put(-3, 0, 1, bench());
+            b.put(-3, 0, 2, bench());
+            b.put(-3, 0, 3, bench());
+            // Рабочая сторона: груз на нижнем ярусе и деревянная полка над ним.
+            b.put(2, 0, 0, barrel(Direction.WEST));
+            b.put(2, 0, 1, planks());
+            b.put(2, 0, 2, barrel(Direction.WEST));
+            for (int z = 0; z <= 2; z++) {
+                b.put(2, 1, z, bench());
+            }
+            for (int z = -2; z <= 3; z++) {
+                b.put(-1, 0, z, carpet(color));
+                b.put(0, 0, z, carpet(color));
+            }
+        }
         // расчистка: интерьер 6x9x3 и дверной проём 2x2
         b.fillAir(-3, 2, 0, 2, -4, 4);
         b.fillAir(-1, 0, 0, 1, 5, 5);
@@ -327,7 +380,7 @@ public final class CampStructures {
 
     // ------------------------------------------------------------------ заглублённый бункер
 
-    private static List<Placement> bunker(int color) {
+    private static List<Placement> bunker(int color, Layout layout) {
         Builder b = new Builder();
         BlockState camo = camo(color);
         BlockState net = camoNet(color);
@@ -393,15 +446,46 @@ public final class CampStructures {
         }
         // Мебель: кровать слева (западная стена) и кровать справа от сундука (восточная
         // стена), обе изголовьями к северной; между ними печь, верстак и сундук.
-        b.put(-3, -5, -3, bed(BedPart.HEAD, Direction.NORTH));
-        b.put(-3, -5, -2, bed(BedPart.FOOT, Direction.NORTH));
-        b.put(3, -5, -3, bed(BedPart.HEAD, Direction.NORTH));
-        b.put(3, -5, -2, bed(BedPart.FOOT, Direction.NORTH));
+        b.put(-3, -5, -3, bed(color, layout, BedPart.HEAD, Direction.NORTH));
+        b.put(-3, -5, -2, bed(color, layout, BedPart.FOOT, Direction.NORTH));
+        int secondBedX = layout == Layout.SUPPLY ? -3 : 3;
+        int secondBedZ = layout == Layout.SUPPLY ? 1 : -3;
+        b.put(secondBedX, -5, secondBedZ, bed(color, layout, BedPart.HEAD, Direction.NORTH));
+        b.put(secondBedX, -5, secondBedZ + 1, bed(color, layout, BedPart.FOOT, Direction.NORTH));
         b.put(-1, -5, -3, furnace());
         b.put(0, -5, -3, crafting());
         b.put(1, -5, -3, chest());
         b.put(-2, -2, -2, hangingLantern());
         b.put(2, -2, 2, hangingLantern());
+        if (layout != Layout.LEGACY) {
+            BlockState metal = WBlocks.WREINFORCEDIRON.get().defaultBlockState();
+            for (int z = -2; z <= 3; z++) {
+                b.put(-1, -6, z, metal);
+                b.put(1, -6, z, metal);
+            }
+            if (layout == Layout.FIELD) {
+                // Жилой бункер: две койки, скамья и рабочая сторона.
+                b.put(-3, -5, 1, barrel(Direction.EAST));
+                b.put(-3, -5, 2, bench());
+                b.put(-3, -5, 3, bench());
+                b.put(3, -5, 1, barrel(Direction.WEST));
+                b.put(3, -5, 2, planks());
+                b.put(3, -5, 3, barrel(Direction.WEST));
+                for (int z = 1; z <= 3; z++) {
+                    b.put(3, -4, z, bench());
+                }
+            } else {
+                // Складской бункер: обе койки слева, два стеллажа справа.
+                for (int z : new int[]{-3, -1, 1, 3}) {
+                    b.put(3, -5, z, barrel(Direction.WEST));
+                    b.put(3, -4, z, bench());
+                }
+                for (int z : new int[]{-2, 0, 2}) {
+                    b.put(3, -5, z, planks());
+                    b.put(3, -4, z, bench());
+                }
+            }
+        }
         // Расчистка интерьера 7x7x4 (dy=-5..-2): мебель, лестница, колонна и фонари уже стоят.
         b.fillAir(-3, 3, -5, -2, -3, 3);
 
@@ -486,10 +570,14 @@ public final class CampStructures {
     // ------------------------------------------------------------------ общий API
 
     public static List<Placement> build(CampType type, int color) {
+        return build(type, color, Layout.FIELD);
+    }
+
+    public static List<Placement> build(CampType type, int color, Layout layout) {
         return switch (type) {
-            case SMALL_TENT -> smallTent(color);
-            case BIG_TENT -> bigTent(color);
-            case BUNKER -> bunker(color);
+            case SMALL_TENT -> smallTent(color, layout);
+            case BIG_TENT -> bigTent(color, layout);
+            case BUNKER -> bunker(color, layout);
         };
     }
 
@@ -497,6 +585,7 @@ public final class CampStructures {
     static boolean isFoldableShell(BlockState state) {
         Block b = state.getBlock();
         return !(b instanceof ChestBlock || b instanceof BedBlock || b instanceof FurnaceBlock
+                || b instanceof BarrelBlock || b instanceof CarpetBlock || b instanceof SlabBlock
                 || b == Blocks.CRAFTING_TABLE || b == Blocks.LANTERN);
     }
 
@@ -517,7 +606,11 @@ public final class CampStructures {
      * блоках или подходящем грунте), чтобы не пропадать от обновлений.
      */
     public static void placeGenerated(LevelAccessor level, BlockPos origin, int color) {
-        for (Placement p : build(CampType.BUNKER, color)) {
+        placeGenerated(level, origin, color, Layout.FIELD);
+    }
+
+    public static void placeGenerated(LevelAccessor level, BlockPos origin, int color, Layout layout) {
+        for (Placement p : build(CampType.BUNKER, color, layout)) {
             BlockPos pos = p.pos(origin);
             if (isPlantState(p.state()) && !p.state().canSurvive(level, pos)) {
                 continue;

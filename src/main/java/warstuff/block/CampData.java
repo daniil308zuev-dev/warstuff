@@ -20,8 +20,8 @@ import net.minecraft.world.level.saveddata.SavedData;
  * Данные лежат в {@code data/warstuff_camps.dat} мира и переживают перезапуск.</p>
  */
 final class CampData extends SavedData {
-    /** Развёрнутый лагерь: тип, цвет и точка установки (origin). */
-    record Camp(CampType type, int color, BlockPos origin) {
+    /** Развёрнутый лагерь и его сохранённая раскладка. */
+    record Camp(CampType type, int color, BlockPos origin, CampStructures.Layout layout) {
     }
 
     private static final String FILE_ID = "warstuff_camps";
@@ -46,7 +46,14 @@ final class CampData extends SavedData {
             } catch (IllegalArgumentException e) {
                 continue;
             }
-            data.camps.add(new Camp(type, entry.getInt("color"), BlockPos.of(entry.getLong("origin"))));
+            // В сохранениях до 3.5.0 у лагеря не было поля layout.
+            CampStructures.Layout layout;
+            try {
+                layout = CampStructures.Layout.valueOf(entry.getString("layout"));
+            } catch (IllegalArgumentException e) {
+                layout = CampStructures.Layout.LEGACY;
+            }
+            data.camps.add(new Camp(type, entry.getInt("color"), BlockPos.of(entry.getLong("origin")), layout));
         }
         ListTag packedList = tag.getList("packed", Tag.TAG_COMPOUND);
         for (int i = 0; i < packedList.size(); i++) {
@@ -64,6 +71,7 @@ final class CampData extends SavedData {
             entry.putString("type", camp.type().name());
             entry.putInt("color", camp.color());
             entry.putLong("origin", camp.origin().asLong());
+            entry.putString("layout", camp.layout().name());
             list.add(entry);
         }
         tag.put("camps", list);

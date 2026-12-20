@@ -200,6 +200,37 @@ def gear_icons():
 """)
 
 
+def detail_tile(canvas, x, y, depth, face, tones):
+    # Координаты соответствуют кубам FieldArmorModels. Строки face рисуют переднюю грань.
+    width = len(face[0])
+    stride = 2 * (width + depth)
+    top, shadow, side, back = tones
+    rows = [top * stride] * depth
+    rows += [shadow * depth + row + side * depth + back * width for row in face]
+    assert x >= 32 and x + stride <= 64 and y + len(rows) <= 16
+    for j, row in enumerate(rows):
+        assert len(row) == stride and canvas[y + j][x:x + stride] == ['.'] * stride
+        canvas[y + j][x:x + stride] = row
+
+
+def armor_details(canvas, code, number):
+    if code == 'mask':
+        if number == 1:
+            detail_tile(canvas, 32, 0, 1, ('6m', 'ln'), '2010')
+            detail_tile(canvas, 40, 0, 2, ('233332', '110011', '000000'), '2101')
+            detail_tile(canvas, 32, 5, 2, ('333', '212'), '4202')
+            detail_tile(canvas, 44, 6, 1, ('212', '101'), '2101')
+    elif number == 1:
+        detail_tile(canvas, 32, 0, 3, ('211111112',), 'h01f')
+        detail_tile(canvas, 32, 4, 4, ('f', '2', '1'), 'g01f')
+        detail_tile(canvas, 42, 4, 1, ('hggggh', 'gfgffg', 'fggggf', 'gffgfg', 'effffe'), 'hegf')
+        detail_tile(canvas, 32, 11, 2, ('hgh', 'f1f', 'ece'), 'hegf')
+        detail_tile(canvas, 48, 10, 4, ('2332', '1001'), '3012')
+    else:
+        detail_tile(canvas, 32, 0, 1, ('2332', '3443', '2112'), '4012')
+        detail_tile(canvas, 44, 0, 2, ('gh', '1g', 'ff'), 'hegf')
+
+
 def layer(code, number):
     # 64x32 humanoid UV net. The two legs and arms are mirrored by Minecraft.
     canvas = [list('.'*64) for _ in range(32)]
@@ -222,8 +253,8 @@ def layer(code, number):
         stamp(8,8,'''
             23333332
             10####01
-            28m##8m2
-            1nl00nl1
+            211##112
+            11100111
             10133101
             c034430c
             a021120a
@@ -293,6 +324,7 @@ def layer(code, number):
         stamp(16,29,'222222222222222222222222 1101100dc001101101101101 0000000aa000000000000000')
         stamp(4,23,'effe 1221 1331 1221 efff')
         stamp(0,21,'1111 hgfg fffe efef')
+    armor_details(canvas, code, number)
     rows = [''.join(row) for row in canvas]
     assert len(rows)==32 and all(len(r)==64 for r in rows)
     return rows if code == 'mask' else dye(rows,code)

@@ -218,6 +218,7 @@ public final class AuditHook {
         checkAbandonedCamp();
         checkFieldMedicalPost();
         checkSupplyPost();
+        checkFortificationShapes();
         prepareExplosions();
         checkMolotov();
         checkSmokeGrenade();
@@ -231,22 +232,14 @@ public final class AuditHook {
     /**
      * Достижения (2.9): проверяем загруженное дерево (32 записи, родители, иконки, триггеры,
      * известные события) и что игровые хуки реально дослали все события до триггеров.
-     * Заодно добиваем события, которые не покрыты прежними проверками: большая аптечка,
-     * бинт, MRE, бомба, динамит, нож и "пережить свой взрыв".
+     * Заодно добиваем события, которые не покрыты прежними проверками: MRE, бомба,
+     * динамит, нож и "пережить свой взрыв".
      */
     private static void checkAdvancements() {
         FakePlayer player = fakePlayer();
         player.getInventory().clearContent();
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
-
-        // Большая аптечка и бинт (малую уже проверила checkMedkit).
-        player.setHealth(4.0F);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(WItems.BIG_MEDKIT.get()));
-        WItems.BIG_MEDKIT.get().use(level, player, InteractionHand.MAIN_HAND);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(WItems.EMERGENCY_BANDAGE.get()));
-        WItems.EMERGENCY_BANDAGE.get().use(level, player, InteractionHand.MAIN_HAND);
-        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 
         // MRE.
         WItems.MRE.get().finishUsingItem(new ItemStack(WItems.MRE.get()), level, player);
@@ -1142,6 +1135,26 @@ public final class AuditHook {
                 + ", layout=" + layout + ", loot=" + loot + ")");
     }
 
+    private static void checkFortificationShapes() {
+        BlockPos pos = nearSpawn(194, 28);
+        level.setBlock(pos.below(), Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+        boolean collision = true;
+        boolean light = true;
+        for (var block : List.of(WBlocks.WFSANDBAGS, WBlocks.WDSANDBAGS, WBlocks.WSSANDBAGS,
+                WBlocks.WBARRICADE, WBlocks.WFBARRICADE, WBlocks.WDBARRICADE, WBlocks.WSBARRICADE,
+                WBlocks.WBARRICADEKC, WBlocks.WFBARRICADEKC, WBlocks.WDBARRICADEKC, WBlocks.WSBARRICADEKC)) {
+            BlockState state = block.get().defaultBlockState();
+            collision &= state.isCollisionShapeFullBlock(level, pos);
+            light &= state.getLightBlock(level, pos) == level.getMaxLightLevel();
+        }
+        level.setBlock(pos, WBlocks.WFSANDBAGS.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+        boolean groundVisible = Block.shouldRenderFace(level.getBlockState(pos.below()), level,
+                pos.below(), Direction.UP, pos);
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        System.out.println("WARSTUFF-AUDIT smoke fortification_shapes " + (collision && light && groundVisible)
+                + " (collision=" + collision + ", light=" + light + ", groundVisible=" + groundVisible + ")");
+    }
+
     private static AABB wideArea() {
         return new AABB(-512, -64, -512, 512, 320, 512);
     }
@@ -1213,18 +1226,22 @@ public final class AuditHook {
         int smallCanvas = countBlock(small, -3, 2, -1, 2, -3, 3, WBlocks.WTENTCANVAS_F.get());
         int smallRoof = countBlock(small, -3, 2, -1, 2, -3, 3, WBlocks.WTENTROOF_F.get());
         boolean smallFurnace = level.getBlockState(small.offset(-1, 0, -2)).is(Blocks.FURNACE);
-        boolean smallBedFlush = level.getBlockState(small.offset(-2, 0, -2)).is(Blocks.RED_BED)
+        boolean smallBedFlush = level.getBlockState(small.offset(-2, 0, -2)).is(Blocks.GREEN_BED)
                 && level.getBlockState(small.offset(-2, 0, -3)).is(WBlocks.WTENTCANVAS_F.get())
                 && level.getBlockState(small.offset(-3, 0, -2)).is(WBlocks.WTENTCANVAS_F.get());
         boolean smallLanternOnBench = level.getBlockState(small.offset(0, 1, -2)).is(Blocks.LANTERN)
                 && level.getBlockState(small.offset(0, 0, -2)).is(Blocks.CRAFTING_TABLE);
         boolean smallOriginAir = level.getBlockState(small).isAir();
+        boolean smallInterior = level.getBlockState(small.offset(1, 0, 0)).is(Blocks.BARREL)
+                && level.getBlockState(small.offset(1, 0, 1)).is(Blocks.SPRUCE_SLAB)
+                && level.getBlockState(small.offset(-1, 0, 1)).is(Blocks.GREEN_CARPET);
         System.out.println("WARSTUFF-AUDIT smoke small_tent "
                 + (smallIntact && smallCanvas == 32 && smallRoof == 42 && smallFurnace
-                        && smallBedFlush && smallLanternOnBench && smallOriginAir)
+                        && smallBedFlush && smallLanternOnBench && smallOriginAir && smallInterior)
                 + " (intact=" + smallIntact + ", canvas=" + smallCanvas + ", roof=" + smallRoof
                 + ", furnace=" + smallFurnace + ", bedFlush=" + smallBedFlush
-                + ", lanternOnBench=" + smallLanternOnBench + ", originAir=" + smallOriginAir + ")");
+                + ", lanternOnBench=" + smallLanternOnBench + ", originAir=" + smallOriginAir
+                + ", interior=" + smallInterior + ")");
 
         // Большая палатка (пустыня): 8x11, x -4..3, y -1..3, z -5..5. Кровати у западной и
         // восточной стен изголовьями к северной, между ними двойной сундук, печь и верстак.
@@ -1233,10 +1250,10 @@ public final class AuditHook {
         boolean bigIntact = CampDeployer.isIntact(level, big, CampType.BIG_TENT, 1);
         int bigCanvas = countBlock(big, -4, 3, -1, 3, -5, 5, WBlocks.WTENTCANVAS_D.get());
         int bigRoof = countBlock(big, -4, 3, -1, 3, -5, 5, WBlocks.WTENTROOF_D.get());
-        boolean bigBedsFlush = level.getBlockState(big.offset(-3, 0, -4)).is(Blocks.RED_BED)
+        boolean bigBedsFlush = level.getBlockState(big.offset(-3, 0, -4)).is(Blocks.BROWN_BED)
                 && level.getBlockState(big.offset(-3, 0, -5)).is(WBlocks.WTENTCANVAS_D.get())
                 && level.getBlockState(big.offset(-4, 0, -4)).is(WBlocks.WTENTCANVAS_D.get())
-                && level.getBlockState(big.offset(2, 0, -4)).is(Blocks.RED_BED)
+                && level.getBlockState(big.offset(2, 0, -4)).is(Blocks.BROWN_BED)
                 && level.getBlockState(big.offset(2, 0, -5)).is(WBlocks.WTENTCANVAS_D.get())
                 && level.getBlockState(big.offset(3, 0, -4)).is(WBlocks.WTENTCANVAS_D.get());
         BlockPos bigChestA = big.offset(-2, 0, -4);
@@ -1251,12 +1268,17 @@ public final class AuditHook {
         boolean bigFurniture = level.getBlockState(big.offset(0, 0, -4)).is(Blocks.FURNACE)
                 && level.getBlockState(big.offset(1, 0, -4)).is(Blocks.CRAFTING_TABLE);
         boolean bigLantern = level.getBlockState(big.offset(-1, 2, -2)).is(Blocks.LANTERN);
+        boolean bigInterior = level.getBlockState(big.offset(-3, 0, 0)).is(Blocks.BARREL)
+                && level.getBlockState(big.offset(-3, 0, 2)).is(Blocks.SPRUCE_SLAB)
+                && level.getBlockState(big.offset(2, 1, 1)).is(Blocks.SPRUCE_SLAB)
+                && level.getBlockState(big.offset(0, 0, 2)).is(Blocks.BROWN_CARPET);
         System.out.println("WARSTUFF-AUDIT smoke big_tent "
                 + (bigIntact && bigCanvas == 80 && bigRoof == 88 && bigBedsFlush && bigDoubleChest
-                        && bigFurniture && bigLantern)
+                        && bigFurniture && bigLantern && bigInterior)
                 + " (intact=" + bigIntact + ", canvas=" + bigCanvas + ", roof=" + bigRoof
                 + ", bedsFlush=" + bigBedsFlush + ", doubleChest=" + bigDoubleChest
-                + ", furniture=" + bigFurniture + ", lantern=" + bigLantern + ")");
+                + ", furniture=" + bigFurniture + ", lantern=" + bigLantern
+                + ", interior=" + bigInterior + ")");
 
         // Бункер (снег): снаружи маскировка 2.5 (9x9, крыша вровень с землёй), под ней с 2.8
         // комната 7x7x4: пол на y=-6, стены y=-6..-2 (x,z=-4..4), помещение y=-5..-2
@@ -1320,10 +1342,10 @@ public final class AuditHook {
         level.setBlock(bunker.offset(-4, 0, -1), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         boolean decorOptional = level.getBlockState(bunker.offset(-4, 0, -1)).isAir()
                 && CampDeployer.isIntact(level, bunker, CampType.BUNKER, 2);
-        boolean bunkerBedsFlush = level.getBlockState(bunker.offset(-3, -5, -3)).is(Blocks.RED_BED)
+        boolean bunkerBedsFlush = level.getBlockState(bunker.offset(-3, -5, -3)).is(Blocks.LIGHT_GRAY_BED)
                 && level.getBlockState(bunker.offset(-3, -5, -4)).is(WBlocks.SCAMO.get())
                 && level.getBlockState(bunker.offset(-4, -5, -3)).is(WBlocks.SCAMO.get())
-                && level.getBlockState(bunker.offset(3, -5, -3)).is(Blocks.RED_BED)
+                && level.getBlockState(bunker.offset(3, -5, -3)).is(Blocks.LIGHT_GRAY_BED)
                 && level.getBlockState(bunker.offset(3, -5, -4)).is(WBlocks.SCAMO.get())
                 && level.getBlockState(bunker.offset(4, -5, -3)).is(WBlocks.SCAMO.get());
         boolean bunkerFurniture = level.getBlockState(bunker.offset(-1, -5, -3)).is(Blocks.FURNACE)
@@ -1331,18 +1353,21 @@ public final class AuditHook {
                 && level.getBlockState(bunker.offset(1, -5, -3)).is(Blocks.CHEST);
         boolean bunkerLantern = level.getBlockState(bunker.offset(-2, -2, -2)).is(Blocks.LANTERN)
                 && level.getBlockState(bunker.offset(2, -2, 2)).is(Blocks.LANTERN);
+        boolean bunkerInterior = level.getBlockState(bunker.offset(-3, -5, 2)).is(Blocks.SPRUCE_SLAB)
+                && level.getBlockState(bunker.offset(3, -4, 2)).is(Blocks.SPRUCE_SLAB)
+                && level.getBlockState(bunker.offset(-1, -6, 2)).is(WBlocks.WREINFORCEDIRON.get());
         System.out.println("WARSTUFF-AUDIT smoke bunker "
                 + (bunkerIntact && camo == 231 && nets == 25 && plants == 24 && sandbags == 0
                         && ladders == 4 && hatchFlush && hatchOpened && hatchClosed && ladderMatches
                         && underground && decor && decorOptional && bunkerBedsFlush && bunkerFurniture
-                        && bunkerLantern)
+                        && bunkerLantern && bunkerInterior)
                 + " (intact=" + bunkerIntact + ", camo=" + camo + ", nets=" + nets
                 + ", plants=" + plants + ", sandbags=" + sandbags + ", ladders=" + ladders
                 + ", hatchFlush=" + hatchFlush + ", open=" + hatchOpened + ", closed=" + hatchClosed
                 + ", ladderMatches=" + ladderMatches + ", underground=" + underground
                 + ", decor=" + decor + ", decorOptional=" + decorOptional
                 + ", bedsFlush=" + bunkerBedsFlush + ", furniture=" + bunkerFurniture
-                + ", lantern=" + bunkerLantern + ")");
+                + ", lantern=" + bunkerLantern + ", interior=" + bunkerInterior + ")");
 
         checkCampLoot(small, big, bunker);
         // Достижение camp_looted: открыть сундук развёрнутого лагеря (сундук бункера).
@@ -1356,11 +1381,34 @@ public final class AuditHook {
         folder.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         folder.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         BlockPos smallWall = small.offset(-2, 0, 3);
+        BlockPos barrelPos = small.offset(1, 0, 0);
+        BlockPos furnacePos = small.offset(-1, 0, -2);
+        ((Container) level.getBlockEntity(small.offset(1, 0, -2))).setItem(10, new ItemStack(Items.DIAMOND, 5));
+        ((Container) level.getBlockEntity(barrelPos)).setItem(0, new ItemStack(Items.EMERALD, 3));
+        ((Container) level.getBlockEntity(furnacePos)).setItem(0, new ItemStack(Items.GOLD_INGOT, 2));
+        level.setBlock(barrelPos, level.getBlockState(barrelPos).setValue(
+                net.minecraft.world.level.block.BarrelBlock.OPEN, true), Block.UPDATE_CLIENTS);
+        level.setBlock(furnacePos, level.getBlockState(furnacePos).setValue(
+                net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT, true), Block.UPDATE_CLIENTS);
+        AABB foldArea = new AABB(small).inflate(8);
+        List<ItemEntity> previousDrops = level.getEntitiesOfClass(ItemEntity.class, foldArea);
         sneakRightClick(smallWall, folder);
         boolean cleared = level.getBlockState(smallWall).isAir()
                 && level.getBlockState(small.offset(-2, 0, -2)).isAir()
                 && level.getBlockState(small.offset(0, -1, 0)).is(Blocks.GRASS_BLOCK)
-                && level.getBlockState(small.offset(1, 0, -2)).isAir();
+                && level.getBlockState(small.offset(1, 0, -2)).isAir()
+                && level.getBlockState(barrelPos).isAir();
+        Map<Item, Integer> foldedContents = new HashMap<>();
+        for (ItemEntity entity : level.getEntitiesOfClass(ItemEntity.class, foldArea)) {
+            if (!previousDrops.contains(entity)) {
+                ItemStack stack = entity.getItem();
+                foldedContents.merge(stack.getItem(), stack.getCount(), Integer::sum);
+            }
+        }
+        boolean contentsOnce = foldedContents.equals(Map.of(
+                Items.DIAMOND, 5, Items.EMERALD, 3, Items.GOLD_INGOT, 2,
+                Items.TORCH, 8, Items.COAL, 8, Items.COOKED_PORKCHOP, 4,
+                WItems.F_CAMO_CLOTH.get(), 2));
         ItemStack returnedTent = ItemStack.EMPTY;
         for (int i = 0; i < folder.getInventory().getContainerSize(); i++) {
             if (folder.getInventory().getItem(i).is(WBlocks.WFSMALLTENT.get().asItem())) {
@@ -1368,8 +1416,8 @@ public final class AuditHook {
             }
         }
         boolean gotItem = !returnedTent.isEmpty();
-        System.out.println("WARSTUFF-AUDIT smoke camp_fold " + (cleared && gotItem)
-                + " (cleared=" + cleared + ", item=" + gotItem + ")");
+        System.out.println("WARSTUFF-AUDIT smoke camp_fold " + (cleared && gotItem && contentsOnce)
+                + " (cleared=" + cleared + ", item=" + gotItem + ", contentsOnce=" + contentsOnce + ")");
 
         // Защита от дюпа: возвращённый ящик помечен как использованный. Ставим его снова
         // (как настоящий BlockItem: setPlacedBy переносит метку в CampData) и разворачиваем:
@@ -1482,11 +1530,22 @@ public final class AuditHook {
         boolean notFoldable = level.getBlockState(genHatch).is(WBlocks.WCAMOHATCH_F.get())
                 && CampDeployer.isIntact(level, gen, CampType.BUNKER, 0)
                 && visitor.getInventory().isEmpty();
+
+        BlockPos supply = nearSpawn(215, 28);
+        forceChunks(supply.offset(-5, 0, -5), supply.offset(5, 0, 5));
+        clearBox(supply, -4, 4, -6, 1, -4, 4);
+        CampStructures.placeGenerated(level, supply, 0, CampStructures.Layout.SUPPLY);
+        boolean supplyLayout = CampDeployer.isIntact(level, supply, CampType.BUNKER, 0, CampStructures.Layout.SUPPLY)
+                && level.getBlockState(supply.offset(-3, -5, 1)).is(Blocks.GREEN_BED)
+                && level.getBlockState(supply.offset(3, -5, -3)).is(Blocks.BARREL)
+                && level.getBlockState(supply.offset(3, -4, 1)).is(Blocks.SPRUCE_SLAB)
+                && chestContents(supply.offset(1, -5, -3)).equals(expectedLoot);
         System.out.println("WARSTUFF-AUDIT smoke camp_gen "
-                + (genIntact && camo == 231 && nets == 25 && plants == 24 && hatch && loot && notFoldable)
+                + (genIntact && camo == 231 && nets == 25 && plants == 24 && hatch && loot && notFoldable
+                        && supplyLayout)
                 + " (intact=" + genIntact + ", camo=" + camo + ", nets=" + nets
                 + ", plants=" + plants + ", hatch=" + hatch + ", loot=" + loot
-                + ", notFoldable=" + notFoldable + ")");
+                + ", notFoldable=" + notFoldable + ", supplyLayout=" + supplyLayout + ")");
 
         // Детектор бункеров и команда поиска (2.7): находят сгенерированный бункер.
         BunkerLocator.Search search = BunkerLocator.findNearest(level, gen.offset(0, 0, 3), 1);
@@ -1633,18 +1692,78 @@ public final class AuditHook {
                 + level.getBlockState(pos).is(WBlocks.WCARBONLIGHTOFF.get()));
     }
 
-    /** Аптечка: лечение 4, регенерация на 20 * heal тиков, предмет расходуется. */
+    /** Четыре медицинских предмета, отмена применения и защита от лишнего расхода. */
     private static void checkMedkit() {
         FakePlayer player = fakePlayer();
-        player.setHealth(4.0F);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(WItems.SMALL_MEDKIT.get()));
-        WItems.SMALL_MEDKIT.get().use(level, player, InteractionHand.MAIN_HAND);
+        player.removeAllEffects();
+        player.setHealth(player.getMaxHealth());
+        ItemStack bandage = new ItemStack(WItems.EMERGENCY_BANDAGE.get(), 2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, bandage);
+        boolean fullHealth = !bandage.use(level, player, InteractionHand.MAIN_HAND).getResult().consumesAction()
+                && bandage.getCount() == 2 && !player.isUsingItem();
 
-        boolean healed = player.getHealth() == 8.0F;
-        boolean spent = player.getItemInHand(InteractionHand.MAIN_HAND).isEmpty();
-        boolean regenerating = player.hasEffect(MobEffects.REGENERATION);
-        System.out.println("WARSTUFF-AUDIT smoke medkit_heal " + (healed && spent && regenerating)
-                + " (health=" + player.getHealth() + ", spent=" + spent + ", regen=" + regenerating + ")");
+        player.setHealth(4.0F);
+        bandage.use(level, player, InteractionHand.MAIN_HAND);
+        boolean bandageHold = player.isUsingItem() && bandage.getUseDuration(player) == 12;
+        player.releaseUsingItem();
+        boolean interrupted = player.getHealth() == 4.0F && bandage.getCount() == 2;
+        bandage.use(level, player, InteractionHand.MAIN_HAND);
+        player.setHealth(player.getMaxHealth());
+        bandage.finishUsingItem(level, player);
+        player.stopUsingItem();
+        boolean noLongerNeeded = bandage.getCount() == 2;
+        player.setHealth(4.0F);
+        bandage.use(level, player, InteractionHand.MAIN_HAND);
+        bandage.finishUsingItem(level, player);
+        player.stopUsingItem();
+        boolean bandaged = player.getHealth() == 7.0F && bandage.getCount() == 1
+                && !player.hasEffect(MobEffects.REGENERATION);
+
+        player.setHealth(4.0F);
+        ItemStack small = new ItemStack(WItems.SMALL_MEDKIT.get());
+        player.setItemInHand(InteractionHand.OFF_HAND, small);
+        small.use(level, player, InteractionHand.OFF_HAND);
+        MobEffectInstance shortRegen = player.getEffect(MobEffects.REGENERATION);
+        boolean smallHealed = player.getHealth() == 8.0F && small.isEmpty()
+                && shortRegen != null && shortRegen.getDuration() == 80;
+
+        player.removeAllEffects();
+        player.setHealth(4.0F);
+        player.addEffect(new MobEffectInstance(MobEffects.POISON, 200));
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200));
+        ItemStack big = new ItemStack(WItems.BIG_MEDKIT.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, big);
+        big.use(level, player, InteractionHand.MAIN_HAND);
+        boolean bigHold = player.isUsingItem() && big.getUseDuration(player) == 32 && !big.isEmpty();
+        big.finishUsingItem(level, player);
+        player.stopUsingItem();
+        MobEffectInstance longRegen = player.getEffect(MobEffects.REGENERATION);
+        boolean bigHealed = player.getHealth() == 12.0F && big.isEmpty()
+                && longRegen != null && longRegen.getDuration() == 160
+                && !player.hasEffect(MobEffects.POISON) && player.hasEffect(MobEffects.MOVEMENT_SPEED);
+
+        player.removeAllEffects();
+        ItemStack pill = new ItemStack(WItems.PAINKILLER.get(), 2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, pill);
+        pill.use(level, player, InteractionHand.MAIN_HAND);
+        MobEffectInstance absorption = player.getEffect(MobEffects.ABSORPTION);
+        boolean buffered = player.getHealth() == 12.0F && pill.getCount() == 1
+                && player.getAbsorptionAmount() == 4.0F && absorption != null && absorption.getDuration() == 200;
+        player.setAbsorptionAmount(2.0F);
+        pill.use(level, player, InteractionHand.MAIN_HAND);
+        boolean noStacking = pill.getCount() == 1 && player.getAbsorptionAmount() == 2.0F;
+
+        player.removeAllEffects();
+        player.setHealth(player.getMaxHealth());
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        boolean bandageOk = bandageHold && interrupted && bandaged;
+        boolean bigOk = bigHold && bigHealed;
+        boolean shield = buffered && noStacking;
+        boolean eligible = fullHealth && noLongerNeeded;
+        System.out.println("WARSTUFF-AUDIT smoke medkit_heal " + (bandageOk && smallHealed && bigOk && shield && eligible)
+                + " (bandage=" + bandageOk + ", small=" + smallHealed + ", big=" + bigOk
+                + ", shield=" + shield + ", eligibility=" + eligible + ")");
     }
 
     /** Фляга: 32 тика питья, снятие эффектов, обмен на пустую. */

@@ -6,6 +6,7 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -17,7 +18,10 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.ChestLidController;
 import net.minecraft.world.level.block.entity.ContainerOpenersCounter;
+import net.minecraft.world.level.block.entity.LidBlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import warstuff.registry.WBlockEntities;
@@ -27,23 +31,26 @@ import warstuff.registry.WBlockEntities;
  * раскладывает {@link warstuff.airdrop.AirdropLoot}. Метка {@code warstuff_airdrop} в
  * persistent data позволяет достижению отличить ящик сброса от обычных контейнеров.
  */
-public class wSupplyCrateBlockEntity extends RandomizableContainerBlockEntity {
+public class wSupplyCrateBlockEntity extends RandomizableContainerBlockEntity implements LidBlockEntity {
     private NonNullList<ItemStack> items = NonNullList.withSize(27, ItemStack.EMPTY);
+    private final ChestLidController lid = new ChestLidController();
     private final ContainerOpenersCounter openersCounter = new ContainerOpenersCounter() {
         @Override
         protected void onOpen(Level level, BlockPos pos, BlockState state) {
             wSupplyCrateBlockEntity.this.playSound(state, SoundEvents.BARREL_OPEN);
-            wSupplyCrateBlockEntity.this.updateBlockState(state, true);
         }
 
         @Override
         protected void onClose(Level level, BlockPos pos, BlockState state) {
             wSupplyCrateBlockEntity.this.playSound(state, SoundEvents.BARREL_CLOSE);
-            wSupplyCrateBlockEntity.this.updateBlockState(state, false);
         }
 
         @Override
         protected void openerCountChanged(Level level, BlockPos pos, BlockState state, int oldCount, int newCount) {
+            boolean open = newCount > 0;
+            if (state.getValue(wSupplyCrateBlock.OPEN) != open) {
+                level.setBlock(pos, state.setValue(wSupplyCrateBlock.OPEN, open), Block.UPDATE_ALL);
+            }
         }
 
         @Override
@@ -58,6 +65,25 @@ public class wSupplyCrateBlockEntity extends RandomizableContainerBlockEntity {
 
     public wSupplyCrateBlockEntity(BlockPos pos, BlockState state) {
         super(WBlockEntities.SUPPLY_CRATE.get(), pos, state);
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        // В сохранении ящик мог быть открыт. После загрузки проверяем, есть ли ещё зрители.
+        if (this.level instanceof ServerLevel server && this.getBlockState().getValue(wSupplyCrateBlock.OPEN)) {
+            server.scheduleTick(this.worldPosition, this.getBlockState().getBlock(), 1);
+        }
+    }
+
+    static void animateLid(Level level, BlockPos pos, BlockState state, wSupplyCrateBlockEntity crate) {
+        crate.lid.shouldBeOpen(state.getValue(wSupplyCrateBlock.OPEN));
+        crate.lid.tickLid();
+    }
+
+    @Override
+    public float getOpenNess(float partialTick) {
+        return this.lid.getOpenness(partialTick);
     }
 
     @Override
@@ -119,12 +145,6 @@ public class wSupplyCrateBlockEntity extends RandomizableContainerBlockEntity {
     public void recheckOpen() {
         if (!this.remove) {
             this.openersCounter.recheckOpeners(this.getLevel(), this.getBlockPos(), this.getBlockState());
-        }
-    }
-
-    void updateBlockState(BlockState state, boolean open) {
-        if (this.level != null) {
-            this.level.setBlock(this.getBlockPos(), state.setValue(wSupplyCrateBlock.OPEN, open), 3);
         }
     }
 

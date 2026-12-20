@@ -22,6 +22,8 @@ import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -30,13 +32,14 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
+import warstuff.registry.WBlockEntities;
 import warstuff.registry.WItems;
 
 /**
  * Военный ящик снабжения (3.1): контейнер на 27 слотов в виде армейского ящика. Выпадает
  * с неба на парашюте при вызове сброса ракетницей ({@code EntitySupplyDrop}), после чего
  * открывается как сундук. Можно поставить из творческой вкладки; при разрушении выпадает
- * сам ящик и его содержимое. Модель - куб с поворотом по FACING, открытие меняет OPEN.
+ * сам ящик и его содержимое. OPEN задаёт положение анимированной крышки на клиенте.
  */
 public class wSupplyCrateBlock extends BaseEntityBlock {
     public static final MapCodec<wSupplyCrateBlock> CODEC = simpleCodec(wSupplyCrateBlock::new);
@@ -87,6 +90,14 @@ public class wSupplyCrateBlock extends BaseEntityBlock {
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new wSupplyCrateBlockEntity(pos, state);
+    }
+
+    @Nullable
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        return level.isClientSide
+                ? createTickerHelper(type, WBlockEntities.SUPPLY_CRATE.get(), wSupplyCrateBlockEntity::animateLid)
+                : null;
     }
 
     @Override

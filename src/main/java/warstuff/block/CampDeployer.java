@@ -14,12 +14,16 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.BarrelBlock;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.FurnaceBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -85,11 +89,12 @@ public final class CampDeployer {
         cleanLegacy(level, origin, type);
         boolean looted = CampData.get(level).takePacked(origin);
         CampData.get(level).removeAt(origin);
-        List<CampStructures.Placement> queue = orderForDeploy(CampStructures.build(type, color));
+        CampStructures.Layout layout = CampStructures.Layout.FIELD;
+        List<CampStructures.Placement> queue = orderForDeploy(CampStructures.build(type, color, layout));
         // Исходный ящик убираем сразу, чтобы его нельзя было нажать повторно во время анимации.
         level.setBlock(origin, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         JOBS.add(new Job(level, origin, type, color, looted, queue));
-        CampData.get(level).add(new CampData.Camp(type, color, origin));
+        CampData.get(level).add(new CampData.Camp(type, color, origin, layout));
         level.playSound(null, origin.getX() + 0.5, origin.getY() + 0.5, origin.getZ() + 0.5,
                 type.deploySound().value(), SoundSource.BLOCKS, type.deployVolume(), type.deployPitch());
         return true;
@@ -301,7 +306,7 @@ public final class CampDeployer {
     static CampData.Camp findFoldTarget(ServerLevel level, BlockPos clicked) {
         CampData data = CampData.get(level);
         for (CampData.Camp camp : new ArrayList<>(data.camps())) {
-            List<CampStructures.Placement> layout = CampStructures.build(camp.type(), camp.color());
+            List<CampStructures.Placement> layout = CampStructures.build(camp.type(), camp.color(), camp.layout());
             boolean hit = false;
             for (CampStructures.Placement p : layout) {
                 if (p.decor()) {
@@ -346,7 +351,12 @@ public final class CampDeployer {
 
     /** Цел ли лагерь: каждый не-воздушный блок раскладки стоит на своём месте. */
     public static boolean isIntact(ServerLevel level, BlockPos origin, CampType type, int color) {
-        for (CampStructures.Placement p : CampStructures.build(type, color)) {
+        return isIntact(level, origin, type, color, CampStructures.Layout.FIELD);
+    }
+
+    public static boolean isIntact(ServerLevel level, BlockPos origin, CampType type, int color,
+            CampStructures.Layout layout) {
+        for (CampStructures.Placement p : CampStructures.build(type, color, layout)) {
             if (p.state().isAir() || p.decor()) {
                 continue;
             }
@@ -366,6 +376,15 @@ public final class CampDeployer {
         if (expected.getBlock() instanceof CampHatchBlock) {
             return actual.is(expected.getBlock());
         }
+        if (actual.is(expected.getBlock())) {
+            if (expected.getBlock() instanceof BarrelBlock) {
+                actual = actual.setValue(BarrelBlock.OPEN, expected.getValue(BarrelBlock.OPEN));
+            } else if (expected.getBlock() instanceof FurnaceBlock) {
+                actual = actual.setValue(BlockStateProperties.LIT, expected.getValue(BlockStateProperties.LIT));
+            } else if (expected.getBlock() instanceof BedBlock) {
+                actual = actual.setValue(BlockStateProperties.OCCUPIED, expected.getValue(BlockStateProperties.OCCUPIED));
+            }
+        }
         return actual.equals(expected);
     }
 
@@ -375,35 +394,40 @@ public final class CampDeployer {
      */
     public static boolean fold(ServerLevel level, CampData.Camp camp, Player player, BlockPos dropPos) {
         BlockPos origin = camp.origin();
-        if (!isIntact(level, origin, camp.type(), camp.color())) {
+        if (!isIntact(level, origin, camp.type(), camp.color(), camp.layout())) {
             if (player != null) {
                 player.displayClientMessage(Component.translatable("message.warstuff.camp_damaged"), true);
             }
             return false;
         }
-        List<CampStructures.Placement> layout = CampStructures.build(camp.type(), camp.color());
+        List<CampStructures.Placement> layout = CampStructures.build(camp.type(), camp.color(), camp.layout());
 
         // Если игрок (или кто-то ещё) находится внутри лагеря, например спустился в бункер,
         // перед сворачиванием выносим его на поверхность с южной стороны: иначе засыпка
         // грунтом замурует его в земле. Снаружи это никого не трогает.
         evacuate(level, origin, layout);
 
-        // Содержимое сундука выпадает у места клика.
+        // Содержимое мебели выпадает у места клика. Вынимаем его до удаления:
+        // ванильные сундуки, бочки и печи сами роняют оставшиеся предметы при onRemove.
         for (CampStructures.Placement p : layout) {
-            if (!p.state().is(Blocks.CHEST)) {
+            if (p.state().isAir() || p.decor()) {
                 continue;
             }
-            if (level.getBlockEntity(p.pos(origin)) instanceof ChestBlockEntity chest) {
-                for (int slot = 0; slot < chest.getContainerSize(); slot++) {
-                    ItemStack stack = chest.getItem(slot);
+            if (level.getBlockEntity(p.pos(origin)) instanceof Container container) {
+                for (int slot = 0; slot < container.getContainerSize(); slot++) {
+                    ItemStack stack = container.removeItemNoUpdate(slot);
                     if (!stack.isEmpty()) {
                         Block.popResource(level, dropPos, stack);
                     }
                 }
+                container.setChanged();
             }
         }
 
-        // Убираем постройку (без соседних обновлений, чтобы кровати/двери не дропались).
+        // Убираем постройку целиком до обновления соседних блоков, чтобы мебель
+        // не выпадала предметами при исчезновении её опор.
+        List<BlockPos> changed = new ArrayList<>();
+        int foldFlags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
         for (CampStructures.Placement p : layout) {
             if (p.state().isAir()) {
                 continue;
@@ -415,7 +439,10 @@ public final class CampDeployer {
                     continue;
                 }
             }
-            level.setBlock(p.pos(origin), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            BlockPos pos = p.pos(origin);
+            if (level.setBlock(pos, Blocks.AIR.defaultBlockState(), foldFlags)) {
+                changed.add(pos);
+            }
         }
         // Возвращаем грунт на место: подземные клетки (и пол палаток) засыпаем землёй,
         // верхний слой - травой, чтобы после сворачивания не оставалось ямы на месте лагеря.
@@ -426,9 +453,15 @@ public final class CampDeployer {
             }
             BlockPos pos = p.pos(origin);
             if (level.getBlockState(pos).isAir()) {
-                level.setBlock(pos, (p.dy() == -1 ? Blocks.GRASS_BLOCK : Blocks.DIRT).defaultBlockState(),
-                        Block.UPDATE_CLIENTS);
+                if (level.setBlock(pos, (p.dy() == -1 ? Blocks.GRASS_BLOCK : Blocks.DIRT).defaultBlockState(),
+                        foldFlags)) {
+                    changed.add(pos);
+                }
             }
+        }
+        // Только теперь пересчитываем опоры у соседних блоков, оставленных игроком.
+        for (BlockPos pos : changed) {
+            level.getBlockState(pos).updateNeighbourShapes(level, pos, Block.UPDATE_CLIENTS);
         }
         CampData.get(level).remove(camp);
         if (player instanceof ServerPlayer serverPlayer) {

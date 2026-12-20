@@ -4,6 +4,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import warstuff.client.ThrownEquipmentRenderer;
@@ -14,9 +15,11 @@ import warstuff.client.ShrapnelParticle;
 import warstuff.client.SmokeCloudParticle;
 import warstuff.registry.WEntities;
 import warstuff.client.SupplyDropRenderer;
+import warstuff.client.SupplyCrateRenderer;
 import warstuff.client.PlaneShadowRenderer;
 import warstuff.client.SignalFlareRenderer;
 import warstuff.registry.WParticles;
+import warstuff.registry.WBlockEntities;
 
 /** Клиентские модели и эффекты. */
 @EventBusSubscriber(modid = WarStuff.MOD_ID, value = Dist.CLIENT)
@@ -35,8 +38,15 @@ public final class ClientSetup {
         event.registerEntityRenderer(WEntities.THROWN_KNIFE.get(), ThrownEquipmentRenderer::new);
         event.registerEntityRenderer(WEntities.SIGNAL_FLARE.get(), SignalFlareRenderer::new);
         event.registerEntityRenderer(WEntities.SUPPLY_DROP.get(), SupplyDropRenderer::new);
+        event.registerBlockEntityRenderer(WBlockEntities.SUPPLY_CRATE.get(), SupplyCrateRenderer::new);
         event.registerEntityRenderer(WEntities.PLANE_SHADOW.get(), PlaneShadowRenderer::new);
         WarStuff.LOGGER.info("WarStuff: рендереры зарегистрированы (бомба, динамит, граната, молотов, дымовая, флешбанг, нож, красная сигнальная ракета, ящик с парашютом, тень самолёта)");
+    }
+
+    @SubscribeEvent
+    public static void registerAdditionalModels(ModelEvent.RegisterAdditional event) {
+        event.register(SupplyCrateRenderer.LID_MODEL);
+        event.register(SupplyCrateRenderer.CLOSED_MODEL);
     }
 
     @SubscribeEvent

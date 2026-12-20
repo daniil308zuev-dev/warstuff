@@ -17,6 +17,7 @@ import warstuff.block.wMineBlock;
 import warstuff.block.wSmallTent;
 import warstuff.block.wSupplyCrateBlock;
 import warstuff.block.TentRoofBlock;
+import warstuff.block.FortificationBlock;
 
 /**
  * 55 блоков WarStuff 1.7.10 + 9 блоков лагерей (2.2/2.3): ткань стен, скаты крыши,
@@ -188,14 +189,14 @@ public final class WBlocks {
         WCARBONWALLINGGREEN = ground("wcarbonwallinggreen", 20.0F);
         WCARBONWALLINGRED = ground("wcarbonwallingred", 20.0F);
 
-        WBARRICADE = ground("wbarricade", 3.0F);
-        WFBARRICADE = ground("wfbarricade", 3.0F);
-        WDBARRICADE = ground("wdbarricade", 3.0F);
-        WSBARRICADE = ground("wsbarricade", 3.0F);
-        WBARRICADEKC = ground("wbarricadekc", 3.0F);
-        WFBARRICADEKC = ground("wfbarricadekc", 3.0F);
-        WDBARRICADEKC = ground("wdbarricadekc", 3.0F);
-        WSBARRICADEKC = ground("wsbarricadekc", 3.0F);
+        WBARRICADE = barricade("wbarricade");
+        WFBARRICADE = barricade("wfbarricade");
+        WDBARRICADE = barricade("wdbarricade");
+        WSBARRICADE = barricade("wsbarricade");
+        WBARRICADEKC = barricade("wbarricadekc");
+        WFBARRICADEKC = barricade("wfbarricadekc");
+        WDBARRICADEKC = barricade("wdbarricadekc");
+        WSBARRICADEKC = barricade("wsbarricadekc");
 
         WFWINDOW = glass("wfwindow", 1.5F);
         WDWINDOW = glass("wdwindow", 1.5F);
@@ -231,11 +232,17 @@ public final class WBlocks {
     }
 
     private static DeferredBlock<Block> sand(String name) {
-        return add(WarStuff.BLOCKS.registerSimpleBlock(name, BlockBehaviour.Properties.of()
+        return add(WarStuff.BLOCKS.registerBlock(name, props -> new FortificationBlock(props, true),
+                BlockBehaviour.Properties.of()
                 .mapColor(MapColor.SAND)
                 .sound(SoundType.SAND)
                 .destroyTime(5.0F)
                 .explosionResistance(25.0F)));
+    }
+
+    private static DeferredBlock<Block> barricade(String name) {
+        return add(WarStuff.BLOCKS.registerBlock(name, props -> new FortificationBlock(props, false),
+                groundProps(3.0F)));
     }
 
     private static DeferredBlock<Block> cloth(String name) {
