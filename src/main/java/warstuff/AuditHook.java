@@ -95,6 +95,7 @@ import warstuff.worldgen.AbandonedCampFeature;
 import warstuff.worldgen.FieldMedicalPostFeature;
 import warstuff.worldgen.SupplyPostFeature;
 import warstuff.worldgen.HelicopterWreckFeature;
+import warstuff.worldgen.CheckpointFeature;
 import warstuff.advancement.WEventTrigger;
 import warstuff.armor.WArmorSets;
 import warstuff.block.CampDeployer;
@@ -221,6 +222,7 @@ public final class AuditHook {
         checkFieldMedicalPost();
         checkSupplyPost();
         checkHelicopterWreck();
+        checkCheckpoint();
         checkFortificationShapes();
         prepareExplosions();
         checkMolotov();
@@ -1199,6 +1201,81 @@ public final class AuditHook {
         }
         System.out.println("WARSTUFF-AUDIT smoke helicopter_wreck "
                 + (registered && blocked && wet && placed && layout && loot)
+                + " (feature=" + registered + ", blocked=" + blocked + ", wet=" + wet + ", placed=" + placed
+                + ", layout=" + layout + ", loot=" + loot + ")");
+    }
+
+    private static void checkCheckpoint() {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "checkpoint");
+        var registries = level.registryAccess();
+        boolean registered = BuiltInRegistries.FEATURE.containsKey(id)
+                && registries.registryOrThrow(Registries.CONFIGURED_FEATURE).containsKey(id)
+                && registries.registryOrThrow(Registries.PLACED_FEATURE).containsKey(id);
+        BlockPos origin = nearSpawn(255, 57);
+        forceChunks(origin.offset(-8, 0, -8), origin.offset(8, 0, 8));
+        clearBox(origin, -7, 7, 0, 8, -7, 7);
+        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-7, -1, -7), origin.offset(7, -1, 7))) {
+            level.setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        long seed = 784;
+        Rotation rotation = Rotation.getRandom(RandomSource.create(seed));
+        var feature = WFeatures.CHECKPOINT.get();
+        BlockPos chestOffset = new BlockPos(4, 0, -1).rotate(rotation);
+        BlockPos doorway = origin.offset(new BlockPos(2, 1, 1).rotate(rotation));
+        BlockPos chestPos = origin.offset(chestOffset);
+        level.setBlock(doorway, Blocks.RED_WOOL.defaultBlockState(), Block.UPDATE_CLIENTS);
+        var context = new FeaturePlaceContext<>(Optional.empty(), level, level.getChunkSource().getGenerator(),
+                RandomSource.create(seed), origin, NoneFeatureConfiguration.INSTANCE);
+        boolean blocked = !feature.place(context) && level.getBlockState(doorway).is(Blocks.RED_WOOL)
+                && level.getBlockState(chestPos).isAir() && level.getBlockState(origin.below()).is(Blocks.GRASS_BLOCK);
+        level.setBlock(doorway, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+
+        level.setBlock(origin, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
+        context = new FeaturePlaceContext<>(Optional.empty(), level, level.getChunkSource().getGenerator(),
+                RandomSource.create(seed), origin, NoneFeatureConfiguration.INSTANCE);
+        boolean wet = !feature.place(context) && level.getBlockState(origin).is(Blocks.WATER)
+                && level.getBlockState(chestPos).isAir();
+        level.setBlock(origin, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+
+        // Локальная ступень высотой два блока. Проезд должен получить сплошную опору.
+        BlockPos hill = origin.offset(new BlockPos(-4, 0, -3).rotate(rotation));
+        level.setBlock(hill, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(hill.above(), Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+        context = new FeaturePlaceContext<>(Optional.empty(), level, level.getChunkSource().getGenerator(),
+                RandomSource.create(seed), origin, NoneFeatureConfiguration.INSTANCE);
+        boolean placed = feature.place(context);
+        BlockPos base = origin.above(2);
+        chestPos = base.offset(chestOffset);
+        BlockState chestState = level.getBlockState(chestPos);
+        doorway = base.offset(new BlockPos(2, 0, 1).rotate(rotation));
+        BlockPos lane = base.offset(new BlockPos(1, -1, 0).rotate(rotation));
+        boolean layout = level.getBlockState(lane).is(Blocks.GRAY_CONCRETE)
+                && level.getBlockState(lane.below()).is(Blocks.COARSE_DIRT)
+                && level.getBlockState(lane.above()).isAir() && level.getBlockState(lane.above(2)).isAir()
+                && level.getBlockState(base.offset(new BlockPos(-2, 1, 0).rotate(rotation)))
+                        .is(Blocks.RED_NETHER_BRICK_SLAB)
+                && level.getBlockState(base.offset(new BlockPos(0, -1, 6).rotate(rotation)))
+                        .is(Blocks.ANDESITE_STAIRS)
+                && level.getBlockState(base.offset(new BlockPos(0, -2, 7).rotate(rotation)))
+                        .is(Blocks.ANDESITE_STAIRS)
+                && level.getBlockState(doorway).isAir() && level.getBlockState(doorway.above()).isAir()
+                && chestState.is(Blocks.CHEST) && chestState.getValue(ChestBlock.FACING) == rotation.rotate(Direction.SOUTH)
+                && level.getBlockState(chestPos.above()).isAir()
+                && level.getBlockState(base.offset(new BlockPos(4, 5, -1).rotate(rotation))).is(Blocks.LIGHTNING_ROD);
+
+        boolean loot = false;
+        if (level.getBlockEntity(chestPos) instanceof ChestBlockEntity chest
+                && CheckpointFeature.LOOT.equals(chest.getLootTable())) {
+            chest.unpackLootTable(null);
+            Map<Item, Integer> counts = chestContents(chestPos);
+            int smoke = counts.getOrDefault(WItems.SMOKE_GRENADE.get(), 0);
+            int mre = counts.getOrDefault(WItems.MRE.get(), 0);
+            loot = counts.size() == 4 && smoke >= 1 && smoke <= 2 && mre >= 1 && mre <= 2
+                    && counts.getOrDefault(WItems.FLASHBANG.get(), 0) == 1
+                    && (counts.containsKey(WItems.KNIFE2.get()) || counts.containsKey(WItems.GRENADE.get())
+                    || counts.containsKey(WItems.SMALL_MEDKIT.get()));
+        }
+        System.out.println("WARSTUFF-AUDIT smoke checkpoint " + (registered && blocked && wet && placed && layout && loot)
                 + " (feature=" + registered + ", blocked=" + blocked + ", wet=" + wet + ", placed=" + placed
                 + ", layout=" + layout + ", loot=" + loot + ")");
     }

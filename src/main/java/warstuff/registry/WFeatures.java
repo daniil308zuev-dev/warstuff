@@ -8,6 +8,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import warstuff.WarStuff;
 import warstuff.worldgen.AbandonedCampFeature;
 import warstuff.worldgen.CampBunkerFeature;
+import warstuff.worldgen.CheckpointFeature;
 import warstuff.worldgen.FieldMedicalPostFeature;
 import warstuff.worldgen.HelicopterWreckFeature;
 import warstuff.worldgen.SupplyPostFeature;
@@ -31,6 +32,8 @@ public final class WFeatures {
             FEATURES.register("supply_post", () -> new SupplyPostFeature(NoneFeatureConfiguration.CODEC));
     public static final DeferredHolder<Feature<?>, HelicopterWreckFeature> HELICOPTER_WRECK =
             FEATURES.register("helicopter_wreck", () -> new HelicopterWreckFeature(NoneFeatureConfiguration.CODEC));
+    public static final DeferredHolder<Feature<?>, CheckpointFeature> CHECKPOINT =
+            FEATURES.register("checkpoint", () -> new CheckpointFeature(NoneFeatureConfiguration.CODEC));
 
     private WFeatures() {
     }
