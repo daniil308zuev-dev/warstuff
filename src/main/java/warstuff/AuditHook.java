@@ -92,6 +92,7 @@ import warstuff.airdrop.AirdropLoot;
 import warstuff.airdrop.RuinsLoot;
 import warstuff.worldgen.AbandonedCampFeature;
 import warstuff.worldgen.FieldMedicalPostFeature;
+import warstuff.worldgen.SupplyPostFeature;
 import warstuff.advancement.WEventTrigger;
 import warstuff.armor.WArmorSets;
 import warstuff.block.CampDeployer;
@@ -216,6 +217,7 @@ public final class AuditHook {
         checkAirdrop();
         checkAbandonedCamp();
         checkFieldMedicalPost();
+        checkSupplyPost();
         prepareExplosions();
         checkMolotov();
         checkSmokeGrenade();
@@ -1082,6 +1084,61 @@ public final class AuditHook {
         }
         System.out.println("WARSTUFF-AUDIT smoke field_medical_post " + (registered && blocked && placed && layout && loot)
                 + " (feature=" + registered + ", blocked=" + blocked + ", placed=" + placed
+                + ", layout=" + layout + ", loot=" + loot + ")");
+    }
+
+    private static void checkSupplyPost() {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "supply_post");
+        var registries = level.registryAccess();
+        boolean registered = BuiltInRegistries.FEATURE.containsKey(id)
+                && registries.registryOrThrow(Registries.CONFIGURED_FEATURE).containsKey(id)
+                && registries.registryOrThrow(Registries.PLACED_FEATURE).containsKey(id);
+        BlockPos origin = nearSpawn(175, 28);
+        forceChunks(origin.offset(-5, 0, -5), origin.offset(5, 0, 5));
+        clearBox(origin, -4, 4, 0, 3, -3, 3);
+        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-4, -1, -3), origin.offset(4, -1, 3))) {
+            level.setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        var feature = WFeatures.SUPPLY_POST.get();
+        var context = new FeaturePlaceContext<>(Optional.empty(), level, level.getChunkSource().getGenerator(),
+                RandomSource.create(351), origin, NoneFeatureConfiguration.INSTANCE);
+        BlockPos chestPos = origin.offset(1, 0, -2);
+        BlockPos obstruction = origin.offset(1, 3, -1);
+        level.setBlock(obstruction, Blocks.RED_WOOL.defaultBlockState(), Block.UPDATE_CLIENTS);
+        boolean blocked = !feature.place(context) && level.getBlockState(obstruction).is(Blocks.RED_WOOL)
+                && level.getBlockState(chestPos).isAir();
+        level.setBlock(obstruction, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(origin, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
+        boolean wet = !feature.place(context) && level.getBlockState(origin).is(Blocks.WATER)
+                && level.getBlockState(chestPos).isAir() && level.getBlockState(origin.below()).is(Blocks.GRASS_BLOCK);
+        level.setBlock(origin, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        boolean placed = feature.place(context);
+        BlockPos lampPos = origin.offset(3, 1, 0);
+        BlockState lamp = level.getBlockState(lampPos);
+        boolean layout = level.getBlockState(origin.offset(0, 0, 3)).isAir()
+                && level.getBlockState(origin.offset(1, -1, 1)).is(Blocks.STONE_BRICKS)
+                && level.getBlockState(chestPos.above()).isAir()
+                && lamp.is(Blocks.LANTERN) && lamp.canSurvive(level, lampPos);
+        boolean loot = false;
+        if (level.getBlockEntity(chestPos) instanceof ChestBlockEntity chest
+                && SupplyPostFeature.LOOT.equals(chest.getLootTable())) {
+            chest.unpackLootTable(null);
+            Map<Item, Integer> counts = new HashMap<>();
+            for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+                ItemStack stack = chest.getItem(slot);
+                if (!stack.isEmpty()) {
+                    counts.merge(stack.getItem(), stack.getCount(), Integer::sum);
+                }
+            }
+            int stone = counts.getOrDefault(WBlocks.WREINFORCEDSTONE.get().asItem(), 0);
+            int iron = counts.getOrDefault(Items.IRON_INGOT, 0);
+            int mre = counts.getOrDefault(WItems.MRE.get(), 0);
+            loot = counts.size() == 4 && stone >= 4 && stone <= 8 && iron >= 2 && iron <= 4 && mre >= 1 && mre <= 2
+                    && (counts.containsKey(Items.COAL) || counts.containsKey(WBlocks.WREINFORCEDGLASS.get().asItem())
+                    || counts.containsKey(WBlocks.WCARBONLIGHTON.get().asItem()));
+        }
+        System.out.println("WARSTUFF-AUDIT smoke supply_post " + (registered && blocked && wet && placed && layout && loot)
+                + " (feature=" + registered + ", blocked=" + blocked + ", wet=" + wet + ", placed=" + placed
                 + ", layout=" + layout + ", loot=" + loot + ")");
     }
 
