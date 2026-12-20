@@ -82,8 +82,8 @@ public abstract class wFuseProjectile extends ThrowableItemProjectile {
         boolean hitY = Math.abs(moved.y - incoming.y) > 1E-5;
         boolean floor = hitY && incoming.y < 0;
         double drag = floor ? .81 : .98;
-        double vx = incoming.x * (hitX ? -.48 : drag);
-        double vz = incoming.z * (hitZ ? -.48 : drag);
+        double vx = hitX ? wallRebound(incoming.x) : incoming.x * drag * (hitZ ? .78 : 1);
+        double vz = hitZ ? wallRebound(incoming.z) : incoming.z * drag * (hitX ? .78 : 1);
         double vy = hitY ? (Math.abs(incoming.y) > .115 ? -.43 * incoming.y : 0) : .98 * incoming.y;
         if (floor && vx * vx + vz * vz < .00024) {
             vx = vz = 0;
@@ -113,6 +113,10 @@ public abstract class wFuseProjectile extends ThrowableItemProjectile {
                 }
             }
         }
+    }
+
+    private static double wallRebound(double speed) {
+        return Math.abs(speed) <= .08 ? 0 : -Math.copySign(Math.min(Math.abs(speed) * .16, .19), speed);
     }
 
     @Override

@@ -81,17 +81,6 @@ public class WRecipeProvider extends RecipeProvider {
                 .define('P', ing("minecraft:stone_pressure_plate"))
                 .unlockedBy("has_g", has(item("minecraft:gunpowder")))
                 .save(recipeOutput, ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "wmine"));
-        // Ракетница (3.1): железный ствол, красный краситель, порох и палка-рукоять.
-        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, item("warstuff:wflaregun"), 1)
-                .pattern("  I")
-                .pattern(" RG")
-                .pattern("  S")
-                .define('I', ing("minecraft:iron_ingot"))
-                .define('R', ing("minecraft:red_dye"))
-                .define('G', ing("minecraft:gunpowder"))
-                .define('S', ing("minecraft:stick"))
-                .unlockedBy("has_g", has(item("minecraft:gunpowder")))
-                .save(recipeOutput, ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "wflaregun"));
         ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, item("warstuff:wfhelmet"), 1)
                 .pattern("XXX")
                 .pattern("X X")

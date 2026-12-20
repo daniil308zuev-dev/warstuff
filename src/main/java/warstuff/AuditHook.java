@@ -23,6 +23,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.network.chat.Component;
@@ -903,11 +904,12 @@ public final class AuditHook {
         level.getEntitiesOfClass(EntitySupplyDrop.class, wideArea()).forEach(Entity::discard);
         level.getEntitiesOfClass(EntityPlaneShadow.class, wideArea()).forEach(Entity::discard);
 
+        boolean dryLanding = checkAirdropShore();
         boolean redBurst = burstHigh && burstLong;
         boolean ok = tooltips && launched && sawFlare && flareHigh && redBurst && flareGone
                 && sawLight && lightCleared && planeHigh && high && firmGround && dropSpawned
                 && dropTiming && overhead && dropSave
-                && dropLanded && slowDescent && cratePlaced && lootOk && noFlare && opened;
+                && dropLanded && slowDescent && cratePlaced && lootOk && noFlare && opened && dryLanding;
         System.out.println("WARSTUFF-AUDIT smoke airdrop " + ok
                 + " (launch=" + launched + ", flareHigh=" + (sawFlare && flareHigh)
                 + ", redBurst=" + (burst && redBurst) + ", linger=" + burstLong
@@ -915,7 +917,42 @@ public final class AuditHook {
                 + ", high=" + (high && firmGround) + ", drop=" + (dropSpawned && dropLanded && cratePlaced)
                 + ", dropTiming=" + (dropTiming && overhead) + ", dropSave=" + dropSave
                 + ", parachute=" + slowDescent + ", loot=" + lootOk + ", noflare=" + noFlare
-                + ", opened=" + opened + ", tooltips=" + tooltips + ")");
+                + ", opened=" + opened + ", dryLanding=" + dryLanding + ", tooltips=" + tooltips + ")");
+    }
+
+    private static boolean checkAirdropShore() {
+        BlockPos pool = nearSpawn(36, 48).atY(level.getMaxBuildHeight() - 24);
+        forceChunks(pool.offset(-5, 0, -5), pool.offset(5, 0, 5));
+        for (int x = -5; x <= 5; x++) {
+            for (int z = -5; z <= 5; z++) {
+                BlockPos pos = pool.offset(x, 0, z);
+                level.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+                // От любой случайной цели до сухой полосы не больше одного блока.
+                level.setBlock(pos, x % 3 == 0 ? Blocks.AIR.defaultBlockState() : Blocks.WATER.defaultBlockState(),
+                        Block.UPDATE_CLIENTS);
+            }
+        }
+        boolean selectedDry = true;
+        for (int i = 0; i < 24; i++) {
+            EntitySupplyDrop drop = EntitySupplyDrop.spawn(level, pool.getX() + .5, pool.getZ() + .5);
+            BlockPos target = drop.targetPos();
+            selectedDry &= target.getY() == pool.getY() && level.getFluidState(target).isEmpty();
+            drop.discard();
+        }
+
+        // Ранее сухая площадка может быть залита, пока ящик ещё в воздухе.
+        EntitySupplyDrop drop = EntitySupplyDrop.spawn(level, pool.getX() + .5, pool.getZ() + .5);
+        BlockPos target = drop.targetPos();
+        level.setBlock(target, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
+        drop.setPos(target.getX() + .5, target.getY(), target.getZ() + .5);
+        drop.tick();
+        var dropped = level.getEntitiesOfClass(ItemEntity.class, new AABB(target).inflate(1));
+        boolean waterUntouched = drop.isRemoved() && level.getBlockState(target).is(Blocks.WATER)
+                && dropped.size() >= 7 && dropped.size() <= 8;
+        dropped.forEach(Entity::discard);
+        clearBox(pool, -5, 5, -1, 0, -5, 5);
+        System.out.println("WARSTUFF-AUDIT airdrop shore selectedDry=" + selectedDry + ", waterUntouched=" + waterUntouched);
+        return selectedDry && waterUntouched;
     }
 
     /**
@@ -971,13 +1008,25 @@ public final class AuditHook {
         boolean opened = WTriggers.fired("ruins_looted") > 0;
         level.removeBlock(chestPos, false);
 
-        boolean ok = featureReg && layout && chest && loot && opened;
+        boolean foundFlare = false;
+        for (int seed = 0; seed < 24; seed++) {
+            ChestBlockEntity sample = new ChestBlockEntity(chestPos, Blocks.CHEST.defaultBlockState());
+            RuinsLoot.fill(sample, RandomSource.create(seed), seed % 3);
+            for (int slot = 0; slot < sample.getContainerSize(); slot++) {
+                foundFlare |= sample.getItem(slot).is(WItems.FLARE_GUN.get());
+            }
+        }
+        boolean noFlareRecipe = level.getServer().getRecipeManager().getRecipes().stream().noneMatch(holder -> {
+            ItemStack result = holder.value().getResultItem(level.registryAccess());
+            return result.is(WItems.FLARE_GUN.get()) || result.is(WItems.LEGACY_SIGNAL_FLARE.get());
+        });
+        boolean ok = featureReg && layout && chest && loot && opened && foundFlare && noFlareRecipe;
         System.out.println("WARSTUFF-AUDIT smoke camp_ruins " + ok
                 + " (feature=" + featureReg + ", layout=" + layout + " (canvas=" + canvas
                 + ", roof=" + roof + ", barricade=" + barricade + "/" + barricadeKc
                 + ", sandbags=" + sandbags + ", nets=" + nets + ", cobwebs=" + cobwebs
                 + ", campfire=" + campfire + "), chest=" + chest + ", filled=" + filled + ", loot=" + loot
-                + ", opened=" + opened + ")");
+                + ", opened=" + opened + ", flareLoot=" + foundFlare + ", noFlareRecipe=" + noFlareRecipe + ")");
     }
 
     private static AABB wideArea() {
@@ -1776,7 +1825,26 @@ public final class AuditHook {
         test.setDeltaMovement(.45, -.18, 0);
         test.tick();
         var bounce = test.getDeltaMovement();
-        boolean reflected = bounce.x < 0 && bounce.y > 0 && bounce.lengthSqr() < .24;
+        boolean reflected = Math.abs(bounce.x + .45 * .16) < 1E-6 && bounce.y > 0;
+
+        // Косой удар в воздухе: короткий отскок от стены, трение вдоль неё, без подброса.
+        EntityGrenade glancing = new EntityGrenade(level, user, mk2Item.stats());
+        glancing.setPos(pad.getX() + .5, pad.getY() + 1.25, pad.getZ() + .5);
+        glancing.setDeltaMovement(1.5, .05, .4);
+        glancing.tick();
+        Vec3 deflected = glancing.getDeltaMovement();
+        boolean softWall = Math.abs(deflected.x + .19) < 1E-6
+                && Math.abs(deflected.z - .4 * .98 * .78) < 1E-6
+                && Math.abs(deflected.y - .01 * .98) < 1E-6;
+        glancing.discard();
+
+        EntityGrenade brush = new EntityGrenade(level, user, mk2Item.stats());
+        brush.setPos(wall.getX() - brush.getBbWidth() / 2.0 - .01, pad.getY() + 1.25, pad.getZ() + .5);
+        brush.setDeltaMovement(.05, .04, .02);
+        brush.tick();
+        boolean brushStopped = brush.getDeltaMovement().x == 0
+                && Math.abs(brush.getDeltaMovement().z - .02 * .98 * .78) < 1E-6;
+        brush.discard();
         level.setBlockAndUpdate(wall, original);
         for (int i = 0; i < 25; ++i) {
             test.tick();
@@ -1815,11 +1883,12 @@ public final class AuditHook {
         fuseOk &= mk2.isRemoved();
         mk2.discard();
 
-        boolean ok = statsOk && tooltipOk && fuseOk && release && reflected && stopped;
+        boolean ok = statsOk && tooltipOk && fuseOk && release && reflected && softWall && brushStopped && stopped;
         System.out.println("WARSTUFF-AUDIT smoke grenade_tiers " + ok
                 + " (stats=" + statsOk + ", tooltip=" + tooltipOk + ", fuse=" + fuseOk
                 + ", windup=" + windup + ", spent=" + held.isEmpty() + ", count=" + launched.size()
-                + ", release=" + release + ", bounce=" + reflected + ", stopped=" + stopped + ")");
+                + ", release=" + release + ", bounce=" + reflected + ", softWall=" + softWall
+                + ", brush=" + brushStopped + ", stopped=" + stopped + ")");
     }
 
     /** Свои звуки разворота конструкций зарегистрированы (файлы проверяет validate_assets.py). */

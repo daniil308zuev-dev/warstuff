@@ -21,6 +21,7 @@ import warstuff.item.wKnifeItem;
 import warstuff.item.wMolotov;
 import warstuff.item.wThrowable;
 import warstuff.item.wMedKit;
+import warstuff.item.wMineItem;
 import warstuff.item.wFood;
 import warstuff.item.wWaterCanteen;
 import warstuff.registry.WItems;
@@ -37,7 +38,8 @@ public final class EquipmentInHand {
         boolean knife = item instanceof wKnifeItem;
         boolean throwable = knife || item instanceof wMolotov || item instanceof wThrowable;
         boolean locator = item instanceof BunkerLocatorItem;
-        if (!flare && !throwable && !locator && !(item instanceof wFood || item instanceof wWaterCanteen
+        if (!flare && !throwable && !locator && !(item instanceof wMineItem || item instanceof wFood
+                || item instanceof wWaterCanteen
                 || item instanceof wMedKit || item == WItems.WATER_CANTEEN_EMPTY.get())) {
             return;
         }

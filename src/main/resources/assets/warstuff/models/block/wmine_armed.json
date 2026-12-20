@@ -1,35 +1,36 @@
 {
-  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
   "textures": {
     "particle": "warstuff:block/wmine_side",
-    "top": "warstuff:block/wmine_top_armed",
-    "side": "warstuff:block/wmine_side"
+    "indicator": "warstuff:block/wmine_indicator"
   },
-  "elements": [
-    {
-      "from": [1, 0, 1],
-      "to": [15, 4, 15],
-      "faces": {
-        "down": {
-          "texture": "#side",
-          "cullface": "down"
-        },
-        "up": {
-          "texture": "#top"
-        },
-        "north": {
-          "texture": "#side"
-        },
-        "south": {
-          "texture": "#side"
-        },
-        "west": {
-          "texture": "#side"
-        },
-        "east": {
-          "texture": "#side"
+  "children": {
+    "body": {
+      "parent": "warstuff:block/wmine"
+    },
+    "indicator": {
+      "textures": {
+        "particle": "warstuff:block/wmine_indicator",
+        "indicator": "warstuff:block/wmine_indicator"
+      },
+      "elements": [
+        {
+          "from": [7.5, 2.5, 2],
+          "to": [8.5, 2.52, 3],
+          "shade": false,
+          "faces": {
+            "up": {
+              "uv": [0, 0, 16, 16],
+              "texture": "#indicator",
+              "neoforge_data": {
+                "block_light": 15,
+                "sky_light": 15,
+                "ambient_occlusion": false
+              }
+            }
+          }
         }
-      }
+      ]
     }
-  ]
+  }
 }

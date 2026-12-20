@@ -1,3 +1,15 @@
 {
-  "parent": "warstuff:block/wmine"
+  "parent": "warstuff:block/wmine",
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [62, -12, 5],
+      "translation": [-0.69, 3.30, 0.69],
+      "scale": [0.27, 0.27, 0.27]
+    },
+    "firstperson_lefthand": {
+      "rotation": [62, -12, 5],
+      "translation": [-0.69, 3.30, 0.69],
+      "scale": [0.27, 0.27, 0.27]
+    }
+  }
 }

@@ -14,7 +14,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
@@ -98,11 +97,23 @@ public class EntitySupplyDrop extends Entity {
         int bottom = Math.max(level.getMinBuildHeight() + 1, top - 8);
         for (int y = top; y >= bottom; y--) {
             BlockPos pos = new BlockPos(x, y, z);
-            if (level.getBlockState(pos).canBeReplaced() && level.getBlockState(pos.below()).isSolid()) {
+            if (!level.getFluidState(pos).isEmpty()) {
+                break;
+            }
+            if (isDryLanding(level, pos)) {
                 return pos;
             }
         }
         return null;
+    }
+
+    private static boolean isDryLanding(ServerLevel level, BlockPos pos) {
+        BlockPos below = pos.below();
+        return !level.isOutsideBuildHeight(pos)
+                && level.getFluidState(pos).isEmpty()
+                && level.getFluidState(below).isEmpty()
+                && level.getBlockState(pos).canBeReplaced()
+                && level.getBlockState(below).isSolid();
     }
 
     public BlockPos targetPos() {
@@ -159,19 +170,19 @@ public class EntitySupplyDrop extends Entity {
 
     private void land(ServerLevel level) {
         BlockPos pos = this.targetPos;
-        BlockState state = level.getBlockState(pos);
-        boolean canPlace = this.age <= MAX_AGE && state.canBeReplaced()
-                && level.getBlockState(pos.below()).isSolid();
-        if (canPlace) {
+        boolean placed = false;
+        if (this.age <= MAX_AGE && isDryLanding(level, pos)) {
             Direction facing = Direction.Plane.HORIZONTAL.getRandomDirection(level.random);
             BlockState crate = WBlocks.WSUPPLYCRATE.get().defaultBlockState()
                     .setValue(wSupplyCrateBlock.FACING, facing)
                     .setValue(wSupplyCrateBlock.OPEN, Boolean.FALSE);
-            level.setBlock(pos, crate, Block.UPDATE_ALL);
-            BlockEntity blockEntity = level.getBlockEntity(pos);
-            if (blockEntity instanceof wSupplyCrateBlockEntity supplyCrate) {
+            if (level.setBlock(pos, crate, Block.UPDATE_ALL)
+                    && level.getBlockEntity(pos) instanceof wSupplyCrateBlockEntity supplyCrate) {
                 AirdropLoot.fill(supplyCrate, level.random);
+                placed = true;
             }
+        }
+        if (placed) {
             level.playSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
                     SoundEvents.CHEST_CLOSE, SoundSource.BLOCKS, 0.9F, 0.65F);
             level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE,
