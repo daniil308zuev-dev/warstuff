@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": "warstuff:military_base",
+  "step": "top_layer_modification"
+}

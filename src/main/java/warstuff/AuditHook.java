@@ -23,6 +23,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -96,6 +97,7 @@ import warstuff.worldgen.FieldMedicalPostFeature;
 import warstuff.worldgen.SupplyPostFeature;
 import warstuff.worldgen.HelicopterWreckFeature;
 import warstuff.worldgen.CheckpointFeature;
+import warstuff.worldgen.MilitaryBaseFeature;
 import warstuff.advancement.WEventTrigger;
 import warstuff.armor.WArmorSets;
 import warstuff.block.CampDeployer;
@@ -223,6 +225,7 @@ public final class AuditHook {
         checkSupplyPost();
         checkHelicopterWreck();
         checkCheckpoint();
+        checkMilitaryBase();
         checkFortificationShapes();
         prepareExplosions();
         checkMolotov();
@@ -1278,6 +1281,97 @@ public final class AuditHook {
         System.out.println("WARSTUFF-AUDIT smoke checkpoint " + (registered && blocked && wet && placed && layout && loot)
                 + " (feature=" + registered + ", blocked=" + blocked + ", wet=" + wet + ", placed=" + placed
                 + ", layout=" + layout + ", loot=" + loot + ")");
+    }
+
+    private static void checkMilitaryBase() {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "military_base");
+        var registries = level.registryAccess();
+        boolean registered = BuiltInRegistries.FEATURE.containsKey(id)
+                && registries.registryOrThrow(Registries.CONFIGURED_FEATURE).containsKey(id)
+                && registries.registryOrThrow(Registries.PLACED_FEATURE).containsKey(id);
+        BlockPos origin = nearSpawn(300, 67);
+        forceChunks(origin.offset(-14, 0, -14), origin.offset(14, 0, 14));
+        clearBox(origin, -13, 13, 0, 9, -13, 13);
+        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-13, -1, -13), origin.offset(13, -1, 13))) {
+            level.setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        long seed = 785;
+        Rotation rotation = Rotation.getRandom(RandomSource.create(seed));
+        var feature = WFeatures.MILITARY_BASE.get();
+        var generator = level.getChunkSource().getGenerator();
+        var context = new FeaturePlaceContext<>(Optional.empty(), level, generator,
+                RandomSource.create(seed), origin, NoneFeatureConfiguration.INSTANCE);
+        BlockPos towerRoof = origin.offset(new BlockPos(8, 7, 7).rotate(rotation));
+        BlockPos headquarters = origin.offset(new BlockPos(1, 0, -8).rotate(rotation));
+        BlockPos gate = origin.offset(new BlockPos(0, 0, 10).rotate(rotation));
+        level.setBlock(towerRoof, Blocks.RED_WOOL.defaultBlockState(), Block.UPDATE_CLIENTS);
+        boolean blocked = !feature.place(context) && level.getBlockState(towerRoof).is(Blocks.RED_WOOL)
+                && level.getBlockState(headquarters).isAir() && level.getBlockState(gate.below()).is(Blocks.GRASS_BLOCK);
+        level.setBlock(towerRoof, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(gate, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
+        context = new FeaturePlaceContext<>(Optional.empty(), level, generator,
+                RandomSource.create(seed), origin, NoneFeatureConfiguration.INSTANCE);
+        boolean wet = !feature.place(context) && level.getBlockState(gate).is(Blocks.WATER)
+                && level.getBlockState(headquarters).isAir() && level.getBlockState(gate.below()).is(Blocks.GRASS_BLOCK);
+        level.setBlock(gate, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+
+        BlockPos hill = origin.offset(new BlockPos(0, 0, 3).rotate(rotation));
+        for (int y = 0; y <= 3; y++) {
+            level.setBlock(hill.above(y), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        context = new FeaturePlaceContext<>(Optional.empty(), level, generator,
+                RandomSource.create(seed), origin, NoneFeatureConfiguration.INSTANCE);
+        boolean placed = feature.place(context);
+        BlockPos base = origin.above(2);
+        BlockPos ladder = base.offset(new BlockPos(8, 4, 6).rotate(rotation));
+        BlockPos cartography = base.offset(new BlockPos(-1, 0, -8).rotate(rotation));
+        BlockPos head = base.offset(new BlockPos(-8, 0, -3).rotate(rotation));
+        BlockPos foot = base.offset(new BlockPos(-7, 0, -3).rotate(rotation));
+        boolean layout = level.getBlockState(head).is(Blocks.GREEN_BED) && level.getBlockState(foot).is(Blocks.GREEN_BED)
+                && level.getBlockState(base.offset(new BlockPos(0, 0, -5).rotate(rotation))).isAir()
+                && level.getBlockState(base.offset(new BlockPos(3, 1, -3).rotate(rotation))).isAir()
+                && level.getBlockState(gate.above(2)).isAir() && level.getBlockState(gate.above()).is(Blocks.ANDESITE)
+                && level.getBlockState(base.offset(new BlockPos(0, -2, 11).rotate(rotation))).is(Blocks.ANDESITE_STAIRS)
+                && level.getBlockState(cartography).is(Blocks.CARTOGRAPHY_TABLE)
+                && level.getBlockState(ladder).is(Blocks.LADDER) && level.getBlockState(ladder.above()).isAir()
+                && level.getBlockState(ladder.relative(rotation.rotate(Direction.NORTH))).is(Blocks.STRIPPED_SPRUCE_LOG)
+                && level.getBlockState(hill.above()).is(Blocks.STONE_BRICKS) && level.getBlockState(hill.above(2)).isAir();
+
+        Map<Item, Integer> barracks = baseChestLoot(base.offset(new BlockPos(-5, 0, -6).rotate(rotation)),
+                rotation.rotate(Direction.SOUTH), MilitaryBaseFeature.BARRACKS_LOOT);
+        int rations = barracks.getOrDefault(WItems.MRE.get(), 0);
+        int bandages = barracks.getOrDefault(WItems.EMERGENCY_BANDAGE.get(), 0);
+        boolean barracksLoot = barracks.size() == 4 && rations >= 2 && rations <= 4 && bandages >= 2 && bandages <= 3
+                && barracks.getOrDefault(WItems.WATER_CANTEEN_FULL.get(), 0) == 1
+                && (barracks.containsKey(WItems.PAINKILLER.get()) || barracks.containsKey(WItems.SMALL_MEDKIT.get()));
+        Map<Item, Integer> armory = baseChestLoot(base.offset(new BlockPos(8, 0, -5).rotate(rotation)),
+                rotation.rotate(Direction.WEST), MilitaryBaseFeature.ARMORY_LOOT);
+        boolean armoryLoot = armory.size() == 4
+                && List.of(WItems.GRENADE_M67.get(), WItems.SMOKE_GRENADE.get(), WItems.FLASHBANG.get()).stream()
+                        .allMatch(item -> armory.getOrDefault(item, 0) >= 1 && armory.get(item) <= 2)
+                && (armory.containsKey(WItems.KNIFE3.get()) || armory.containsKey(WItems.GRENADE.get())
+                        || armory.containsKey(WItems.WMINE.get()));
+        Map<Item, Integer> command = baseChestLoot(headquarters.above(2), rotation.rotate(Direction.SOUTH),
+                MilitaryBaseFeature.COMMAND_LOOT);
+        boolean commandLoot = command.size() == 4 && command.getOrDefault(Items.COMPASS, 0) == 1
+                && command.getOrDefault(Items.MAP, 0) == 1 && command.getOrDefault(Items.SPYGLASS, 0) == 1
+                && (command.containsKey(WItems.BIG_MEDKIT.get()) || command.containsKey(WItems.GAS_MASK.get()));
+        System.out.println("WARSTUFF-AUDIT smoke military_base "
+                + (registered && blocked && wet && placed && layout && barracksLoot && armoryLoot && commandLoot)
+                + " (feature=" + registered + ", blocked=" + blocked + ", wet=" + wet + ", placed=" + placed
+                + ", layout=" + layout + ", barracks=" + barracksLoot + ", armory=" + armoryLoot
+                + ", command=" + commandLoot + ")");
+    }
+
+    private static Map<Item, Integer> baseChestLoot(BlockPos pos, Direction facing,
+            ResourceKey<net.minecraft.world.level.storage.loot.LootTable> loot) {
+        if (level.getBlockEntity(pos) instanceof ChestBlockEntity chest && loot.equals(chest.getLootTable())
+                && level.getBlockState(pos).getValue(ChestBlock.FACING) == facing
+                && level.getBlockState(pos.above()).isAir() && level.getBlockState(pos.relative(facing)).isAir()) {
+            chest.unpackLootTable(null);
+            return chestContents(pos);
+        }
+        return Map.of();
     }
 
     private static void checkFortificationShapes() {

@@ -9,6 +9,7 @@ import warstuff.WarStuff;
 import warstuff.worldgen.AbandonedCampFeature;
 import warstuff.worldgen.CampBunkerFeature;
 import warstuff.worldgen.CheckpointFeature;
+import warstuff.worldgen.MilitaryBaseFeature;
 import warstuff.worldgen.FieldMedicalPostFeature;
 import warstuff.worldgen.HelicopterWreckFeature;
 import warstuff.worldgen.SupplyPostFeature;
@@ -34,6 +35,8 @@ public final class WFeatures {
             FEATURES.register("helicopter_wreck", () -> new HelicopterWreckFeature(NoneFeatureConfiguration.CODEC));
     public static final DeferredHolder<Feature<?>, CheckpointFeature> CHECKPOINT =
             FEATURES.register("checkpoint", () -> new CheckpointFeature(NoneFeatureConfiguration.CODEC));
+    public static final DeferredHolder<Feature<?>, MilitaryBaseFeature> MILITARY_BASE =
+            FEATURES.register("military_base", () -> new MilitaryBaseFeature(NoneFeatureConfiguration.CODEC));
 
     private WFeatures() {
     }
