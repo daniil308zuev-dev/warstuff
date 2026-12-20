@@ -164,6 +164,7 @@
   "command.warstuff.bunker.only_creative": "Available in creative mode only",
   "command.warstuff.bunker.only_player": "Only a player can teleport to a bunker",
   "command.warstuff.bunker.tp": "Teleported to the bunker at %s",
+  "container.warstuff.field_medical_post": "Medical Supplies",
   "effect.warstuff.burning": "Burning",
   "effect.warstuff.flashed": "Stunned",
   "effect.warstuff.smoked": "In Smoke",

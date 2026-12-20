@@ -56,6 +56,8 @@ import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -89,6 +91,7 @@ import warstuff.block.wSupplyCrateBlock;
 import warstuff.airdrop.AirdropLoot;
 import warstuff.airdrop.RuinsLoot;
 import warstuff.worldgen.AbandonedCampFeature;
+import warstuff.worldgen.FieldMedicalPostFeature;
 import warstuff.advancement.WEventTrigger;
 import warstuff.armor.WArmorSets;
 import warstuff.block.CampDeployer;
@@ -98,6 +101,7 @@ import warstuff.block.CampType;
 import warstuff.block.wMineBlock;
 import warstuff.registry.WBlocks;
 import warstuff.registry.WEffects;
+import warstuff.registry.WFeatures;
 import warstuff.registry.WItems;
 import warstuff.registry.WEntities;
 import warstuff.registry.WTriggers;
@@ -211,6 +215,7 @@ public final class AuditHook {
         checkThrownKnives();
         checkAirdrop();
         checkAbandonedCamp();
+        checkFieldMedicalPost();
         prepareExplosions();
         checkMolotov();
         checkSmokeGrenade();
@@ -1027,6 +1032,57 @@ public final class AuditHook {
                 + ", sandbags=" + sandbags + ", nets=" + nets + ", cobwebs=" + cobwebs
                 + ", campfire=" + campfire + "), chest=" + chest + ", filled=" + filled + ", loot=" + loot
                 + ", opened=" + opened + ", flareLoot=" + foundFlare + ", noFlareRecipe=" + noFlareRecipe + ")");
+    }
+
+    private static void checkFieldMedicalPost() {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "field_medical_post");
+        var registries = level.registryAccess();
+        boolean registered = BuiltInRegistries.FEATURE.containsKey(id)
+                && registries.registryOrThrow(Registries.CONFIGURED_FEATURE).containsKey(id)
+                && registries.registryOrThrow(Registries.PLACED_FEATURE).containsKey(id);
+        BlockPos origin = nearSpawn(156, 28);
+        forceChunks(origin.offset(-5, 0, -5), origin.offset(5, 0, 5));
+        clearBox(origin, -4, 4, 0, 3, -3, 3);
+        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-4, -1, -3), origin.offset(4, -1, 3))) {
+            level.setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        var feature = WFeatures.FIELD_MEDICAL_POST.get();
+        var context = new FeaturePlaceContext<>(Optional.empty(), level, level.getChunkSource().getGenerator(),
+                RandomSource.create(350), origin, NoneFeatureConfiguration.INSTANCE);
+        BlockPos obstruction = origin.offset(-2, 2, 0);
+        BlockPos chestPos = origin.offset(3, 0, -1);
+        level.setBlock(obstruction, Blocks.RED_WOOL.defaultBlockState(), Block.UPDATE_CLIENTS);
+        boolean blocked = !feature.place(context)
+                && level.getBlockState(obstruction).is(Blocks.RED_WOOL)
+                && level.getBlockState(chestPos).isAir()
+                && level.getBlockState(origin.offset(-3, -1, 0)).is(Blocks.GRASS_BLOCK);
+        level.setBlock(obstruction, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        boolean placed = feature.place(context);
+        BlockPos lampPos = origin.offset(0, 1, -1);
+        BlockState lamp = level.getBlockState(lampPos);
+        boolean layout = countBlock(origin, -4, 4, 0, 3, -3, 3, Blocks.WHITE_BED) == 4
+                && level.getBlockState(origin.offset(1, 1, 3)).is(Blocks.WHITE_WALL_BANNER)
+                && level.getBlockState(chestPos.above()).isAir()
+                && lamp.is(Blocks.LANTERN) && lamp.canSurvive(level, lampPos);
+        boolean loot = false;
+        if (level.getBlockEntity(chestPos) instanceof ChestBlockEntity chest
+                && FieldMedicalPostFeature.LOOT.equals(chest.getLootTable())) {
+            chest.unpackLootTable(null);
+            Set<Item> items = new HashSet<>();
+            for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+                ItemStack stack = chest.getItem(slot);
+                if (!stack.isEmpty()) {
+                    items.add(stack.getItem());
+                }
+            }
+            loot = items.size() == 4 && items.contains(WItems.SMALL_MEDKIT.get())
+                    && items.contains(WItems.EMERGENCY_BANDAGE.get()) && items.contains(WItems.WATER_CANTEEN_FULL.get())
+                    && (items.contains(WItems.BIG_MEDKIT.get()) || items.contains(WItems.PAINKILLER.get())
+                    || items.contains(WItems.MRE.get()));
+        }
+        System.out.println("WARSTUFF-AUDIT smoke field_medical_post " + (registered && blocked && placed && layout && loot)
+                + " (feature=" + registered + ", blocked=" + blocked + ", placed=" + placed
+                + ", layout=" + layout + ", loot=" + loot + ")");
     }
 
     private static AABB wideArea() {
