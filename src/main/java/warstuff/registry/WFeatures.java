@@ -9,13 +9,13 @@ import warstuff.WarStuff;
 import warstuff.worldgen.AbandonedCampFeature;
 import warstuff.worldgen.CampBunkerFeature;
 import warstuff.worldgen.FieldMedicalPostFeature;
+import warstuff.worldgen.HelicopterWreckFeature;
 import warstuff.worldgen.SupplyPostFeature;
 
 /**
  * Мировые фичи WarStuff.
  *
- * Бункер, заброшенный лагерь, медпункт и пост снабжения подключаются к биомам
- * через свои biome_modifier на шаге local_modifications.
+ * Постройки и обломки подключаются к биомам через свои biome_modifier.
  */
 public final class WFeatures {
     public static final DeferredRegister<Feature<?>> FEATURES =
@@ -29,6 +29,8 @@ public final class WFeatures {
             FEATURES.register("field_medical_post", () -> new FieldMedicalPostFeature(NoneFeatureConfiguration.CODEC));
     public static final DeferredHolder<Feature<?>, SupplyPostFeature> SUPPLY_POST =
             FEATURES.register("supply_post", () -> new SupplyPostFeature(NoneFeatureConfiguration.CODEC));
+    public static final DeferredHolder<Feature<?>, HelicopterWreckFeature> HELICOPTER_WRECK =
+            FEATURES.register("helicopter_wreck", () -> new HelicopterWreckFeature(NoneFeatureConfiguration.CODEC));
 
     private WFeatures() {
     }

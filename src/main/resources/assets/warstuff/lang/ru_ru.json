@@ -1,6 +1,7 @@
 {
   "container.warstuff.field_medical_post": "Медицинские припасы",
   "container.warstuff.supply_post": "Запасы поста снабжения",
+  "container.warstuff.helicopter_wreck": "Аварийные припасы",
   "advancements.warstuff.abandoned_camp.description": "Найти заброшенный лагерь и открыть его сундук",
   "advancements.warstuff.abandoned_camp.title": "Заброшенный лагерь",
   "advancements.warstuff.airdrop.description": "Открыть ящик сброса припасов",

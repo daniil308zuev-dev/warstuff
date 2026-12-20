@@ -50,6 +50,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.Container;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.TrapDoorBlock;
@@ -93,6 +94,7 @@ import warstuff.airdrop.RuinsLoot;
 import warstuff.worldgen.AbandonedCampFeature;
 import warstuff.worldgen.FieldMedicalPostFeature;
 import warstuff.worldgen.SupplyPostFeature;
+import warstuff.worldgen.HelicopterWreckFeature;
 import warstuff.advancement.WEventTrigger;
 import warstuff.armor.WArmorSets;
 import warstuff.block.CampDeployer;
@@ -218,6 +220,7 @@ public final class AuditHook {
         checkAbandonedCamp();
         checkFieldMedicalPost();
         checkSupplyPost();
+        checkHelicopterWreck();
         checkFortificationShapes();
         prepareExplosions();
         checkMolotov();
@@ -1131,6 +1134,71 @@ public final class AuditHook {
                     || counts.containsKey(WBlocks.WCARBONLIGHTON.get().asItem()));
         }
         System.out.println("WARSTUFF-AUDIT smoke supply_post " + (registered && blocked && wet && placed && layout && loot)
+                + " (feature=" + registered + ", blocked=" + blocked + ", wet=" + wet + ", placed=" + placed
+                + ", layout=" + layout + ", loot=" + loot + ")");
+    }
+
+    private static void checkHelicopterWreck() {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "helicopter_wreck");
+        var registries = level.registryAccess();
+        boolean registered = BuiltInRegistries.FEATURE.containsKey(id)
+                && registries.registryOrThrow(Registries.CONFIGURED_FEATURE).containsKey(id)
+                && registries.registryOrThrow(Registries.PLACED_FEATURE).containsKey(id);
+        BlockPos origin = nearSpawn(214, 57);
+        forceChunks(origin.offset(-12, 0, -12), origin.offset(12, 0, 12));
+        clearBox(origin, -12, 12, 0, 7, -12, 12);
+        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-12, -1, -12), origin.offset(12, -1, 12))) {
+            level.setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+
+        long seed = 783;
+        Rotation rotation = Rotation.getRandom(RandomSource.create(seed));
+        var feature = WFeatures.HELICOPTER_WRECK.get();
+        var context = new FeaturePlaceContext<>(Optional.empty(), level, level.getChunkSource().getGenerator(),
+                RandomSource.create(seed), origin, NoneFeatureConfiguration.INSTANCE);
+        BlockPos chestPos = origin.offset(new BlockPos(0, 2, 1).rotate(rotation));
+        BlockPos approach = origin.offset(new BlockPos(2, 2, 1).rotate(rotation));
+        BlockPos hub = origin.offset(new BlockPos(0, 6, -1).rotate(rotation));
+        level.setBlock(approach, Blocks.RED_WOOL.defaultBlockState(), Block.UPDATE_CLIENTS);
+        boolean blocked = !feature.place(context) && level.getBlockState(approach).is(Blocks.RED_WOOL)
+                && level.getBlockState(chestPos).isAir() && level.getBlockState(hub).isAir();
+        level.setBlock(approach, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(origin, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
+        context = new FeaturePlaceContext<>(Optional.empty(), level, level.getChunkSource().getGenerator(),
+                RandomSource.create(seed), origin, NoneFeatureConfiguration.INSTANCE);
+        boolean wet = !feature.place(context) && level.getBlockState(origin).is(Blocks.WATER)
+                && level.getBlockState(chestPos).isAir();
+        level.setBlock(origin, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        context = new FeaturePlaceContext<>(Optional.empty(), level, level.getChunkSource().getGenerator(),
+                RandomSource.create(seed), origin, NoneFeatureConfiguration.INSTANCE);
+        boolean placed = feature.place(context);
+        BlockState chestState = level.getBlockState(chestPos);
+        boolean layout = level.getBlockState(hub).is(WBlocks.WREINFORCEDIRON.get())
+                && level.getBlockState(origin.offset(new BlockPos(-7, 6, -1).rotate(rotation)))
+                        .is(Blocks.POLISHED_DEEPSLATE_SLAB)
+                && level.getBlockState(origin.offset(new BlockPos(2, 0, 10).rotate(rotation)))
+                        .is(WBlocks.WREINFORCEDIRON.get())
+                && level.getBlockState(origin.offset(new BlockPos(0, 3, 8).rotate(rotation)))
+                        .is(Blocks.GREEN_TERRACOTTA)
+                && level.getBlockState(origin.offset(new BlockPos(1, 4, 8).rotate(rotation)))
+                        .is(WBlocks.WREINFORCEDIRON.get())
+                && level.getBlockState(chestPos.above()).isAir()
+                && level.getBlockState(approach).isAir() && level.getBlockState(approach.above()).isAir()
+                && chestState.is(Blocks.CHEST) && chestState.getValue(ChestBlock.FACING) == rotation.rotate(Direction.EAST);
+
+        boolean loot = false;
+        if (level.getBlockEntity(chestPos) instanceof ChestBlockEntity chest
+                && HelicopterWreckFeature.LOOT.equals(chest.getLootTable())) {
+            chest.unpackLootTable(null);
+            Map<Item, Integer> counts = chestContents(chestPos);
+            int copper = counts.getOrDefault(Items.COPPER_INGOT, 0);
+            int bandages = counts.getOrDefault(WItems.EMERGENCY_BANDAGE.get(), 0);
+            loot = counts.size() == 4 && counts.getOrDefault(Items.SPYGLASS, 0) == 1
+                    && copper >= 3 && copper <= 6 && bandages >= 1 && bandages <= 2
+                    && (counts.containsKey(Items.COMPASS) || counts.containsKey(WItems.SMALL_MEDKIT.get()));
+        }
+        System.out.println("WARSTUFF-AUDIT smoke helicopter_wreck "
+                + (registered && blocked && wet && placed && layout && loot)
                 + " (feature=" + registered + ", blocked=" + blocked + ", wet=" + wet + ", placed=" + placed
                 + ", layout=" + layout + ", loot=" + loot + ")");
     }

@@ -16,16 +16,11 @@ final class CampsiteGround {
         if (origin.getY() <= level.getMinBuildHeight() || origin.getY() + 3 >= level.getMaxBuildHeight()) {
             return false;
         }
-        var biome = level.getBiome(origin);
-        if (biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_RIVER) || biome.is(BiomeTags.IS_BEACH)) {
+        if (!isLandBiome(level, origin)) {
             return false;
         }
         for (BlockPos ground : BlockPos.betweenClosed(origin.offset(-4, -1, -3), origin.offset(4, -1, 3))) {
-            BlockState base = level.getBlockState(ground);
-            if (!base.getFluidState().isEmpty()
-                    || !(base.is(BlockTags.DIRT) || base.is(BlockTags.SAND) || base.is(Blocks.STONE)
-                    || base.is(Blocks.GRAVEL) || base.is(Blocks.SANDSTONE) || base.is(Blocks.RED_SANDSTONE)
-                    || base.is(Blocks.TERRACOTTA) || base.is(Blocks.SNOW_BLOCK) || base.is(Blocks.MUD))) {
+            if (!isNaturalBase(level.getBlockState(ground))) {
                 return false;
             }
         }
@@ -36,5 +31,17 @@ final class CampsiteGround {
             }
         }
         return true;
+    }
+
+    static boolean isLandBiome(WorldGenLevel level, BlockPos pos) {
+        var biome = level.getBiome(pos);
+        return !biome.is(BiomeTags.IS_OCEAN) && !biome.is(BiomeTags.IS_RIVER) && !biome.is(BiomeTags.IS_BEACH);
+    }
+
+    static boolean isNaturalBase(BlockState state) {
+        return state.getFluidState().isEmpty()
+                && (state.is(BlockTags.DIRT) || state.is(BlockTags.SAND) || state.is(Blocks.STONE)
+                || state.is(Blocks.GRAVEL) || state.is(Blocks.SANDSTONE) || state.is(Blocks.RED_SANDSTONE)
+                || state.is(Blocks.TERRACOTTA) || state.is(Blocks.SNOW_BLOCK) || state.is(Blocks.MUD));
     }
 }
