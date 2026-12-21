@@ -12,6 +12,7 @@ import warstuff.worldgen.CheckpointFeature;
 import warstuff.worldgen.MilitaryBaseFeature;
 import warstuff.worldgen.FieldMedicalPostFeature;
 import warstuff.worldgen.HelicopterWreckFeature;
+import warstuff.worldgen.RadioTowerFeature;
 import warstuff.worldgen.SupplyPostFeature;
 
 /**
@@ -37,6 +38,8 @@ public final class WFeatures {
             FEATURES.register("checkpoint", () -> new CheckpointFeature(NoneFeatureConfiguration.CODEC));
     public static final DeferredHolder<Feature<?>, MilitaryBaseFeature> MILITARY_BASE =
             FEATURES.register("military_base", () -> new MilitaryBaseFeature(NoneFeatureConfiguration.CODEC));
+    public static final DeferredHolder<Feature<?>, RadioTowerFeature> RADIO_TOWER =
+            FEATURES.register("radio_tower", () -> new RadioTowerFeature(NoneFeatureConfiguration.CODEC));
 
     private WFeatures() {
     }

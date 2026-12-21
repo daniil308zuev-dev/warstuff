@@ -98,6 +98,7 @@ import warstuff.worldgen.SupplyPostFeature;
 import warstuff.worldgen.HelicopterWreckFeature;
 import warstuff.worldgen.CheckpointFeature;
 import warstuff.worldgen.MilitaryBaseFeature;
+import warstuff.worldgen.RadioTowerFeature;
 import warstuff.advancement.WEventTrigger;
 import warstuff.armor.WArmorSets;
 import warstuff.block.CampDeployer;
@@ -226,6 +227,7 @@ public final class AuditHook {
         checkHelicopterWreck();
         checkCheckpoint();
         checkMilitaryBase();
+        checkRadioTower();
         checkFortificationShapes();
         prepareExplosions();
         checkMolotov();
@@ -1361,6 +1363,73 @@ public final class AuditHook {
                 + " (feature=" + registered + ", blocked=" + blocked + ", wet=" + wet + ", placed=" + placed
                 + ", layout=" + layout + ", barracks=" + barracksLoot + ", armory=" + armoryLoot
                 + ", command=" + commandLoot + ")");
+    }
+
+    private static void checkRadioTower() {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "radio_tower");
+        var registries = level.registryAccess();
+        boolean registered = BuiltInRegistries.FEATURE.containsKey(id)
+                && registries.registryOrThrow(Registries.CONFIGURED_FEATURE).containsKey(id)
+                && registries.registryOrThrow(Registries.PLACED_FEATURE).containsKey(id);
+        BlockPos origin = nearSpawn(340, 67);
+        forceChunks(origin.offset(-8, 0, -8), origin.offset(8, 0, 8));
+        clearBox(origin, -7, 7, 0, 23, -7, 7);
+        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-7, -1, -7), origin.offset(7, -1, 7))) {
+            level.setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        long seed = 4096;
+        Rotation rotation = Rotation.getRandom(RandomSource.create(seed));
+        var feature = WFeatures.RADIO_TOWER.get();
+        var generator = level.getChunkSource().getGenerator();
+        BlockPos tip = origin.offset(new BlockPos(-4, 19, 0).rotate(rotation));
+        BlockPos doorway = origin.offset(new BlockPos(2, 0, 2).rotate(rotation));
+        BlockPos access = origin.offset(new BlockPos(2, 0, 4).rotate(rotation));
+
+        level.setBlock(tip, Blocks.RED_WOOL.defaultBlockState(), Block.UPDATE_CLIENTS);
+        boolean blocked = !feature.place(new FeaturePlaceContext<>(Optional.empty(), level, generator,
+                RandomSource.create(seed), origin, NoneFeatureConfiguration.INSTANCE))
+                && level.getBlockState(tip).is(Blocks.RED_WOOL)
+                && level.getBlockState(doorway.below()).is(Blocks.GRASS_BLOCK);
+        level.setBlock(tip, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(access, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
+        boolean wet = !feature.place(new FeaturePlaceContext<>(Optional.empty(), level, generator,
+                RandomSource.create(seed), origin, NoneFeatureConfiguration.INSTANCE))
+                && level.getBlockState(access).is(Blocks.WATER)
+                && level.getBlockState(doorway.below()).is(Blocks.GRASS_BLOCK);
+        level.setBlock(access, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+
+        BlockPos approach = origin.offset(new BlockPos(2, 0, 5).rotate(rotation));
+        level.setBlock(access, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(access.above(), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(approach, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+        boolean placed = feature.place(new FeaturePlaceContext<>(Optional.empty(), level, generator,
+                RandomSource.create(seed), origin, NoneFeatureConfiguration.INSTANCE));
+        BlockPos base = origin.above(2);
+        BlockPos ladder = base.offset(new BlockPos(-4, 0, 1).rotate(rotation));
+        Direction facing = rotation.rotate(Direction.SOUTH);
+        boolean climbable = true;
+        for (int y = 0; y <= 14; y++) {
+            BlockPos rung = ladder.above(y);
+            BlockState state = level.getBlockState(rung);
+            climbable &= state.is(Blocks.LADDER) && state.getValue(LadderBlock.FACING) == facing
+                    && level.getBlockState(rung.relative(facing.getOpposite())).isFaceSturdy(
+                            level, rung.relative(facing.getOpposite()), facing);
+        }
+        BlockPos platform = ladder.above(14).relative(facing);
+        boolean layout = level.getBlockState(tip.above(2)).is(Blocks.LIGHTNING_ROD)
+                && level.getBlockState(platform).is(Blocks.WAXED_WEATHERED_COPPER_GRATE)
+                && level.getBlockState(platform.above()).isAir() && level.getBlockState(platform.above(2)).isAir()
+                && level.getBlockState(doorway.above(2)).isAir() && level.getBlockState(doorway.above(3)).isAir();
+        Map<Item, Integer> contents = baseChestLoot(base.offset(new BlockPos(3, 0, -2).rotate(rotation)),
+                facing, RadioTowerFeature.LOOT);
+        int copper = contents.getOrDefault(Items.COPPER_INGOT, 0);
+        int redstone = contents.getOrDefault(Items.REDSTONE, 0);
+        boolean loot = contents.size() == 4 && contents.getOrDefault(Items.COMPASS, 0) == 1
+                && copper >= 3 && copper <= 6 && redstone >= 2 && redstone <= 4
+                && contents.getOrDefault(Items.CLOCK, 0) + contents.getOrDefault(Items.LIGHTNING_ROD, 0) == 1;
+        System.out.println("WARSTUFF-AUDIT smoke radio_tower " + (registered && blocked && wet && placed && climbable && layout && loot)
+                + " (feature=" + registered + ", blocked=" + blocked + ", wet=" + wet + ", placed=" + placed
+                + ", climbable=" + climbable + ", layout=" + layout + ", loot=" + loot + ")");
     }
 
     private static Map<Item, Integer> baseChestLoot(BlockPos pos, Direction facing,

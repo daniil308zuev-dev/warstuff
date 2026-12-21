@@ -171,6 +171,7 @@
   "container.warstuff.military_base_barracks": "Barracks Supplies",
   "container.warstuff.military_base_armory": "Armory Supplies",
   "container.warstuff.military_base_command": "Command Post Supplies",
+  "container.warstuff.radio_tower": "Radio Equipment Spares",
   "effect.warstuff.burning": "Burning",
   "effect.warstuff.flashed": "Stunned",
   "effect.warstuff.smoked": "In Smoke",
