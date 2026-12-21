@@ -52,6 +52,7 @@ import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.Container;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.TrapDoorBlock;
@@ -99,6 +100,7 @@ import warstuff.worldgen.HelicopterWreckFeature;
 import warstuff.worldgen.CheckpointFeature;
 import warstuff.worldgen.MilitaryBaseFeature;
 import warstuff.worldgen.RadioTowerFeature;
+import warstuff.worldgen.UndergroundComplexFeature;
 import warstuff.advancement.WEventTrigger;
 import warstuff.armor.WArmorSets;
 import warstuff.block.CampDeployer;
@@ -228,6 +230,7 @@ public final class AuditHook {
         checkCheckpoint();
         checkMilitaryBase();
         checkRadioTower();
+        checkUndergroundComplex();
         checkFortificationShapes();
         prepareExplosions();
         checkMolotov();
@@ -1430,6 +1433,134 @@ public final class AuditHook {
         System.out.println("WARSTUFF-AUDIT smoke radio_tower " + (registered && blocked && wet && placed && climbable && layout && loot)
                 + " (feature=" + registered + ", blocked=" + blocked + ", wet=" + wet + ", placed=" + placed
                 + ", climbable=" + climbable + ", layout=" + layout + ", loot=" + loot + ")");
+    }
+
+    private static void checkUndergroundComplex() {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "underground_complex");
+        var registries = level.registryAccess();
+        boolean registered = BuiltInRegistries.FEATURE.containsKey(id)
+                && registries.registryOrThrow(Registries.CONFIGURED_FEATURE).containsKey(id)
+                && registries.registryOrThrow(Registries.PLACED_FEATURE).containsKey(id);
+        BlockPos origin = nearSpawn(387, 67).atY(81);
+        forceChunks(origin.offset(-15, 0, -15), origin.offset(15, 0, 15));
+        clearBox(origin, -14, 14, 0, 4, -14, 14);
+        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-14, -12, -14), origin.offset(14, -1, 14))) {
+            level.setBlock(pos, (pos.getY() == origin.getY() - 1 ? Blocks.GRASS_BLOCK : Blocks.STONE)
+                    .defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+
+        long seed = 3341;
+        Rotation rotation = Rotation.getRandom(RandomSource.create(seed));
+        Direction facing = rotation.rotate(Direction.SOUTH);
+        var feature = WFeatures.UNDERGROUND_COMPLEX.get();
+        var generator = level.getChunkSource().getGenerator();
+        BlockPos warehouse = origin.offset(new BlockPos(-6, -11, -6).rotate(rotation));
+        BlockPos workshop = origin.offset(new BlockPos(6, -11, -6).rotate(rotation));
+        BlockPos mouth = origin.offset(new BlockPos(0, -1, 12).rotate(rotation));
+        BlockPos flooded = origin.offset(new BlockPos(0, -3, 12).rotate(rotation));
+        BlockPos roofCover = origin.offset(new BlockPos(-7, -7, -6).rotate(rotation));
+
+        level.setBlock(workshop, Blocks.RED_WOOL.defaultBlockState(), Block.UPDATE_CLIENTS);
+        boolean blocked = !feature.place(new FeaturePlaceContext<>(Optional.empty(), level, generator,
+                RandomSource.create(seed), origin, NoneFeatureConfiguration.INSTANCE))
+                && level.getBlockState(workshop).is(Blocks.RED_WOOL) && level.getBlockState(warehouse).is(Blocks.STONE)
+                && level.getBlockState(mouth).is(Blocks.GRASS_BLOCK);
+        level.setBlock(workshop, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(flooded, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
+        boolean wet = !feature.place(new FeaturePlaceContext<>(Optional.empty(), level, generator,
+                RandomSource.create(seed), origin, NoneFeatureConfiguration.INSTANCE))
+                && level.getBlockState(flooded).is(Blocks.WATER) && level.getBlockState(warehouse).is(Blocks.STONE);
+        level.setBlock(flooded, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(roofCover, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        boolean buried = !feature.place(new FeaturePlaceContext<>(Optional.empty(), level, generator,
+                RandomSource.create(seed), origin, NoneFeatureConfiguration.INSTANCE))
+                && level.getBlockState(roofCover).isAir() && level.getBlockState(warehouse).is(Blocks.STONE);
+        level.setBlock(roofCover, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+
+        boolean placed = feature.place(new FeaturePlaceContext<>(Optional.empty(), level, generator,
+                RandomSource.create(seed), origin, NoneFeatureConfiguration.INSTANCE));
+        BlockPos ledge = origin.offset(new BlockPos(2, 0, 12).rotate(rotation));
+        BlockPos vineBase = origin.offset(new BlockPos(1, -11, 12).rotate(rotation));
+        BlockPos brokenLadder = origin.offset(new BlockPos(1, -10, 11).rotate(rotation));
+        Direction backing = rotation.rotate(Direction.EAST);
+        BlockState vineState = Blocks.VINE.defaultBlockState().setValue(VineBlock.EAST, true).rotate(rotation);
+        boolean climbable = level.getBlockState(ledge).isAir() && level.getBlockState(ledge.above()).isAir();
+        for (int y = 0; y <= 8; y++) {
+            BlockPos vine = vineBase.above(y);
+            BlockPos support = vine.relative(backing);
+            climbable &= level.getBlockState(vine).equals(vineState)
+                    && level.getBlockState(support).isFaceSturdy(level, support, backing.getOpposite());
+        }
+        boolean ruin = level.getBlockState(brokenLadder).is(Blocks.LADDER)
+                && level.getBlockState(brokenLadder).getValue(LadderBlock.FACING) == facing
+                && level.getBlockState(brokenLadder.above(3)).isAir()
+                && level.getBlockState(brokenLadder.above(4)).is(Blocks.LADDER)
+                && level.getBlockState(origin.offset(new BlockPos(-1, -3, 13).rotate(rotation))).is(Blocks.COBWEB);
+        BlockPos hatchPos = origin.offset(new BlockPos(1, -1, 12).rotate(rotation));
+        BlockState serviceHatch = level.getBlockState(hatchPos);
+        BlockState accessRung = level.getBlockState(hatchPos.below());
+        boolean hiddenEntrance = serviceHatch.is(Blocks.WAXED_WEATHERED_COPPER_TRAPDOOR)
+                && !serviceHatch.getValue(TrapDoorBlock.OPEN)
+                && serviceHatch.getValue(TrapDoorBlock.HALF) == Half.TOP
+                && serviceHatch.getValue(TrapDoorBlock.FACING) == backing
+                && accessRung.is(Blocks.LADDER) && accessRung.getValue(LadderBlock.FACING) == backing
+                && level.getBlockState(hatchPos.above()).isAir() && level.getBlockState(hatchPos.above(2)).isAir();
+        BlockPos path = origin.offset(new BlockPos(3, 0, 12).rotate(rotation));
+        boolean exterior = level.getBlockState(origin.offset(new BlockPos(2, 1, 10).rotate(rotation)))
+                        .is(WBlocks.WREINFORCEDIRON.get())
+                && level.getBlockState(origin.offset(new BlockPos(1, 1, 10).rotate(rotation))).is(Blocks.IRON_BARS)
+                && level.getBlockState(origin.offset(new BlockPos(2, 0, 14).rotate(rotation)))
+                        .is(WBlocks.WREINFORCEDSTONE.get())
+                && level.getBlockState(ledge).isAir() && level.getBlockState(path.below()).is(Blocks.ANDESITE)
+                && level.getBlockState(path).isAir() && level.getBlockState(path.above()).isAir();
+        for (int x = -1; x <= 1; x++) {
+            for (int z = 11; z <= 13; z++) {
+                BlockPos cover = origin.offset(new BlockPos(x, -1, z).rotate(rotation));
+                if (!cover.equals(hatchPos)) {
+                    hiddenEntrance &= level.getBlockState(cover).isFaceSturdy(level, cover, Direction.UP);
+                }
+            }
+        }
+        boolean access = level.getBlockState(roofCover).is(Blocks.STONE);
+        for (int z = 6; z <= 10; z++) {
+            BlockPos tunnel = origin.offset(new BlockPos(0, -11, z).rotate(rotation));
+            access &= level.getBlockState(tunnel).isAir() && level.getBlockState(tunnel.above()).isAir();
+        }
+        int lights = 0;
+        boolean unlitShaft = true;
+        for (BlockPos local : BlockPos.betweenClosed(-8, -12, -8, 8, 1, 14)) {
+            BlockPos pos = origin.offset(local.rotate(rotation));
+            if (level.getBlockState(pos).getLightEmission(level, pos) > 0) {
+                lights++;
+                unlitShaft &= local.getZ() < 6 && Math.abs(local.getX()) > 2;
+            }
+        }
+        boolean lighting = lights == 2 && unlitShaft;
+        for (int x : new int[]{-2, 2}) {
+            BlockPos door = origin.offset(new BlockPos(x, -11, -3).rotate(rotation));
+            access &= level.getBlockState(door).isAir() && level.getBlockState(door.above()).isAir()
+                    && level.getBlockState(door.below()).is(Blocks.CRACKED_DEEPSLATE_TILES);
+        }
+        Map<Item, Integer> storage = baseChestLoot(warehouse, facing, UndergroundComplexFeature.STORAGE_LOOT);
+        boolean storageLoot = storage.size() == 4 && countBetween(storage, Items.TORCH, 6, 10)
+                && countBetween(storage, Items.COAL, 5, 9) && countBetween(storage, Items.IRON_INGOT, 3, 5)
+                && storage.getOrDefault(WItems.MRE.get(), 0) + storage.getOrDefault(WItems.SMALL_MEDKIT.get(), 0) == 1;
+        Map<Item, Integer> parts = baseChestLoot(workshop, facing, UndergroundComplexFeature.WORKSHOP_LOOT);
+        boolean workshopLoot = parts.size() == 4 && countBetween(parts, Items.COPPER_INGOT, 4, 7)
+                && countBetween(parts, Items.AMETHYST_SHARD, 2, 4) && parts.getOrDefault(Items.COMPARATOR, 0) == 1
+                && parts.getOrDefault(Items.REPEATER, 0) + parts.getOrDefault(Items.DAYLIGHT_DETECTOR, 0) == 1;
+        System.out.println("WARSTUFF-AUDIT smoke underground_complex "
+                + (registered && blocked && wet && buried && placed && access && climbable && ruin
+                        && hiddenEntrance && exterior && lighting && storageLoot && workshopLoot)
+                + " (feature=" + registered + ", blocked=" + blocked + ", wet=" + wet + ", buried=" + buried
+                + ", placed=" + placed + ", access=" + access + ", climbable=" + climbable + ", ruin=" + ruin
+                + ", hiddenEntrance=" + hiddenEntrance + ", exterior=" + exterior + ", lighting=" + lighting
+                + ", storage=" + storageLoot + ", workshop=" + workshopLoot + ")");
+    }
+
+    private static boolean countBetween(Map<Item, Integer> contents, Item item, int minimum, int maximum) {
+        int count = contents.getOrDefault(item, 0);
+        return minimum <= count && count <= maximum;
     }
 
     private static Map<Item, Integer> baseChestLoot(BlockPos pos, Direction facing,

@@ -7,6 +7,8 @@
   "container.warstuff.military_base_armory": "Запасы оружейного склада",
   "container.warstuff.military_base_command": "Припасы командного пункта",
   "container.warstuff.radio_tower": "Запчасти радиовышки",
+  "container.warstuff.underground_complex_storage": "Припасы подземного склада",
+  "container.warstuff.underground_complex_workshop": "Детали мастерской",
   "advancements.warstuff.abandoned_camp.description": "Найти заброшенный лагерь и открыть его сундук",
   "advancements.warstuff.abandoned_camp.title": "Заброшенный лагерь",
   "advancements.warstuff.airdrop.description": "Открыть ящик сброса припасов",

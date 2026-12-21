@@ -14,6 +14,7 @@ import warstuff.worldgen.FieldMedicalPostFeature;
 import warstuff.worldgen.HelicopterWreckFeature;
 import warstuff.worldgen.RadioTowerFeature;
 import warstuff.worldgen.SupplyPostFeature;
+import warstuff.worldgen.UndergroundComplexFeature;
 
 /**
  * Мировые фичи WarStuff.
@@ -40,6 +41,8 @@ public final class WFeatures {
             FEATURES.register("military_base", () -> new MilitaryBaseFeature(NoneFeatureConfiguration.CODEC));
     public static final DeferredHolder<Feature<?>, RadioTowerFeature> RADIO_TOWER =
             FEATURES.register("radio_tower", () -> new RadioTowerFeature(NoneFeatureConfiguration.CODEC));
+    public static final DeferredHolder<Feature<?>, UndergroundComplexFeature> UNDERGROUND_COMPLEX =
+            FEATURES.register("underground_complex", () -> new UndergroundComplexFeature(NoneFeatureConfiguration.CODEC));
 
     private WFeatures() {
     }
