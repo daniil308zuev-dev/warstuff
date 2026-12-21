@@ -1,4 +1,9 @@
 {
+  "block.warstuff.wflashlight_light": "Flashlight Light",
+  "item.warstuff.wflashlight": "Field Flashlight",
+  "tooltip.warstuff.flashlight_switch": "Use to switch on or off",
+  "tooltip.warstuff.flashlight_on": "Switched on",
+  "tooltip.warstuff.flashlight_off": "Switched off",
   "advancements.warstuff.abandoned_camp.description": "Find an abandoned camp and open its chest",
   "advancements.warstuff.abandoned_camp.title": "Abandoned Camp",
   "advancements.warstuff.airdrop.description": "Open an airdrop supply crate",

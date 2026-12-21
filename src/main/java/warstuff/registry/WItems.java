@@ -33,6 +33,7 @@ import warstuff.item.WTooltip;
 import warstuff.item.wFood;
 import warstuff.item.wHintBlockItem;
 import warstuff.item.BunkerLocatorItem;
+import warstuff.item.FlashlightItem;
 
 /**
  * 42 предмета и 57 block item'ов WarStuff (плюс новые 2.1-3.1: детектор, противогаз,
@@ -86,6 +87,7 @@ public final class WItems {
     public static DeferredItem<Item> D_CAMO_CLOTH;
     public static DeferredItem<Item> S_CAMO_CLOTH;
     public static DeferredItem<Item> BUNKER_LOCATOR;
+    public static DeferredItem<Item> FLASHLIGHT;
 
     public static DeferredItem<Item> MRE;
     public static DeferredItem<Item> WATER_CANTEEN_FULL;
@@ -144,6 +146,7 @@ public final class WItems {
                 "tooltip.warstuff.bunker_hatch", "tooltip.warstuff.bunker_creative");
         // Новинка 2.7: креативный детектор бункеров (не крафтится, только вкладка WarStuff).
         BUNKER_LOCATOR = item("wbunkerlocator", props -> new BunkerLocatorItem(props.stacksTo(1)));
+        FLASHLIGHT = item("wflashlight", props -> new FlashlightItem(props.stacksTo(1)));
 
         SMALL_MEDKIT = item("wsmallmedkit", props -> new wMedKit(props.stacksTo(1), wMedKit.Treatment.SMALL));
         BIG_MEDKIT = item("wbigmedkit", props -> new wMedKit(props.stacksTo(1), wMedKit.Treatment.BIG));

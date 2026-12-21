@@ -18,6 +18,7 @@ import warstuff.block.wSmallTent;
 import warstuff.block.wSupplyCrateBlock;
 import warstuff.block.TentRoofBlock;
 import warstuff.block.FortificationBlock;
+import warstuff.block.FlashlightLightBlock;
 
 /**
  * 55 блоков WarStuff 1.7.10 + 9 блоков лагерей (2.2/2.3): ткань стен, скаты крыши,
@@ -118,6 +119,7 @@ public final class WBlocks {
     public static DeferredBlock<Block> WMINE;
     public static DeferredBlock<wSupplyCrateBlock> WSUPPLYCRATE;
     public static DeferredBlock<Block> WPARACHUTE;
+    public static DeferredBlock<Block> FLASHLIGHT_LIGHT;
 
     private WBlocks() {
     }
@@ -225,6 +227,10 @@ public final class WBlocks {
                 .noCollission()
                 .noOcclusion()
                 .noLootTable()));
+        FLASHLIGHT_LIGHT = add(WarStuff.BLOCKS.registerBlock("wflashlight_light", FlashlightLightBlock::new,
+                BlockBehaviour.Properties.of().noCollission().noOcclusion().replaceable().instabreak()
+                        .lightLevel(state -> state.getValue(FlashlightLightBlock.EMISSION)).noLootTable()
+                        .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
     }
 
     private static DeferredBlock<Block> ground(String name, float hardness) {

@@ -1,4 +1,9 @@
 {
+  "block.warstuff.wflashlight_light": "Свет фонарика",
+  "item.warstuff.wflashlight": "Полевой фонарик",
+  "tooltip.warstuff.flashlight_switch": "ПКМ — включить или выключить",
+  "tooltip.warstuff.flashlight_on": "Включён",
+  "tooltip.warstuff.flashlight_off": "Выключен",
   "container.warstuff.field_medical_post": "Медицинские припасы",
   "container.warstuff.supply_post": "Запасы поста снабжения",
   "container.warstuff.helicopter_wreck": "Аварийные припасы",

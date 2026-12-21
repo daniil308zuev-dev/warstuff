@@ -31,6 +31,15 @@ public class WRecipeProvider extends RecipeProvider {
 
     @Override
     protected void buildRecipes(RecipeOutput recipeOutput) {
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, item("warstuff:wflashlight"))
+                .pattern("G")
+                .pattern("C")
+                .pattern("I")
+                .define('G', Items.GLASS_PANE)
+                .define('C', Items.COPPER_INGOT)
+                .define('I', Items.REDSTONE)
+                .unlockedBy("has_copper", has(Items.COPPER_INGOT))
+                .save(recipeOutput, ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "wflashlight"));
         // Коктейль Молотова - новинка 2.1: бутылка + уголь (горючее) + тряпка (нить).
         ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, item("warstuff:wmolotov"), 1)
                 .pattern(" S ")

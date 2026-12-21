@@ -107,6 +107,8 @@ import warstuff.block.CampDeployer;
 import warstuff.block.CampHatchBlock;
 import warstuff.block.CampStructures;
 import warstuff.block.CampType;
+import warstuff.block.FlashlightLightBlock;
+import warstuff.item.FlashlightItem;
 import warstuff.block.wMineBlock;
 import warstuff.registry.WBlocks;
 import warstuff.registry.WEffects;
@@ -231,6 +233,7 @@ public final class AuditHook {
         checkMilitaryBase();
         checkRadioTower();
         checkUndergroundComplex();
+        checkFlashlight();
         checkFortificationShapes();
         prepareExplosions();
         checkMolotov();
@@ -1556,6 +1559,40 @@ public final class AuditHook {
                 + ", placed=" + placed + ", access=" + access + ", climbable=" + climbable + ", ruin=" + ruin
                 + ", hiddenEntrance=" + hiddenEntrance + ", exterior=" + exterior + ", lighting=" + lighting
                 + ", storage=" + storageLoot + ", workshop=" + workshopLoot + ")");
+    }
+
+    private static void checkFlashlight() {
+        FakePlayer player = fakePlayer();
+        ItemStack main = new ItemStack(WItems.FLASHLIGHT.get());
+        ItemStack off = new ItemStack(WItems.FLASHLIGHT.get());
+        ItemStack previousMain = player.getMainHandItem();
+        ItemStack previousOff = player.getOffhandItem();
+        player.setItemInHand(InteractionHand.MAIN_HAND, main);
+        player.setItemInHand(InteractionHand.OFF_HAND, off);
+        boolean offByDefault = !FlashlightItem.isLit(main) && !FlashlightItem.isLit(off);
+        main.getItem().use(level, player, InteractionHand.OFF_HAND);
+        boolean hands = !FlashlightItem.isLit(main) && FlashlightItem.isLit(off);
+        off.getItem().use(level, player, InteractionHand.OFF_HAND);
+        boolean toggled = !FlashlightItem.isLit(off);
+        player.setItemInHand(InteractionHand.MAIN_HAND, previousMain);
+        player.setItemInHand(InteractionHand.OFF_HAND, previousOff);
+
+        BlockPos test = platform(nearSpawn(-100, -90)).above(2);
+        BlockState defaultLight = WBlocks.FLASHLIGHT_LIGHT.get().defaultBlockState()
+                .setValue(FlashlightLightBlock.CAVE, true);
+        level.setBlock(test, defaultLight.setValue(FlashlightLightBlock.EMISSION, 10), Block.UPDATE_CLIENTS);
+        BlockState foreground = level.getBlockState(test);
+        level.setBlock(test, foreground.setValue(FlashlightLightBlock.EMISSION, 14), Block.UPDATE_CLIENTS);
+        BlockState focus = level.getBlockState(test);
+        boolean light = defaultLight.getLightEmission(level, test) == 12
+                && foreground.getLightEmission(level, test) == 10
+                && focus.getLightEmission(level, test) == 14
+                && focus.getCollisionShape(level, test).isEmpty();
+        focus.tick(level, test, level.getRandom());
+        boolean expired = level.getBlockState(test).is(Blocks.CAVE_AIR);
+        System.out.println("WARSTUFF-AUDIT smoke flashlight " + (offByDefault && hands && toggled && light && expired)
+                + " (switch=" + (offByDefault && toggled) + ", hands=" + hands + ", light=" + light
+                + ", expired=" + expired + ")");
     }
 
     private static boolean countBetween(Map<Item, Integer> contents, Item item, int minimum, int maximum) {

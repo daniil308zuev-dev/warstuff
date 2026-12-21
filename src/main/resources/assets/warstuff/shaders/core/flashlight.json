@@ -1,0 +1,15 @@
+{
+  "vertex": "warstuff:flashlight",
+  "fragment": "warstuff:flashlight",
+  "attributes": ["Position"],
+  "samplers": [{"name": "SceneColor"}, {"name": "SceneDepth"}, {"name": "ShadowMap"}],
+  "uniforms": [
+    {"name": "InverseViewProjection", "type": "matrix4x4", "count": 16, "values": [0.0]},
+    {"name": "BeamOrigin", "type": "float", "count": 3, "values": [0.0]},
+    {"name": "BeamForward", "type": "float", "count": 3, "values": [0.0]},
+    {"name": "BeamRight", "type": "float", "count": 3, "values": [0.0]},
+    {"name": "BeamUp", "type": "float", "count": 3, "values": [0.0]},
+    {"name": "BeamRange", "type": "float", "count": 1, "values": [12.0]},
+    {"name": "BeamSlope", "type": "float", "count": 1, "values": [0.20]}
+  ]
+}
