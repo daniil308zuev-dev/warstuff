@@ -34,6 +34,7 @@ public final class WMaterials {
     public static DeferredHolder<ArmorMaterial, ArmorMaterial> SNOW_ARMOR;
     /** Противогаз (2.11): отдельный шлем, не входит в комплекты брони. */
     public static DeferredHolder<ArmorMaterial, ArmorMaterial> GAS_MASK;
+    public static DeferredHolder<ArmorMaterial, ArmorMaterial> NIGHT_VISION;
 
     /** Ножи: EnumHelper.addToolMaterial(level 3, uses, speed, damage, enchantability 12). */
     public static final Tier COMBAT_KNIFE = new KnifeTier(512, 8.0F, 3.0F, 12);
@@ -48,6 +49,10 @@ public final class WMaterials {
         DESERT_ARMOR = register("wdarmor", "wdarmor");
         SNOW_ARMOR = register("wsarmor", "wsarmor");
         GAS_MASK = register("wgasmask", "wgasmask");
+        NIGHT_VISION = WarStuff.ARMOR_MATERIALS.register("wnvg", () -> new ArmorMaterial(
+                Map.of(ArmorItem.Type.HELMET, 0), 0, SoundEvents.ARMOR_EQUIP_LEATHER, () -> Ingredient.EMPTY,
+                List.of(new ArmorMaterial.Layer(ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "wnvg"))),
+                0F, 0F));
     }
 
     private static DeferredHolder<ArmorMaterial, ArmorMaterial> register(String id, String layerTexture) {

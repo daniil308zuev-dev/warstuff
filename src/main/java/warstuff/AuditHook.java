@@ -87,6 +87,10 @@ import warstuff.entity.EntityPlaneShadow;
 import warstuff.entity.ThrowStats;
 import warstuff.item.wThrowable;
 import warstuff.item.wGasMaskItem;
+import warstuff.item.NightVisionItem;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import warstuff.item.wMineItem;
 import warstuff.item.wKnifeItem;
 import warstuff.item.wFlareGunItem;
@@ -239,6 +243,7 @@ public final class AuditHook {
         checkUndergroundComplex();
         checkFlashlight();
         checkBinoculars();
+        checkNightVision();
         checkCaseStyles();
         checkFortificationShapes();
         prepareExplosions();
@@ -1570,7 +1575,9 @@ public final class AuditHook {
                 && countBetween(storage, Items.COAL, 5, 9) && countBetween(storage, Items.IRON_INGOT, 3, 5)
                 && storage.getOrDefault(WItems.MRE.get(), 0) + storage.getOrDefault(WItems.SMALL_MEDKIT.get(), 0) == 1;
         Map<Item, Integer> parts = baseChestLoot(workshop, rotation.rotate(Direction.WEST), Style.WORKSHOP, UndergroundComplexFeature.WORKSHOP_LOOT);
-        boolean workshopLoot = parts.size() == 4 && countBetween(parts, Items.COPPER_INGOT, 4, 7)
+        int goggles = parts.getOrDefault(WItems.NIGHT_VISION.get(), 0);
+        boolean workshopLoot = goggles <= 1 && parts.size() == 4 + goggles
+                && countBetween(parts, Items.COPPER_INGOT, 4, 7)
                 && countBetween(parts, Items.AMETHYST_SHARD, 2, 4) && parts.getOrDefault(Items.COMPARATOR, 0) == 1
                 && parts.getOrDefault(Items.REPEATER, 0) + parts.getOrDefault(Items.DAYLIGHT_DETECTOR, 0) == 1;
         System.out.println("WARSTUFF-AUDIT smoke underground_complex "
@@ -1617,6 +1624,84 @@ public final class AuditHook {
         System.out.println("WARSTUFF-AUDIT smoke field_radio " + (fresh && tiers && bearing && cooldown && dimension && near && miss)
                 + " (fresh=" + fresh + ", tiers=" + tiers + ", bearing=" + bearing + ", cooldown=" + cooldown
                 + ", dimension=" + dimension + ", near=" + near + ", miss=" + miss + ")");
+    }
+
+    private static void checkNightVision() {
+        FakePlayer player = fakePlayer();
+        var item = WItems.NIGHT_VISION.get();
+        ItemStack head = new ItemStack(item);
+        ItemStack savedHead = player.getItemBySlot(EquipmentSlot.HEAD);
+        ItemStack savedMain = player.getMainHandItem();
+        ItemStack savedOff = player.getOffhandItem();
+        boolean creative = player.getAbilities().instabuild;
+        boolean crouching = player.isShiftKeyDown();
+        int tick = player.tickCount;
+        try {
+            player.getAbilities().instabuild = false;
+            player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+            player.setItemInHand(InteractionHand.MAIN_HAND, head);
+            NightVisionItem.toggle(player);
+            boolean slot = !NightVisionItem.isActive(head) && NightVisionItem.charge(head) == NightVisionItem.CAPACITY;
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            player.setItemSlot(EquipmentSlot.HEAD, head);
+            NightVisionItem.toggle(player);
+            NightVisionItem.toggle(player);
+            boolean active = NightVisionItem.isActive(head);
+            player.getAbilities().instabuild = true;
+            player.tickCount = 20;
+            item.inventoryTick(head, level, player, 39, false);
+            boolean free = NightVisionItem.charge(head) == NightVisionItem.CAPACITY;
+            player.getAbilities().instabuild = false;
+            for (int i = 1; i <= 20; i++) {
+                player.tickCount = i;
+                item.inventoryTick(head, level, player, 39, false);
+            }
+            boolean drain = NightVisionItem.charge(head) == NightVisionItem.CAPACITY - 1;
+            player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+            item.inventoryTick(head, level, player, 0, true);
+            boolean removed = !NightVisionItem.isActive(head) && NightVisionItem.charge(head) == NightVisionItem.CAPACITY - 1;
+            NightVisionItem.setCharge(head, 1);
+            player.setItemSlot(EquipmentSlot.HEAD, head);
+            player.getCooldowns().removeCooldown(item);
+            NightVisionItem.toggle(player);
+            item.inventoryTick(head, level, player, 39, false);
+            player.getCooldowns().removeCooldown(item);
+            NightVisionItem.toggle(player);
+            boolean cutoff = !NightVisionItem.isActive(head) && NightVisionItem.charge(head) == 0;
+
+            player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+            player.setItemInHand(InteractionHand.MAIN_HAND, head);
+            player.setShiftKeyDown(true);
+            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.REDSTONE, 3));
+            item.use(level, player, InteractionHand.MAIN_HAND);
+            boolean refill = NightVisionItem.charge(head) == NightVisionItem.PER_DUST && player.getOffhandItem().getCount() == 2;
+            NightVisionItem.setCharge(head, NightVisionItem.CAPACITY - 1);
+            item.use(level, player, InteractionHand.MAIN_HAND);
+            item.use(level, player, InteractionHand.MAIN_HAND);
+            refill &= NightVisionItem.charge(head) == NightVisionItem.CAPACITY && player.getOffhandItem().getCount() == 1;
+
+            var table = level.getServer().reloadableRegistries().getLootTable(UndergroundComplexFeature.WORKSHOP_LOOT);
+            var params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, player.position())
+                    .create(LootContextParamSets.CHEST);
+            int drops = 0;
+            for (int seed = 1; seed <= 256; seed++) {
+                for (ItemStack stack : table.getRandomItems(params, seed)) {
+                    if (stack.is(item)) drops += stack.getCount();
+                }
+            }
+            boolean ok = slot && active && free && drain && removed && cutoff && refill && drops > 20 && drops < 90;
+            System.out.println("WARSTUFF-AUDIT smoke night_vision " + ok + " (slot=" + slot + ", active=" + active
+                    + ", creative=" + free + ", drain=" + drain + ", removed=" + removed + ", cutoff=" + cutoff
+                    + ", refill=" + refill + ", drops=" + drops + "/256)");
+        } finally {
+            player.tickCount = tick;
+            player.setShiftKeyDown(crouching);
+            player.getAbilities().instabuild = creative;
+            player.getCooldowns().removeCooldown(item);
+            player.setItemSlot(EquipmentSlot.HEAD, savedHead);
+            player.setItemInHand(InteractionHand.MAIN_HAND, savedMain);
+            player.setItemInHand(InteractionHand.OFF_HAND, savedOff);
+        }
     }
 
     private static void checkCaseStyles() {

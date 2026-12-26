@@ -48,6 +48,9 @@ public final class WSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> RADIO_PING = register("radio.ping");
     public static final DeferredHolder<SoundEvent, SoundEvent> BINOCULARS_ZOOM = register("binoculars.zoom");
 
+    public static final DeferredHolder<SoundEvent, SoundEvent> NVG_ON = register("nvg.on");
+    public static final DeferredHolder<SoundEvent, SoundEvent> NVG_OFF = register("nvg.off");
+
     private WSounds() {
     }
 

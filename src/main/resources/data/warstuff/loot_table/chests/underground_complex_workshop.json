@@ -27,6 +27,11 @@
         { "type": "minecraft:item", "name": "minecraft:repeater" },
         { "type": "minecraft:item", "name": "minecraft:daylight_detector" }
       ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.2 }],
+      "entries": [{ "type": "minecraft:item", "name": "warstuff:wnvg" }]
     }
   ]
 }

@@ -77,6 +77,14 @@
       "warstuff:flare_gun"
     ]
   },
+  "nvg.on": {
+    "subtitle": "subtitles.warstuff.nvg_on",
+    "sounds": ["warstuff:nvg_on"]
+  },
+  "nvg.off": {
+    "subtitle": "subtitles.warstuff.nvg_off",
+    "sounds": ["warstuff:nvg_off"]
+  },
   "binoculars.zoom": {
     "subtitle": "subtitles.warstuff.binoculars_zoom",
     "sounds": ["warstuff:binoculars_zoom"]

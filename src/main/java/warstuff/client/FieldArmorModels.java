@@ -26,6 +26,8 @@ public final class FieldArmorModels {
     private static final ModelLayerLocation OUTER = layer("outer");
     private static final ModelLayerLocation LEGGINGS = layer("leggings");
     private static final ModelLayerLocation MASK = layer("mask");
+    private static final ModelLayerLocation NVG = layer("nvg");
+    private static HumanoidModel<LivingEntity> gogglesModel;
     private static HumanoidModel<LivingEntity> outerModel;
     private static HumanoidModel<LivingEntity> leggingsModel;
     private static HumanoidModel<LivingEntity> maskModel;
@@ -38,6 +40,7 @@ public final class FieldArmorModels {
         event.registerLayerDefinition(OUTER, FieldArmorModels::outerLayer);
         event.registerLayerDefinition(LEGGINGS, FieldArmorModels::leggingsLayer);
         event.registerLayerDefinition(MASK, FieldArmorModels::maskLayer);
+        event.registerLayerDefinition(NVG, NightVisionModel::layer);
     }
 
     @SubscribeEvent
@@ -46,6 +49,7 @@ public final class FieldArmorModels {
         outerModel = new HumanoidModel<>(event.getContext().bakeLayer(OUTER));
         leggingsModel = new HumanoidModel<>(event.getContext().bakeLayer(LEGGINGS));
         maskModel = new HumanoidModel<>(event.getContext().bakeLayer(MASK));
+        gogglesModel = new HumanoidModel<>(event.getContext().bakeLayer(NVG));
     }
 
     @SubscribeEvent
@@ -55,6 +59,10 @@ public final class FieldArmorModels {
             public HumanoidModel<?> getHumanoidArmorModel(LivingEntity wearer, ItemStack stack,
                     EquipmentSlot slot, HumanoidModel<?> original) {
                 // NeoForge переносит позу и видимость частей только текущего слота.
+                if (stack.is(WItems.NIGHT_VISION.get()) && gogglesModel != null) {
+                    NightVisionModel.pose(gogglesModel, wearer, stack);
+                    return gogglesModel;
+                }
                 HumanoidModel<?> model = stack.is(WItems.GAS_MASK.get()) ? maskModel
                         : slot == EquipmentSlot.LEGS ? leggingsModel : outerModel;
                 return model == null ? original : model;
@@ -62,7 +70,7 @@ public final class FieldArmorModels {
         }, WItems.WF_HELMET.get(), WItems.WF_BODY.get(), WItems.WF_LEGS.get(), WItems.WF_BOOTS.get(),
                 WItems.WD_HELMET.get(), WItems.WD_BODY.get(), WItems.WD_LEGS.get(), WItems.WD_BOOTS.get(),
                 WItems.WS_HELMET.get(), WItems.WS_BODY.get(), WItems.WS_LEGS.get(), WItems.WS_BOOTS.get(),
-                WItems.GAS_MASK.get());
+                WItems.GAS_MASK.get(), WItems.NIGHT_VISION.get());
     }
 
     private static ModelLayerLocation layer(String part) {

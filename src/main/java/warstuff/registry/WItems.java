@@ -36,6 +36,7 @@ import warstuff.item.BunkerLocatorItem;
 import warstuff.item.FlashlightItem;
 import warstuff.item.FieldRadioItem;
 import warstuff.item.BinocularsItem;
+import warstuff.item.NightVisionItem;
 
 /**
  * 42 предмета и 57 block item'ов WarStuff (плюс новые 2.1-3.1: детектор, противогаз,
@@ -62,6 +63,7 @@ public final class WItems {
     public static DeferredItem<ArmorItem> WS_LEGS;
     public static DeferredItem<ArmorItem> WS_BOOTS;
     public static DeferredItem<ArmorItem> GAS_MASK;
+    public static DeferredItem<NightVisionItem> NIGHT_VISION;
     public static DeferredItem<BlockItem> WMINE;
     public static DeferredItem<Item> FLARE_GUN;
     public static DeferredItem<BlockItem> WSUPPLYCRATE;
@@ -129,6 +131,7 @@ public final class WItems {
         WS_LEGS = armor("wslegs", WMaterials.SNOW_ARMOR, ArmorItem.Type.LEGGINGS, wArmorItem.SNOW_KEY);
         WS_BOOTS = armor("wsboots", WMaterials.SNOW_ARMOR, ArmorItem.Type.BOOTS, wArmorItem.SNOW_KEY);
         GAS_MASK = gasMask("wgasmask");
+        NIGHT_VISION = item("wnvg", NightVisionItem::new);
 
         blockItem(WBlocks.FCAMO);
         blockItem(WBlocks.DCAMO);

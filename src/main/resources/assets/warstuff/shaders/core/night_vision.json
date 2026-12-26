@@ -1,0 +1,12 @@
+{
+  "vertex": "warstuff:flashlight",
+  "fragment": "warstuff:night_vision",
+  "attributes": ["Position"],
+  "samplers": [{"name": "SceneColor"}],
+  "uniforms": [
+    {"name": "FrameSize", "type": "float", "count": 2, "values": [1.0, 1.0]},
+    {"name": "Phase", "type": "float", "count": 1, "values": [0.0]},
+    {"name": "Exposure", "type": "float", "count": 1, "values": [0.0]},
+    {"name": "Lowered", "type": "float", "count": 1, "values": [0.0]}
+  ]
+}
