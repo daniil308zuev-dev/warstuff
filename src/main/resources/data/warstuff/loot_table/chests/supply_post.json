@@ -1,6 +1,9 @@
 {
   "type": "minecraft:chest",
   "pools": [
+    { "rolls": 1, "entries": [{ "type": "minecraft:item", "name": "warstuff:wtopographic" }] },
+    { "rolls": 1, "entries": [{ "type": "minecraft:item", "name": "warstuff:wbunkerlocator" }] },
+    { "rolls": 1, "entries": [{ "type": "minecraft:item", "name": "warstuff:wsignallog" }] },
     {
       "rolls": 1,
       "entries": [

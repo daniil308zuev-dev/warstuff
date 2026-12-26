@@ -41,6 +41,7 @@ public final class RuinsLoot {
 
     private static List<ItemStack> createLoot(RandomSource random, int color) {
         List<ItemStack> stacks = new ArrayList<>();
+        stacks.add(stack(WItems.PAPERS.get(warstuff.item.MilitaryPaper.Sheet.ORDER).get(), 1));
         stacks.add(stack(WItems.MRE.get(), 1 + random.nextInt(3)));
         stacks.add(stack(WItems.EMERGENCY_BANDAGE.get(), 1 + random.nextInt(2)));
         if (random.nextBoolean()) {

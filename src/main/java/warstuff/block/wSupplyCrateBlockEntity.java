@@ -70,6 +70,7 @@ public class wSupplyCrateBlockEntity extends RandomizableContainerBlockEntity im
     @Override
     public void onLoad() {
         super.onLoad();
+        if (this.level instanceof ServerLevel server) warstuff.worldgen.ReconSites.register(server, this);
         // В сохранении ящик мог быть открыт. После загрузки проверяем, есть ли ещё зрители.
         if (this.level instanceof ServerLevel server && this.getBlockState().getValue(wSupplyCrateBlock.OPEN)) {
             server.scheduleTick(this.worldPosition, this.getBlockState().getBlock(), 1);

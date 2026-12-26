@@ -1,4 +1,8 @@
 {
+  "map.pencil": {
+    "subtitle": "subtitles.warstuff.map_pencil",
+    "sounds": ["warstuff:map_pencil"]
+  },
   "molotov.throw": {
     "subtitle": "subtitles.warstuff.molotov_throw",
     "sounds": [

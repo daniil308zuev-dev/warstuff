@@ -23,22 +23,24 @@ final class ReconPaper {
     final int cx, cz, scale;
     private final SurveyPayload terrain;
     private final ReconNotes.Bearing bearing;
+    private final int range;
 
-    private ReconPaper(int x, int z, int scale, SurveyPayload terrain, ReconNotes.Bearing bearing) {
+    private ReconPaper(int x, int z, int scale, SurveyPayload terrain, ReconNotes.Bearing bearing, int range) {
         this.cx = x;
         this.cz = z;
         this.scale = scale;
         this.terrain = terrain;
         this.bearing = bearing;
+        this.range = range;
     }
 
     // scale = 1, 2, 3 полублока на пиксель. Якорь привязан к сетке мира.
-    static ReconPaper get(int x, int z, int scale, SurveyPayload terrain, ReconNotes.Bearing bearing) {
+    static ReconPaper get(int x, int z, int scale, SurveyPayload terrain, ReconNotes.Bearing bearing, int range) {
         int cx = Math.floorDiv(x + scale, scale * 2) * scale * 2;
         int cz = Math.floorDiv(z + scale, scale * 2) * scale * 2;
         if (current == null || current.cx != cx || current.cz != cz || current.scale != scale
-                || terrain != current.terrain || !java.util.Objects.equals(current.bearing, bearing)) {
-            current = new ReconPaper(cx, cz, scale, terrain, bearing);
+                || range != current.range || terrain != current.terrain || !java.util.Objects.equals(current.bearing, bearing)) {
+            current = new ReconPaper(cx, cz, scale, terrain, bearing, range);
             if (texture == null) {
                 texture = new DynamicTexture(W, H, true);
                 Minecraft.getInstance().getTextureManager().register(PAPER, texture);
@@ -132,8 +134,9 @@ final class ReconPaper {
     private void bearing(NativeImage image) {
         int x = px(bearing.x()), y = py(bearing.z());
         double angle = Math.toRadians(bearing.degrees());
-        for (int i = 0; i < 380; i++) {
-            boolean near = bearing.strength() == 5;
+        boolean near = bearing.strength() == 5;
+        int length = near ? 360 : range * 2 / scale;
+        for (int i = 0; i < length; i++) {
             if (!near && i % 10 > 5) continue;
             double theta = near ? Math.toRadians(i) : angle;
             int r = near ? 13 : i;

@@ -1,8 +1,9 @@
 {
   "type": "minecraft:chest",
   "pools": [
+    { "rolls": 1, "entries": [{ "type": "minecraft:item", "name": "warstuff:wclassified" }] },
     { "rolls": 1, "entries": [{ "type": "minecraft:item", "name": "minecraft:compass" }] },
-    { "rolls": 1, "entries": [{ "type": "minecraft:item", "name": "warstuff:wreconmap" }] },
+    { "rolls": 1, "entries": [{ "type": "minecraft:item", "name": "warstuff:wofficerplan" }] },
     { "rolls": 1, "entries": [{ "type": "minecraft:item", "name": "warstuff:wbinoculars" }] },
     {
       "rolls": 1,

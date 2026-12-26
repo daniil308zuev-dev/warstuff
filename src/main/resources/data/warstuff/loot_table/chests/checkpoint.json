@@ -1,6 +1,8 @@
 {
   "type": "minecraft:chest",
   "pools": [
+    { "rolls": 1, "entries": [{ "type": "minecraft:item", "name": "warstuff:wtopographic" }] },
+    { "rolls": 1, "entries": [{ "type": "minecraft:item", "name": "warstuff:wpatrolroute" }] },
     {
       "rolls": 1,
       "entries": [

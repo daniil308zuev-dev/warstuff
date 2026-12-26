@@ -32,6 +32,13 @@ import warstuff.registry.WItems;
 public final class EquipmentInHand {
     private EquipmentInHand() {}
 
+    // The beam and held lens use the same local origin, including swing and handedness.
+    static void grip(PoseStack pose, int side, float swing, float equip, boolean flashlight) {
+        pose.translate(side * ((flashlight ? .422F : .315F) - .08F * swing), (flashlight ? -.232F : -.324F) - .6F * equip,
+                (flashlight ? -.70F : -.625F) - .1F * swing);
+        pose.mulPose(Axis.XP.rotationDegrees(-24F * swing));
+    }
+
     @SubscribeEvent
     public static void render(RenderHandEvent event) {
         var item = event.getItemStack().getItem();
@@ -40,7 +47,8 @@ public final class EquipmentInHand {
         boolean throwable = knife || item instanceof wMolotov || item instanceof wThrowable;
         boolean locator = item instanceof BunkerLocatorItem;
         boolean radio = item instanceof FieldRadioItem;
-        if (!flare && !throwable && !radio && !locator && !(item instanceof wMineItem || item instanceof wFood
+        boolean flashlight = item == WItems.FLASHLIGHT.get();
+        if (!flare && !throwable && !radio && !locator && !flashlight && !(item instanceof wMineItem || item instanceof wFood
                 || item instanceof wWaterCanteen
                 || item instanceof wMedKit || item == WItems.WATER_CANTEEN_EMPTY.get())) {
             return;
@@ -61,13 +69,7 @@ public final class EquipmentInHand {
         event.setCanceled(true);
         stack.pushPose();
         float swing = Mth.sin(Mth.sqrt(event.getSwingProgress()) * Mth.PI);
-        // These grips use the centre of the vanilla hand as their pivot.
-        float handHeight = -.324F;
-        float handX = .315F;
-        float handZ = -.625F;
-        stack.translate(side * (handX - .08F * swing), handHeight - .6F * event.getEquipProgress(),
-                handZ - .1F * swing);
-        stack.mulPose(Axis.XP.rotationDegrees(-24F * swing));
+        grip(stack, side, swing, event.getEquipProgress(), flashlight);
         if (knife) {
             stack.mulPose(Axis.ZP.rotationDegrees(side * 54F * swing));
         }
@@ -91,6 +93,20 @@ public final class EquipmentInHand {
                 stack.mulPose(Axis.ZP.rotationDegrees(side * 15F * lift));
             }
         }
+        // Move the item and its live display together without moving the player's arm.
+        stack.pushPose();
+        if (radio) {
+            stack.translate(-side * .083F, .087F, .063F);
+            // Антенна остаётся слева на корпусе при смене руки.
+            stack.mulPose(Axis.ZP.rotationDegrees(right ? -2F : 5F));
+        } else if (locator) {
+            stack.translate(-side * .008F, .017F, 0);
+            stack.scale(1.19F, 1.19F, 1.19F);
+        } else if (item instanceof wMineItem) {
+            stack.translate(0, .046F, 0);
+        } else if (item == WItems.PAINKILLER.get() || item == WItems.MRE.get()) {
+            stack.translate(0, .034F, 0);
+        }
         dispatcher.getItemInHandRenderer().renderItem(player, event.getItemStack(), context, !right, stack, buffers, light);
 
         if (radio) {
@@ -98,6 +114,7 @@ public final class EquipmentInHand {
         } else if (locator) {
             LocatorScreen.draw(stack, buffers, player, event.getItemStack(), context, !right);
         }
+        stack.popPose();
         if (!player.isInvisible()) {
             stack.mulPose(Axis.YP.rotationDegrees(side * 10F));
             stack.mulPose(Axis.XP.rotationDegrees(-74F));

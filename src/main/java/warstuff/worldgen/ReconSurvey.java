@@ -65,6 +65,7 @@ public final class ReconSurvey extends SavedData {
 
     public static void visit(ServerPlayer player, ItemStack map, UUID id, boolean held) {
         ServerLevel level = player.serverLevel();
+        if (player.tickCount % 40 == 0) ReconSites.transfer(player, map);
         var survey = level.getDataStorage().computeIfAbsent(FACTORY, "warstuff_survey_" + id);
         int cx = player.getBlockX() >> 4, cz = player.getBlockZ() >> 4;
         // Обновляем ограниченное число новых участков за проход, начиная с центра.
@@ -135,22 +136,10 @@ public final class ReconSurvey extends SavedData {
     }
 
     private static void discover(ServerPlayer player, ItemStack map, LevelChunk chunk) {
-        for (var be : chunk.getBlockEntities().values()) {
-            if (!(be instanceof RandomizableContainerBlockEntity chest)
-                    || !(chest instanceof wSupplyCrateBlockEntity || chest instanceof ChestBlockEntity)) continue;
-            BlockPos point = chest.getBlockPos();
-            Kind kind = identify(chest);
-            if (kind == null) continue;
-            if (kind == Kind.COMPLEX) {
-                var state = chest.getBlockState();
-                var facing = chest instanceof ChestBlockEntity ? state.getValue(ChestBlock.FACING)
-                        : state.getValue(wSupplyCrateBlock.FACING);
-                point = UndergroundComplexFeature.hatchFromStorage(point, facing);
-            } else if (kind == Kind.BUNKER) {
-                point = point.offset(-1, 3, 3);
-                var hatch = player.serverLevel().getChunkSource().getChunkNow(point.getX() >> 4, point.getZ() >> 4);
-                if (hatch == null || !(hatch.getBlockState(point).getBlock() instanceof CampHatchBlock)) continue;
-            }
+        for (var site : ReconSites.inChunk(player.serverLevel(), chunk.getPos())) {
+            Kind kind = site.kind();
+            BlockPos point = site.pos();
+            if (kind == Kind.BUNKER && !(chunk.getBlockState(point).getBlock() instanceof CampHatchBlock)) continue;
             int radius = switch (kind) {
                 case BUNKER -> 5;
                 case COMPLEX -> 10;
@@ -159,13 +148,26 @@ public final class ReconSurvey extends SavedData {
             };
             if (point.closerThan(player.blockPosition(), radius)
                     && ReconNotes.add(map, kind, point.getX(), point.getZ())) {
+                warstuff.item.ReconIntel.clear(map, kind, point.getX(), point.getZ());
+                ReconSites.pencil(player);
                 var label = Component.translatable("gui.warstuff.map." + kind.name().toLowerCase(java.util.Locale.ROOT));
                 player.displayClientMessage(Component.translatable("message.warstuff.map.found", label), true);
             }
         }
     }
 
-    private static Kind identify(RandomizableContainerBlockEntity chest) {
+    static BlockPos point(RandomizableContainerBlockEntity chest, Kind kind) {
+        BlockPos pos = chest.getBlockPos();
+        if (kind == Kind.BUNKER) return pos.offset(-1, 3, 3);
+        if (kind != Kind.COMPLEX) return pos;
+        var state = chest.getBlockState();
+        var facing = chest instanceof ChestBlockEntity ? state.getValue(ChestBlock.FACING)
+                : state.getValue(wSupplyCrateBlock.FACING);
+        return UndergroundComplexFeature.hatchFromStorage(pos, facing);
+    }
+
+    static Kind identify(RandomizableContainerBlockEntity chest) {
+        if (!(chest instanceof wSupplyCrateBlockEntity || chest instanceof ChestBlockEntity)) return null;
         if (RuinsLoot.isRuins(chest)) return Kind.CAMP;
         if (chest instanceof wSupplyCrateBlockEntity && chest.getBlockState().getValue(wSupplyCrateBlock.STYLE)
                 == wSupplyCrateBlock.Style.BUNKER) return Kind.BUNKER;

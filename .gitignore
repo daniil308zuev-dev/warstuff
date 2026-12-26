@@ -32,3 +32,6 @@ src/main/generated/.cache/
 # Прогон на чистом NeoForge
 run-clean/
 run-clean-server/
+
+# Кэш генераторов ресурсов
+/tools/__pycache__/

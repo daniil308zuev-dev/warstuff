@@ -41,6 +41,8 @@ import org.lwjgl.glfw.GLFW;
 import warstuff.WarStuff;
 import warstuff.item.BinocularsItem;
 import warstuff.item.ReconMapItem;
+import warstuff.item.ReconIntel;
+import warstuff.item.ReconIntel.Lead;
 import warstuff.item.ReconNotes;
 import warstuff.item.ReconNotes.Kind;
 import warstuff.network.ReconPayload;
@@ -53,6 +55,10 @@ public final class ReconMapView {
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, "key.categories.warstuff");
     private static final ResourceLocation SIGNS = ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "textures/gui/recon_signs.png");
     private static SurveyPayload last;
+    private static final ResourceLocation STAMP = ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "textures/gui/recon_stamp.png");
+    private static java.util.UUID sheetId;
+    private static final java.util.Map<Object, Integer> drawn = new java.util.HashMap<>();
+    private static final int CRAYON = 0xffb32e1d;
     private static final int BRIGHT = LightTexture.FULL_BRIGHT;
 
     private ReconMapView() {}
@@ -64,6 +70,8 @@ public final class ReconMapView {
     @SubscribeEvent
     public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         last = null;
+        sheetId = null;
+        drawn.clear();
         ReconPaper.reset();
     }
 
@@ -96,7 +104,9 @@ public final class ReconMapView {
 
     private static ReconPaper sheet(LocalPlayer player, ItemStack stack, int zoom) {
         var survey = last != null && last.id().equals(ReconMapItem.id(stack)) ? last : null;
-        return ReconPaper.get(player.getBlockX(), player.getBlockZ(), zoom, survey, ReconNotes.bearing(stack));
+        var bearing = ReconNotes.bearing(stack);
+        int range = bearing == null ? 0 : bearing.range(ReconNotes.read(stack));
+        return ReconPaper.get(player.getBlockX(), player.getBlockZ(), zoom, survey, bearing, range);
     }
 
     @SubscribeEvent
@@ -127,12 +137,11 @@ public final class ReconMapView {
         int side = player.getMainArm() == HumanoidArm.RIGHT ? -1 : 1;
         float swing = Mth.sin(Mth.sqrt(event.getSwingProgress()) * Mth.PI);
         float lift = Mth.clamp(player.getXRot() / 56F, 0, 1);
-        pose.translate(two ? 0 : side * .365, (two ? -.061 + .064 * lift : -.245)
-                - event.getEquipProgress() * .78 - swing * .1, -.93);
+        pose.translate(two ? 0 : side * .327, (two ? -.061 + .064 * lift : -.146)
+                - event.getEquipProgress() * .78 - swing * .1, two ? -.93 : -.80);
         pose.mulPose(Axis.XP.rotationDegrees(-11 + 7 * lift - 12 * swing));
         if (!two) {
-            pose.mulPose(Axis.ZP.rotationDegrees(side * 9));
-            pose.scale(.49F, .49F, .49F);
+            pose.mulPose(Axis.ZP.rotationDegrees(side * 5));
         }
         var buffers = event.getMultiBufferSource();
         int light = event.getPackedLight();
@@ -140,9 +149,17 @@ public final class ReconMapView {
             for (int i : new int[]{-1, 1}) {
                 if (!two && i != side) continue;
                 pose.pushPose();
-                pose.translate(i * .674, -.224, .035);
-                pose.mulPose(Axis.YP.rotationDegrees(i * 16));
-                pose.mulPose(Axis.XP.rotationDegrees(-67));
+                if (two) {
+                    pose.translate(i * .674, -.224, .035);
+                    pose.mulPose(Axis.YP.rotationDegrees(i * 16));
+                    pose.mulPose(Axis.XP.rotationDegrees(-67));
+                } else {
+                    // Кисть поддерживает нижний внешний угол. Масштаб бумаги к ней не применяется.
+                    pose.translate(i * .374, -.193, .025);
+                    pose.mulPose(Axis.YP.rotationDegrees(i * 3));
+                    pose.mulPose(Axis.XP.rotationDegrees(-54));
+                    pose.scale(.90F, .90F, .90F);
+                }
                 float offset = player.getSkin().model() == PlayerSkin.Model.SLIM ? 5.5F : 6F;
                 pose.translate(i * offset / 16F, -10F / 16F, 0);
                 if (i == 1) renderer.renderRightHand(pose, buffers, light, player);
@@ -150,13 +167,13 @@ public final class ReconMapView {
                 pose.popPose();
             }
         }
-        float s = .00355F;
+        float s = .00355F * (two ? 1F : .51F);
         pose.scale(s, -s, -s);
         pose.translate(-ReconPaper.CX, -ReconPaper.CZ, 0);
         if (player.level().dimension() == Level.OVERWORLD) {
             draw(pose, buffers, sheet(player, stack, 2), player, stack, light, -1, -1, false);
         } else {
-            ReconPaper.get(0, 0, 2, null, null);
+            ReconPaper.get(0, 0, 2, null, null, 0);
             quad(pose, buffers, ReconPaper.PAPER, 0, 0, ReconPaper.W, ReconPaper.H, 0, 1, light, -1);
             label(pose, buffers, Component.translatable("message.warstuff.map.dimension").getString(),
                     40, 100, ReconPaper.INK, light);
@@ -172,6 +189,57 @@ public final class ReconMapView {
         return tr(kind.name().toLowerCase(Locale.ROOT));
     }
 
+    // Новые пометки прорисовываются один раз, включая сведения, полученные со сложенной картой.
+    private static float ink(Object key, int tick) {
+        return Mth.clamp((tick - drawn.computeIfAbsent(key, ignored -> tick) + 1) / 13F, 0, 1);
+    }
+
+    private static int leadX(ReconPaper paper, Lead lead) {
+        return Mth.clamp(paper.px(lead.x()), 26, 294);
+    }
+
+    private static int leadY(ReconPaper paper, Lead lead) {
+        return Mth.clamp(paper.py(lead.z()), 38, 170);
+    }
+
+    private static void leads(PoseStack pose, MultiBufferSource buffers, ReconPaper paper, List<Lead> leads,
+                              int tick, int light) {
+        for (var lead : leads) {
+            int x = paper.px(lead.x()), y = paper.py(lead.z());
+            int radius = 94 / paper.scale;
+            if (x < ReconPaper.LEFT - radius || x > ReconPaper.RIGHT + radius
+                    || y < ReconPaper.TOP - radius || y > ReconPaper.BOTTOM + radius) continue;
+            float time = ink(lead, tick);
+            // Петля карандаша слегка заходит на начало штриха.
+            int steps = radius * 7;
+            for (int i = 0; i < time * steps; i++) {
+                double a = 6.67 * i / steps - 1.4;
+                double r = radius + 1.3*Math.sin(a*3.7) + .65*Math.cos(7*a);
+                int u = x + (int)Math.round(Math.cos(a)*r);
+                int v = y + (int)Math.round(Math.sin(a)*r);
+                if (ReconPaper.inside(u,v) && ReconPaper.inside(u+1,v+1)) {
+                    strip(pose, buffers, u, v, 2, light, CRAYON);
+                    strip(pose, buffers, u, v+1, 1, light, 0xb9a92f1a);
+                }
+            }
+            if (time < .47F || !ReconPaper.inside(x, y)) continue;
+            int sx = leadX(paper, lead), sy = leadY(paper, lead);
+            if (Math.hypot(sx - ReconPaper.CX, sy - ReconPaper.CZ) < 17) sx += 21;
+            if (sx > 256 && sy < 77) sx = 252;
+            for (int j = -9; j <= 9; j++) {
+                int w = (int)Math.sqrt(94 - j*j);
+                strip(pose, buffers, sx-w, sy+j, w*2+1, light, 0xe8ffedbf);
+            }
+            // Рукописный вопросительный знак.
+            int[] widths = {5,8,3,3,3,3,3,3,3,0,0,3,3};
+            int[] offsets = {-2,-4,-4,2,2,1,0,-1,-1,0,0,-2,-2};
+            for (int j = 0; j < Math.min(widths.length, (int)((time-.43F)*25)); j++) {
+                if (widths[j]>0) strip(pose, buffers, sx+offsets[j], sy-6+j, widths[j], light, CRAYON);
+                if (j==2 || j==3) strip(pose, buffers, sx+(j==2?2:-4), sy-6+j, 3, light, CRAYON);
+            }
+        }
+    }
+
     private static void draw(PoseStack pose, MultiBufferSource buffers, ReconPaper p, LocalPlayer player,
                              ItemStack stack, int light, int mx, int my, boolean gui) {
         pose.pushPose();
@@ -181,13 +249,23 @@ public final class ReconMapView {
         label(pose, buffers, tr("title"), 28, 12, ReconPaper.LIGHT, light);
         int heading = BinocularsItem.headingFromYaw(player.getYRot());
         int ink = ReconPaper.INK;
+        var id = ReconMapItem.id(stack);
+        if (!java.util.Objects.equals(sheetId, id)) {
+            sheetId = id;
+            drawn.clear();
+        }
+        var reports = ReconIntel.read(stack);
+        drawn.keySet().removeIf(k -> k instanceof Lead lead && !reports.contains(lead));
+        leads(pose, buffers, p, reports, player.tickCount, light);
+        pose.translate(0, 0, layer);
         String coords = "X " + player.getBlockX() + "   Z " + player.getBlockZ();
-        float coordScale = Math.min(1F, 124F / Minecraft.getInstance().font.width(coords));
+        float coordScale = Math.min(1F, 96F / Minecraft.getInstance().font.width(coords));
         pose.pushPose();
         pose.translate(142, 16 - 4 * coordScale, 0);
         pose.scale(coordScale, coordScale, 1);
         label(pose, buffers, coords, 0, 0, ink, light);
         pose.popPose();
+        label(pose, buffers, ReconIntel.progress(stack) + "/9", 246, 12, ReconPaper.RED, light);
         label(pose, buffers, String.format(Locale.ROOT,"%03d°", heading), 272, 12, ReconPaper.RED, light);
         label(pose, buffers, (p.scale * 32) + " " + tr("unit"), 114, 187, ink, light);
         var marks = layout(p, stack);
@@ -210,10 +288,28 @@ public final class ReconMapView {
                 nearest = distance;
                 status = label(mark.kind()) + "  " + Math.round(distance) + " " + tr("unit");
             }
-            sign(pose, buffers, mark.kind(), icon.x() - 7, icon.y() - 7, 16, light);
+            float reveal = mark.kind().isManual() ? 1F : ink(mark, player.tickCount);
+            int size = Math.round(16 * Math.min(1, reveal * 1.5F));
+            if (reveal < 1) {
+                int seal = Math.round(36 - reveal * 19);
+                quad(pose, buffers, STAMP, icon.x()-seal/2, icon.y()-seal/2, seal, seal, 0, 1, light, -1);
+            }
+            sign(pose, buffers, mark.kind(), icon.x() - size/2+1, icon.y() - size/2+1, size, light);
+        }
+        for (var lead : reports) {
+            if (Math.hypot(p.px(lead.x())-ReconPaper.CX, p.py(lead.z())-ReconPaper.CZ) > 14
+                    && ReconPaper.inside(p.px(lead.x()), p.py(lead.z()))) {
+                status = "?  " + label(lead.kind());
+                break;
+            }
         }
         if (ReconPaper.inside(mx, my)) {
             status = "X " + p.worldX(mx) + "   Z " + p.worldZ(my);
+            for (var lead : reports) {
+                if (Math.hypot(p.px(lead.x()) - mx, p.py(lead.z()) - my) < 94.0 / p.scale) {
+                    status = "?  " + label(lead.kind());
+                }
+            }
             var target = nearest(marks, mx, my, false);
             if (target != null) status = label(target.kind()) + "   " + target.x() + " / " + target.z();
         }
@@ -354,16 +450,22 @@ public final class ReconMapView {
             draw(pose, g.bufferSource(), page, player, stack, BRIGHT, localX(mouseX), localY(mouseY), true);
             g.drawString(font, tr("legend"), 335, 9, 0xffedc584, false);
             var notes = ReconNotes.read(stack);
+            var reports = ReconIntel.read(stack);
+            g.drawString(font, ReconIntel.progress(stack) + "/9", 418, 9, 0xfffff1c3, false);
             int y = 23;
             for (Kind kind : Kind.values()) {
                 boolean seen = notes.stream().anyMatch(m -> m.kind() == kind);
+                boolean clue = reports.stream().anyMatch(lead -> lead.kind() == kind);
                 if (seen) g.fill(329, y, 330, y + 13, 0xffe7af5a);
-                sign(pose, g.bufferSource(), kind, 333, y, 14, BRIGHT);
+                if (clue && !seen) {
+                    g.fill(334, y+1, 346, y+13, 0xffb03724);
+                    g.drawString(font, "?", 337, y+3, 0xffffedbf, false);
+                } else sign(pose, g.bufferSource(), kind, 333, y, 14, BRIGHT);
                 float fit = Math.min(1F, 86F / font.width(label(kind)));
                 pose.pushPose();
                 pose.translate(352, y + 7 - fit * 4, 0);
                 pose.scale(fit, fit, 1);
-                g.drawString(font, label(kind), 0, 0, seen ? 0xffffecc6 : 0xffc5d1bc, false);
+                g.drawString(font, label(kind), 0, 0, clue ? 0xffff996d : seen || kind.isManual() ? 0xffffecc6 : 0xffabb8aa, false);
                 pose.popPose();
                 y += 16;
             }
@@ -379,7 +481,11 @@ public final class ReconMapView {
                         .sorted(java.util.Comparator.comparingDouble(m -> Math.hypot(m.x() - player.getX(), m.z() - player.getZ())))
                         .limit(6).<Component>map(m -> Component.literal("X " + m.x() + "   Z " + m.z() + "   "
                                 + Math.round(Math.hypot(m.x()-player.getX(), m.z()-player.getZ())) + " " + tr("unit"))).toList();
-                if (!locations.isEmpty()) g.renderComponentTooltip(font, locations, mouseX, mouseY);
+                List<Component> info = new ArrayList<>();
+                reports.stream().filter(m -> m.kind() == kind).limit(3).forEach(m ->
+                        info.add(Component.translatable("gui.warstuff.map.sector", m.x(), m.z())));
+                info.addAll(locations);
+                if (!info.isEmpty()) g.renderComponentTooltip(font, info, mouseX, mouseY);
             }
         }
 

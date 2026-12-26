@@ -50,7 +50,11 @@ public final class FieldRadioItem extends Item {
 
         int strength = reading.strength();
         if (level.dimension() == Level.OVERWORLD) {
-            ReconNotes.bearing(ReconNotes.find(player), strength == 0 ? null
+            ItemStack map = ReconNotes.find(player);
+            if (target != null && player instanceof net.minecraft.server.level.ServerPlayer sp) {
+                warstuff.worldgen.ReconSites.hint(sp, map, ReconNotes.Kind.COMPLEX, target);
+            }
+            ReconNotes.bearing(map, strength == 0 ? null
                     : new ReconNotes.Bearing(origin.getX(), origin.getZ(), reading.bearing(), strength));
         }
         String status = strength == 0 ? "miss" : strength == 5 ? "near" : "hit";

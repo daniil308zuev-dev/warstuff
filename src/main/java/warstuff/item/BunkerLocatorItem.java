@@ -16,11 +16,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import warstuff.worldgen.BunkerLocator;
 
-/**
- * «Детектор бункеров» (2.7): креативный предмет для поиска ближайшего замаскированного
- * бункера. ПКМ - найти и показать координаты/направление/расстояние; Shift+ПКМ - найти и
- * перенестись к бункеру. Не крафтится, лежит только во вкладке WarStuff.
- */
+/** В выживании указывает на сектор. Поиск с телепортацией доступен только в творческом режиме. */
 public class BunkerLocatorItem extends Item {
     private static final String POSITION = "warstuff:bunker";
     private static final String DIMENSION = "warstuff:dimension";
@@ -36,16 +32,31 @@ public class BunkerLocatorItem extends Item {
         if (!(level instanceof ServerLevel server)) {
             return InteractionResultHolder.sidedSuccess(stack, true);
         }
-        if (!player.isCreative()) {
-            player.displayClientMessage(Component.translatable("command.warstuff.bunker.only_creative"), true);
-            return InteractionResultHolder.consume(stack);
-        }
         if (player.getCooldowns().isOnCooldown(this)) {
             return InteractionResultHolder.fail(stack);
         }
         player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
 
         BlockPos center = player.blockPosition();
+        if (!player.isCreative()) {
+            var target = warstuff.worldgen.ReconSites.nearest(server, ReconNotes.Kind.BUNKER, center,
+                    BunkerLocator.DEFAULT_RADIUS_CHUNKS * 16);
+            CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+                if (target == null) {
+                    tag.remove(POSITION);
+                    tag.remove(DIMENSION);
+                } else {
+                    tag.putLong(POSITION, BlockPos.asLong(ReconIntel.center(target.getX()), 0, ReconIntel.center(target.getZ())));
+                    tag.putString(DIMENSION, level.dimension().location().toString());
+                }
+            });
+            if (target != null && player instanceof ServerPlayer sp) {
+                warstuff.worldgen.ReconSites.hint(sp, ReconNotes.find(player), ReconNotes.Kind.BUNKER, target);
+            }
+            player.displayClientMessage(Component.translatable(target == null
+                    ? "message.warstuff.map.no_bunker" : "message.warstuff.map.bunker"), true);
+            return InteractionResultHolder.consume(stack);
+        }
         boolean teleport = player.isSecondaryUseActive();
         BunkerLocator.Search search = BunkerLocator.findNearest(server, center, BunkerLocator.DEFAULT_RADIUS_CHUNKS);
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {

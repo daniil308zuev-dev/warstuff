@@ -51,6 +51,8 @@ public final class WSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> NVG_ON = register("nvg.on");
     public static final DeferredHolder<SoundEvent, SoundEvent> NVG_OFF = register("nvg.off");
 
+    public static final DeferredHolder<SoundEvent, SoundEvent> PENCIL = register("map.pencil");
+
     private WSounds() {
     }
 

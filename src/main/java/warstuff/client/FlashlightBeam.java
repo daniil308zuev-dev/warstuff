@@ -19,7 +19,11 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.repository.Pack;
+import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
@@ -33,6 +37,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.event.AddPackFindersEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 import org.lwjgl.opengl.GL11;
@@ -51,6 +56,13 @@ public final class FlashlightBeam {
     private static DynamicTexture shadow;
 
     private FlashlightBeam() {}
+
+    @SubscribeEvent
+    public static void registerModels(AddPackFindersEvent event) {
+        event.addPackFinders(ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "resourcepacks/angle_lamp"),
+                PackType.CLIENT_RESOURCES, Component.translatable("pack.warstuff.angle_lamp"),
+                PackSource.BUILT_IN, false, Pack.Position.TOP);
+    }
 
     @SubscribeEvent
     public static void register(RegisterShadersEvent event) throws IOException {
@@ -192,23 +204,17 @@ public final class FlashlightBeam {
     private static Vec3 firstPersonLens(Minecraft mc, LocalPlayer player, InteractionHand hand, int side,
                                         float partial, Matrix4f projection, Matrix4f inverse) {
         var pose = new PoseStack();
-        // Match the vanilla item pose, including arm sway and attack animation.
+        // Apply vanilla camera sway before the shared flashlight grip.
         pose.mulPose(Axis.XP.rotationDegrees((player.getViewXRot(partial) - Mth.lerp(partial, player.xBobO, player.xBob)) * .1F));
         pose.mulPose(Axis.YP.rotationDegrees((player.getViewYRot(partial) - Mth.lerp(partial, player.yBobO, player.yBob)) * .1F));
         float swing = player.swingingArm == hand ? player.getAttackAnim(partial) : 0;
-        float phase = Mth.sqrt(swing) * Mth.PI;
-        float wave = Mth.sin(phase);
-        pose.translate(side * (.56F - .4F * wave), -.52F + .2F * Mth.sin(2 * phase), -.72F - .2F * Mth.sin(swing * Mth.PI));
-        pose.mulPose(Axis.YP.rotationDegrees(side * (45 - 20 * Mth.sin(swing * swing * Mth.PI))));
-        pose.mulPose(Axis.ZP.rotationDegrees(-20 * side * wave));
-        pose.mulPose(Axis.XP.rotationDegrees(-80 * wave));
-        pose.mulPose(Axis.YP.rotationDegrees(-45 * side));
+        EquipmentInHand.grip(pose, side, Mth.sin(Mth.sqrt(swing) * Mth.PI), 0, true);
 
         var item = player.getItemInHand(hand);
         var display = side > 0 ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
         mc.getItemRenderer().getModel(item, mc.level, player, player.getId()).applyTransform(display, pose, side < 0);
-        // The lens is centered on the outer face of the flashlight model.
-        Vector4f clip = new Vector4f(14.68F / 16 - .5F, 8.375F / 16 - .5F, 0, 1);
+        // Both models share the lens center (14, 11, 8). Each display transform includes its grip offset.
+        Vector4f clip = new Vector4f(14F / 16 - .5F, 11F / 16 - .5F, 0, 1);
         pose.last().pose().transform(clip);
         projection.transform(clip);
         // The viewmodel renders at a fixed 70 degrees, separately from the scene FOV.

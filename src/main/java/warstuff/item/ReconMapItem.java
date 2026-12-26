@@ -62,7 +62,7 @@ public final class ReconMapItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(WTooltip.stat("tooltip.warstuff.map.count", ReconNotes.read(stack).size()));
+        tooltip.add(WTooltip.stat("tooltip.warstuff.map.count", ReconIntel.progress(stack)));
         tooltip.add(WTooltip.hint("tooltip.warstuff.map.open"));
         tooltip.add(WTooltip.hint("tooltip.warstuff.map.sight", Component.keybind("key.warstuff.sight")));
     }

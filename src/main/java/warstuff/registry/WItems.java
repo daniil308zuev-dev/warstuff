@@ -35,6 +35,8 @@ import warstuff.item.wHintBlockItem;
 import warstuff.item.BunkerLocatorItem;
 import warstuff.item.FlashlightItem;
 import warstuff.item.ReconMapItem;
+import warstuff.item.MilitaryPaper;
+import warstuff.item.MilitaryPaper.Sheet;
 import warstuff.item.FieldRadioItem;
 import warstuff.item.BinocularsItem;
 import warstuff.item.NightVisionItem;
@@ -96,6 +98,7 @@ public final class WItems {
     public static DeferredItem<Item> FIELD_RADIO;
     public static DeferredItem<Item> BINOCULARS;
     public static DeferredItem<Item> RECON_MAP;
+    public static final java.util.Map<Sheet, DeferredItem<MilitaryPaper>> PAPERS = new java.util.EnumMap<>(Sheet.class);
 
     public static DeferredItem<Item> MRE;
     public static DeferredItem<Item> WATER_CANTEEN_FULL;
@@ -153,12 +156,15 @@ public final class WItems {
                 "tooltip.warstuff.bunker_hatch", "tooltip.warstuff.bunker_creative");
         blockItem(WBlocks.WSBUNKER, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold",
                 "tooltip.warstuff.bunker_hatch", "tooltip.warstuff.bunker_creative");
-        // Новинка 2.7: креативный детектор бункеров (не крафтится, только вкладка WarStuff).
+        // В выживании детектор даёт район поиска. Перенос доступен в творческом режиме.
         BUNKER_LOCATOR = item("wbunkerlocator", props -> new BunkerLocatorItem(props.stacksTo(1)));
         FLASHLIGHT = item("wflashlight", props -> new FlashlightItem(props.stacksTo(1)));
         FIELD_RADIO = item("wfieldradio", props -> new FieldRadioItem(props.stacksTo(1)));
         BINOCULARS = item("wbinoculars", props -> new BinocularsItem(props.stacksTo(1)));
         RECON_MAP = item("wreconmap", ReconMapItem::new);
+        for (Sheet sheet : Sheet.values()) {
+            PAPERS.put(sheet, item(sheet.id, props -> new MilitaryPaper(props, sheet)));
+        }
 
         SMALL_MEDKIT = item("wsmallmedkit", props -> new wMedKit(props.stacksTo(1), wMedKit.Treatment.SMALL));
         BIG_MEDKIT = item("wbigmedkit", props -> new wMedKit(props.stacksTo(1), wMedKit.Treatment.BIG));

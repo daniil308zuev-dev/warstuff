@@ -165,9 +165,10 @@ public final class BinocularsView {
         PoseStack stack = event.getPoseStack();
         stack.pushPose();
         float swing = Mth.sin(Mth.sqrt(event.getSwingProgress()) * Mth.PI);
-        stack.translate(both ? 0F : side * .28F * (1 - up), -.213F + .207F * up
+        stack.translate(both ? 0F : side * .345F * (1 - up), (both ? -.213F : -.171F) + .207F * up
                 - .54F * event.getEquipProgress() + swing * .05F, -.845F + .49F * up - .09F * swing);
         stack.mulPose(Axis.XP.rotationDegrees(10 * (1 - up) - swing * 18));
+        if (!both) stack.scale(.88F, .88F, .88F);
         var context = right ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
         dispatcher.getItemInHandRenderer().renderItem(player, event.getItemStack(), context, !right, stack,
                 event.getMultiBufferSource(), event.getPackedLight());

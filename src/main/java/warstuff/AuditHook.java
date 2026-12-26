@@ -89,6 +89,9 @@ import warstuff.item.wThrowable;
 import warstuff.item.wGasMaskItem;
 import warstuff.item.NightVisionItem;
 import warstuff.item.ReconNotes;
+import warstuff.item.ReconIntel;
+import warstuff.item.MilitaryPaper.Sheet;
+import warstuff.network.AssemblePayload;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -246,6 +249,8 @@ public final class AuditHook {
         checkBinoculars();
         checkNightVision();
         smokeReconNotes();
+        checkReconIntel();
+        checkAssembly();
         checkCaseStyles();
         checkFortificationShapes();
         prepareExplosions();
@@ -1032,8 +1037,8 @@ public final class AuditHook {
                 }
             }
         }
-        // RuinsLoot: три обязательные стопки, до трёх случайных и одна или две из пула.
-        boolean loot = tagged && filled >= 4 && filled <= 8;
+        // RuinsLoot: четыре обязательные стопки, до трёх случайных и одна или две из пула.
+        boolean loot = tagged && filled >= 5 && filled <= 9 && chestContents(chestPos).containsKey(WItems.PAPERS.get(Sheet.ORDER).get());
         clickBlock(chestPos);
         boolean opened = WTriggers.fired("ruins_looted") > 0;
         level.removeBlock(chestPos, false);
@@ -1158,7 +1163,9 @@ public final class AuditHook {
             int stone = counts.getOrDefault(WBlocks.WREINFORCEDSTONE.get().asItem(), 0);
             int iron = counts.getOrDefault(Items.IRON_INGOT, 0);
             int mre = counts.getOrDefault(WItems.MRE.get(), 0);
-            loot = counts.size() == 4 && stone >= 4 && stone <= 8 && iron >= 2 && iron <= 4 && mre >= 1 && mre <= 2
+            loot = counts.size() == 7 && counts.getOrDefault(WItems.PAPERS.get(Sheet.TOPO).get(), 0) == 1
+                    && counts.getOrDefault(WItems.PAPERS.get(Sheet.LOG).get(), 0) == 1
+                    && counts.getOrDefault(WItems.BUNKER_LOCATOR.get(), 0) == 1 && stone >= 4 && stone <= 8 && iron >= 2 && iron <= 4 && mre >= 1 && mre <= 2
                     && (counts.containsKey(Items.COAL) || counts.containsKey(WBlocks.WREINFORCEDGLASS.get().asItem())
                     || counts.containsKey(WBlocks.WCARBONLIGHTON.get().asItem()));
         }
@@ -1225,7 +1232,9 @@ public final class AuditHook {
             Map<Item, Integer> counts = chestContents(chestPos);
             int copper = counts.getOrDefault(Items.COPPER_INGOT, 0);
             int bandages = counts.getOrDefault(WItems.EMERGENCY_BANDAGE.get(), 0);
-            loot = counts.size() == 4 && counts.getOrDefault(WItems.BINOCULARS.get(), 0) == 1
+            loot = counts.size() == 6 && counts.getOrDefault(WItems.PAPERS.get(Sheet.INTEL).get(), 0) == 1
+                    && counts.getOrDefault(WItems.PAPERS.get(Sheet.FLIGHT).get(), 0) == 1
+                    && counts.getOrDefault(WItems.BINOCULARS.get(), 0) == 1
                     && copper >= 3 && copper <= 6 && bandages >= 1 && bandages <= 2
                     && (counts.containsKey(Items.COMPASS) || counts.containsKey(WItems.SMALL_MEDKIT.get()));
         }
@@ -1299,7 +1308,8 @@ public final class AuditHook {
             Map<Item, Integer> counts = chestContents(chestPos);
             int smoke = counts.getOrDefault(WItems.SMOKE_GRENADE.get(), 0);
             int mre = counts.getOrDefault(WItems.MRE.get(), 0);
-            loot = counts.size() == 4 && smoke >= 1 && smoke <= 2 && mre >= 1 && mre <= 2
+            loot = counts.size() == 6 && counts.getOrDefault(WItems.PAPERS.get(Sheet.TOPO).get(), 0) == 1
+                    && counts.getOrDefault(WItems.PAPERS.get(Sheet.ROUTE).get(), 0) == 1 && smoke >= 1 && smoke <= 2 && mre >= 1 && mre <= 2
                     && counts.getOrDefault(WItems.FLASHBANG.get(), 0) == 1
                     && (counts.containsKey(WItems.KNIFE2.get()) || counts.containsKey(WItems.GRENADE.get())
                     || counts.containsKey(WItems.SMALL_MEDKIT.get()));
@@ -1388,8 +1398,9 @@ public final class AuditHook {
             crate.unpackLootTable(null);
             command = chestContents(casePos);
         }
-        boolean commandLoot = command.size() == 4 && command.getOrDefault(Items.COMPASS, 0) == 1
-                && command.getOrDefault(WItems.RECON_MAP.get(), 0) == 1 && command.getOrDefault(WItems.BINOCULARS.get(), 0) == 1
+        boolean commandLoot = command.size() == 5 && command.getOrDefault(Items.COMPASS, 0) == 1
+                && !command.containsKey(WItems.RECON_MAP.get()) && command.getOrDefault(WItems.PAPERS.get(Sheet.PLAN).get(), 0) == 1
+                && command.getOrDefault(WItems.PAPERS.get(Sheet.REPORT).get(), 0) == 1 && command.getOrDefault(WItems.BINOCULARS.get(), 0) == 1
                 && (command.containsKey(WItems.BIG_MEDKIT.get()) || command.containsKey(WItems.GAS_MASK.get()));
         System.out.println("WARSTUFF-AUDIT smoke military_base "
                 + (registered && blocked && wet && placed && layout && barracksLoot && armoryLoot && commandLoot)
@@ -1628,6 +1639,113 @@ public final class AuditHook {
                 + ", dimension=" + dimension + ", near=" + near + ", miss=" + miss + ")");
     }
 
+    private static void checkReconIntel() {
+        boolean ok = true;
+        ItemStack map = new ItemStack(WItems.RECON_MAP.get());
+
+        ok &= ReconIntel.read(map).isEmpty();
+        ok &= ReconIntel.progress(map) == 0;
+
+        ok &= !ReconIntel.hint(map, ReconNotes.Kind.PIN, 100, 200);
+        ok &= !ReconIntel.hint(map, ReconNotes.Kind.SIGHT, 100, 200);
+        ok &= ReconIntel.read(map).isEmpty();
+
+        ok &= ReconIntel.hint(map, ReconNotes.Kind.CAMP, 100, 200);
+        ok &= ReconIntel.read(map).size() == 1;
+        ok &= ReconIntel.read(map).get(0).x() == ReconIntel.center(100);
+        ok &= ReconIntel.read(map).get(0).z() == ReconIntel.center(200);
+        ok &= !ReconIntel.hint(map, ReconNotes.Kind.CAMP, 115, 217);
+        ok &= ReconIntel.read(map).size() == 1;
+
+        ok &= ReconIntel.hint(map, ReconNotes.Kind.CAMP, 500, 500);
+        ok &= ReconIntel.read(map).size() == 2;
+
+        ok &= ReconNotes.add(map, ReconNotes.Kind.CAMP, 100, 200);
+        ok &= ReconIntel.progress(map) == 1;
+
+        ok &= !ReconIntel.hint(map, ReconNotes.Kind.CAMP, 100, 200);
+        ok &= !ReconIntel.hint(map, ReconNotes.Kind.CAMP, 105, 205);
+
+        ok &= ReconIntel.hint(map, ReconNotes.Kind.BUNKER, 100, 200);
+        ok &= ReconIntel.read(map).size() == 3;
+        ok &= ReconIntel.progress(map) == 1;
+
+        ok &= ReconIntel.clear(map, ReconNotes.Kind.CAMP, 100, 200);
+        ok &= !ReconIntel.clear(map, ReconNotes.Kind.CAMP, 100, 200);
+        ok &= ReconIntel.read(map).size() == 2;
+
+        ok &= !ReconIntel.hint(map, ReconNotes.Kind.CAMP, 100, 200);
+
+        ItemStack small = new ItemStack(WItems.RECON_MAP.get());
+        for (int i = 0; i < 40; i++) {
+            ReconIntel.hint(small, ReconNotes.Kind.SUPPLY, i * 200, i * 200);
+        }
+        ok &= ReconIntel.read(small).size() == 32;
+
+        ItemStack untagged = new ItemStack(WItems.RECON_MAP.get());
+        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA, untagged, t -> t.putString("ws_unrelated", "keepme"));
+        ReconIntel.hint(untagged, ReconNotes.Kind.WRECK, 1000, 1000);
+        CompoundTag readBack = untagged.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA).copyTag();
+        ok &= readBack.contains("ws_unrelated");
+        ok &= "keepme".equals(readBack.getString("ws_unrelated"));
+        ok &= ReconIntel.read(untagged).size() == 1;
+
+        ItemStack copy = untagged.copy();
+        ReconIntel.hint(copy, ReconNotes.Kind.TOWER, 2000, 2000);
+        ok &= ReconIntel.read(untagged).size() == 1; // original untouched
+        ok &= ReconIntel.read(copy).size() == 2;
+
+        ItemStack manualOnly = new ItemStack(WItems.RECON_MAP.get());
+        ReconIntel.hint(manualOnly, ReconNotes.Kind.MEDICAL, 300, 300);
+        ReconNotes.add(manualOnly, ReconNotes.Kind.PIN, 0, 0);
+        ReconNotes.add(manualOnly, ReconNotes.Kind.SIGHT, 10, 10);
+        int p = ReconIntel.progress(manualOnly);
+        ok &= p == 0;
+
+        ok &= !ReconIntel.hint(null, ReconNotes.Kind.CAMP, 0, 0);
+        ok &= !ReconIntel.hint(new ItemStack(Items.PAPER), ReconNotes.Kind.CAMP, 0, 0);
+        ok &= ReconIntel.read(new ItemStack(Items.PAPER)).isEmpty();
+        ok &= ReconIntel.progress(new ItemStack(Items.PAPER)) == 0;
+
+        ok &= ReconNotes.add(map, ReconNotes.Kind.CAMP, -127, -90);
+        ok &= ReconIntel.progress(map) == 1;
+        ok &= ReconNotes.add(map, ReconNotes.Kind.BASE, -62, -100);
+        ok &= ReconIntel.progress(map) == 2;
+        int c = ReconIntel.center(-1);
+        ok &= c == -32;
+        int c2 = ReconIntel.center(64);
+        ok &= c2 == 96;
+        int c3 = ReconIntel.center(0);
+        ok &= c3 == 32;
+
+        System.out.println("WARSTUFF-AUDIT smoke recon_intel " + ok + " (center=" + ReconIntel.center(100) + "," + ReconIntel.center(200) + " leadsOnSmall=" + ReconIntel.read(small).size() + ")");
+    }
+
+    private static void checkAssembly() {
+        var player = fakePlayer();
+        var inv = player.getInventory();
+        var snapshot = inv.items.stream().map(ItemStack::copy).toList();
+        var offhand = player.getOffhandItem();
+        boolean incomplete, complete, repeat;
+        try {
+            java.util.Collections.fill(inv.items, ItemStack.EMPTY);
+            player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(WItems.PAPERS.get(Sheet.PLAN).get()));
+            inv.items.set(22, new ItemStack(WItems.PAPERS.get(Sheet.TOPO).get()));
+            inv.items.set(23, new ItemStack(WItems.PAPERS.get(Sheet.TOPO).get()));
+            incomplete = !AssemblePayload.assemble(player) && !inv.items.get(22).isEmpty() && !inv.items.get(23).isEmpty();
+            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(WItems.PAPERS.get(Sheet.INTEL).get()));
+            complete = AssemblePayload.assemble(player) && player.getMainHandItem().is(WItems.RECON_MAP.get())
+                    && inv.items.get(22).isEmpty() && !inv.items.get(23).isEmpty() && player.getOffhandItem().isEmpty();
+            repeat = !AssemblePayload.assemble(player);
+        } finally {
+            for (int slot = 0; slot < snapshot.size(); slot++) inv.items.set(slot, snapshot.get(slot));
+            player.setItemInHand(InteractionHand.OFF_HAND, offhand);
+        }
+        System.out.println("WARSTUFF-AUDIT smoke recon_assembly " + (incomplete && complete && repeat)
+                + " (incomplete=" + incomplete + ", complete=" + complete + ", repeat=" + repeat + ")");
+    }
+
     private static void smokeReconNotes() {
         boolean ok = true;
         ItemStack a = new ItemStack(WItems.RECON_MAP.get());
@@ -1677,6 +1795,10 @@ public final class AuditHook {
         ReconNotes.bearing(a, new ReconNotes.Bearing(50, -50, -90, 3));
         var bRead = ReconNotes.bearing(a);
         ok &= bRead != null && bRead.x() == 50 && bRead.z() == -50 && bRead.degrees() == -90 && bRead.strength() == 3;
+        ok &= bRead != null && bRead.range(java.util.List.of()) == 112
+                && bRead.range(java.util.List.of(new ReconNotes.Mark(ReconNotes.Kind.COMPLEX, 130, -50))) == 80
+                && bRead.range(java.util.List.of(new ReconNotes.Mark(ReconNotes.Kind.BUNKER, 130, -50),
+                        new ReconNotes.Mark(ReconNotes.Kind.COMPLEX, -30, -50))) == 112;
         ReconNotes.bearing(a, new ReconNotes.Bearing(1, 2, 3, 4));
         var bRead2 = ReconNotes.bearing(a);
         ok &= bRead2 != null && bRead2.x() == 1 && bRead2.strength() == 4;

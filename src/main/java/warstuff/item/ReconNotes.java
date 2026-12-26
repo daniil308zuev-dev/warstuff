@@ -8,8 +8,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -52,6 +50,26 @@ public final class ReconNotes {
     }
 
     public record Bearing(int x, int z, int degrees, int strength) {
+        /** Предельная длина пунктира в блоках. До открытия входа известна только градация сигнала. */
+        public int range(List<Mark> marks) {
+            int limit = switch (strength) {
+                case 1 -> warstuff.worldgen.ComplexSignals.RANGE;
+                case 2 -> 224;
+                case 3 -> 112;
+                case 4 -> 48;
+                default -> 0;
+            };
+            if (limit == 0) return 0;
+            var origin = new BlockPos(x, 0, z);
+            for (var mark : marks) {
+                if (mark.kind() != Kind.COMPLEX) continue;
+                var measured = FieldRadioItem.measure(origin, new BlockPos(mark.x(), 0, mark.z()));
+                if (measured.strength() == strength && measured.bearing() == degrees) {
+                    limit = Math.min(limit, (int)Math.round(Math.hypot(mark.x()-x, mark.z()-z)));
+                }
+            }
+            return limit;
+        }
     }
 
     static CompoundTag getTag(ItemStack map) {
@@ -169,6 +187,10 @@ public final class ReconNotes {
                 message(player, "miss");
                 return;
             }
+            if (warstuff.worldgen.ReconSites.observe(player, map, hit.getBlockPos())) {
+                message(player, "lead");
+                return;
+            }
             x = hit.getBlockPos().getX();
             z = hit.getBlockPos().getZ();
         }
@@ -178,7 +200,7 @@ public final class ReconNotes {
         boolean ok = erase ? remove(map, x, z) : add(map, sight ? Kind.SIGHT : Kind.PIN, x, z);
         if (ok) {
             message(player, erase ? "removed" : sight ? "sighted" : "pinned");
-            player.playNotifySound(SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, SoundSource.PLAYERS, .55F, 1F);
+            warstuff.worldgen.ReconSites.pencil(player);
         } else {
             message(player, erase ? "empty" : "duplicate");
         }
