@@ -4,6 +4,12 @@
     {
       "rolls": 1,
       "entries": [
+        { "type": "minecraft:item", "name": "warstuff:wfieldradio" }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
         { "type": "minecraft:item", "name": "minecraft:compass" }
       ]
     },

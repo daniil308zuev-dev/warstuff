@@ -77,6 +77,14 @@
       "warstuff:flare_gun"
     ]
   },
+  "radio.static": {
+    "subtitle": "subtitles.warstuff.radio_static",
+    "sounds": ["warstuff:radio_static"]
+  },
+  "radio.ping": {
+    "subtitle": "subtitles.warstuff.radio_ping",
+    "sounds": ["warstuff:radio_ping"]
+  },
   "airdrop.plane": {
     "subtitle": "subtitles.warstuff.airdrop_plane",
     "sounds": [

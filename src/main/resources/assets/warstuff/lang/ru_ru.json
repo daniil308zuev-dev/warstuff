@@ -1,4 +1,11 @@
 {
+  "item.warstuff.wfieldradio": "Полевой радиоприёмник",
+  "tooltip.warstuff.radio": "ПКМ для замера сигнала подземного комплекса",
+  "message.warstuff.radio.miss": "Только помехи. Попробуйте в другом месте",
+  "message.warstuff.radio.hit": "Сигнал комплекса. Сверяйтесь со стрелкой",
+  "message.warstuff.radio.near": "Сигнал максимальный. Ищите люк поблизости",
+  "subtitles.warstuff.radio_static": "Радиопомехи",
+  "subtitles.warstuff.radio_ping": "Сигнал подземного комплекса",
   "block.warstuff.wflashlight_light": "Свет фонарика",
   "item.warstuff.wflashlight": "Полевой фонарик",
   "tooltip.warstuff.flashlight_switch": "ПКМ — включить или выключить",

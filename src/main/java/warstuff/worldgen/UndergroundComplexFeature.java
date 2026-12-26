@@ -44,6 +44,13 @@ public final class UndergroundComplexFeature extends Feature<NoneFeatureConfigur
     private static final int FLOOR = -12;
     private static final int CEILING = -8;
     private static final int ENTRANCE = 12;
+    private static final BlockPos HATCH = new BlockPos(1, -1, ENTRANCE);
+
+    static BlockPos hatchFromStorage(BlockPos chest, Direction forward) {
+        BlockPos offset = HATCH.subtract(STORAGE_CHEST);
+        return chest.relative(forward, offset.getZ()).relative(forward.getCounterClockWise(), offset.getX())
+                .above(offset.getY());
+    }
 
     public UndergroundComplexFeature(Codec<NoneFeatureConfiguration> codec) {
         super(codec);
@@ -85,6 +92,7 @@ public final class UndergroundComplexFeature extends Feature<NoneFeatureConfigur
                 "underground_complex_storage", context.random());
         fillChest(level, worldPos(base, rotation, WORKSHOP_CHEST), WORKSHOP_LOOT,
                 "underground_complex_workshop", context.random());
+        ComplexSignals.register(level.getLevel(), worldPos(base, rotation, HATCH));
         return true;
     }
 
@@ -314,7 +322,7 @@ public final class UndergroundComplexFeature extends Feature<NoneFeatureConfigur
         put(plan, 0, -2, ENTRANCE, steel);
         put(plan, 0, -3, ENTRANCE, steel);
         put(plan, 1, -2, ENTRANCE + 1, steel);
-        plan.put(new BlockPos(1, -1, ENTRANCE), Blocks.WAXED_WEATHERED_COPPER_TRAPDOOR.defaultBlockState()
+        plan.put(HATCH, Blocks.WAXED_WEATHERED_COPPER_TRAPDOOR.defaultBlockState()
                 .setValue(TrapDoorBlock.FACING, Direction.EAST)
                 .setValue(TrapDoorBlock.HALF, Half.TOP));
         // Крышка и верхняя перекладина находятся напротив лиан, чтобы не упираться в них при подъёме.

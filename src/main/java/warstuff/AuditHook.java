@@ -46,6 +46,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
@@ -109,6 +110,7 @@ import warstuff.block.CampStructures;
 import warstuff.block.CampType;
 import warstuff.block.FlashlightLightBlock;
 import warstuff.item.FlashlightItem;
+import warstuff.item.FieldRadioItem;
 import warstuff.block.wMineBlock;
 import warstuff.registry.WBlocks;
 import warstuff.registry.WEffects;
@@ -1430,7 +1432,8 @@ public final class AuditHook {
                 facing, RadioTowerFeature.LOOT);
         int copper = contents.getOrDefault(Items.COPPER_INGOT, 0);
         int redstone = contents.getOrDefault(Items.REDSTONE, 0);
-        boolean loot = contents.size() == 4 && contents.getOrDefault(Items.COMPASS, 0) == 1
+        boolean loot = contents.size() == 5 && contents.getOrDefault(WItems.FIELD_RADIO.get(), 0) == 1
+                && contents.getOrDefault(Items.COMPASS, 0) == 1
                 && copper >= 3 && copper <= 6 && redstone >= 2 && redstone <= 4
                 && contents.getOrDefault(Items.CLOCK, 0) + contents.getOrDefault(Items.LIGHTNING_ROD, 0) == 1;
         System.out.println("WARSTUFF-AUDIT smoke radio_tower " + (registered && blocked && wet && placed && climbable && layout && loot)
@@ -1559,6 +1562,43 @@ public final class AuditHook {
                 + ", placed=" + placed + ", access=" + access + ", climbable=" + climbable + ", ruin=" + ruin
                 + ", hiddenEntrance=" + hiddenEntrance + ", exterior=" + exterior + ", lighting=" + lighting
                 + ", storage=" + storageLoot + ", workshop=" + workshopLoot + ")");
+        checkFieldRadio(hatchPos);
+    }
+
+    private static void checkFieldRadio(BlockPos hatch) {
+        FakePlayer player = fakePlayer();
+        ItemStack previous = player.getOffhandItem();
+        var position = player.position();
+        ItemStack stack = new ItemStack(WItems.FIELD_RADIO.get());
+        player.setItemInHand(InteractionHand.OFF_HAND, stack);
+        boolean fresh = FieldRadioItem.read(stack, level).equals(FieldRadioItem.Reading.EMPTY);
+        boolean tiers = true;
+        int expected = 0;
+        for (int distance : new int[]{513, 512, 224, 112, 48, 16}) {
+            tiers &= FieldRadioItem.measure(hatch.east(distance), hatch).strength() == expected++;
+        }
+        player.setPos(hatch.east(90).getCenter());
+        stack.getItem().use(level, player, InteractionHand.OFF_HAND);
+        var reading = FieldRadioItem.read(stack.copy(), level);
+        boolean bearing = reading.strength() == 3 && reading.sector(0) == 2 && reading.sector(90) == 0;
+        player.setPos(hatch.getCenter());
+        stack.getItem().use(level, player, InteractionHand.OFF_HAND);
+        boolean cooldown = reading.equals(FieldRadioItem.read(stack, level));
+        ServerLevel nether = level.getServer().getLevel(Level.NETHER);
+        boolean dimension = nether == null || FieldRadioItem.read(stack, nether).equals(FieldRadioItem.Reading.EMPTY);
+        player.getCooldowns().removeCooldown(stack.getItem());
+        stack.getItem().use(level, player, InteractionHand.OFF_HAND);
+        boolean near = FieldRadioItem.read(stack, level).equals(new FieldRadioItem.Reading(5, 0));
+        player.getCooldowns().removeCooldown(stack.getItem());
+        player.setPos(hatch.east(600).getCenter());
+        stack.getItem().use(level, player, InteractionHand.OFF_HAND);
+        boolean miss = FieldRadioItem.read(stack, level).equals(new FieldRadioItem.Reading(0, 0));
+        player.getCooldowns().removeCooldown(stack.getItem());
+        player.setPos(position);
+        player.setItemInHand(InteractionHand.OFF_HAND, previous);
+        System.out.println("WARSTUFF-AUDIT smoke field_radio " + (fresh && tiers && bearing && cooldown && dimension && near && miss)
+                + " (fresh=" + fresh + ", tiers=" + tiers + ", bearing=" + bearing + ", cooldown=" + cooldown
+                + ", dimension=" + dimension + ", near=" + near + ", miss=" + miss + ")");
     }
 
     private static void checkFlashlight() {

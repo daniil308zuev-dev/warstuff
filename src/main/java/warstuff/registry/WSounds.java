@@ -44,6 +44,8 @@ public final class WSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> FLARE_GUN_SHOT = register("flaregun.shot");
     /** Пролёт военно-транспортного самолёта над точкой сброса (3.1). */
     public static final DeferredHolder<SoundEvent, SoundEvent> PLANE_FLYBY = register("airdrop.plane");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RADIO_STATIC = register("radio.static");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RADIO_PING = register("radio.ping");
 
     private WSounds() {
     }

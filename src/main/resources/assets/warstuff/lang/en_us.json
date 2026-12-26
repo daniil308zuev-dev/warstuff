@@ -1,4 +1,11 @@
 {
+  "item.warstuff.wfieldradio": "Field Radio",
+  "tooltip.warstuff.radio": "Right-click to sample the underground complex signal",
+  "message.warstuff.radio.miss": "Only static. Try another location",
+  "message.warstuff.radio.hit": "Complex signal detected. Follow the arrow",
+  "message.warstuff.radio.near": "Peak signal. Look for a hatch nearby",
+  "subtitles.warstuff.radio_static": "Radio crackles",
+  "subtitles.warstuff.radio_ping": "Underground complex beacon beeps",
   "block.warstuff.wflashlight_light": "Flashlight Light",
   "item.warstuff.wflashlight": "Field Flashlight",
   "tooltip.warstuff.flashlight_switch": "Use to switch on or off",

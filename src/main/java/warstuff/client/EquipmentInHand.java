@@ -16,6 +16,7 @@ import net.neoforged.neoforge.client.event.RenderHandEvent;
 import warstuff.WarStuff;
 import warstuff.item.wFlareGunItem;
 import warstuff.item.BunkerLocatorItem;
+import warstuff.item.FieldRadioItem;
 import warstuff.item.ThrowHelper;
 import warstuff.item.wKnifeItem;
 import warstuff.item.wMolotov;
@@ -38,7 +39,8 @@ public final class EquipmentInHand {
         boolean knife = item instanceof wKnifeItem;
         boolean throwable = knife || item instanceof wMolotov || item instanceof wThrowable;
         boolean locator = item instanceof BunkerLocatorItem;
-        if (!flare && !throwable && !locator && !(item instanceof wMineItem || item instanceof wFood
+        boolean radio = item instanceof FieldRadioItem;
+        if (!flare && !throwable && !radio && !locator && !(item instanceof wMineItem || item instanceof wFood
                 || item instanceof wWaterCanteen
                 || item instanceof wMedKit || item == WItems.WATER_CANTEEN_EMPTY.get())) {
             return;
@@ -91,7 +93,9 @@ public final class EquipmentInHand {
         }
         dispatcher.getItemInHandRenderer().renderItem(player, event.getItemStack(), context, !right, stack, buffers, light);
 
-        if (locator) {
+        if (radio) {
+            RadioScreen.draw(stack, buffers, player, event.getItemStack(), context, !right);
+        } else if (locator) {
             LocatorScreen.draw(stack, buffers, player, event.getItemStack(), context, !right);
         }
         if (!player.isInvisible()) {
