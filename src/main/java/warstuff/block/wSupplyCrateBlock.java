@@ -5,6 +5,14 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.item.component.BlockItemStateProperties;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.stats.Stats;
 import net.minecraft.util.RandomSource;
@@ -34,6 +42,7 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
 import warstuff.registry.WBlockEntities;
 import warstuff.registry.WItems;
+import warstuff.registry.WBlocks;
 
 /**
  * Военный ящик снабжения (3.1): контейнер на 27 слотов в виде армейского ящика. Выпадает
@@ -45,6 +54,49 @@ public class wSupplyCrateBlock extends BaseEntityBlock {
     public static final MapCodec<wSupplyCrateBlock> CODEC = simpleCodec(wSupplyCrateBlock::new);
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
     public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
+    private static final VoxelShape CASE = Block.box(1, 0, 1, 15, 11, 15);
+
+    public enum Style implements StringRepresentable {
+        AIRDROP("airdrop"),
+        RESCUE("rescue"),
+        COMMAND("command"),
+        CAMP("camp"),
+        MEDICAL("medical"),
+        CARGO("cargo"),
+        CHECKPOINT("checkpoint"),
+        SIGNALS("signals"),
+        BARRACKS("barracks"),
+        ARMORY("armory"),
+        STORAGE("storage"),
+        WORKSHOP("workshop"),
+        BUNKER("bunker");
+
+        private final String name;
+
+        Style(String name) {
+            this.name = name;
+        }
+
+        public BlockState facing(Direction facing) {
+            return WBlocks.WSUPPLYCRATE.get().defaultBlockState().setValue(STYLE, this).setValue(FACING, facing);
+        }
+
+        public String translationKey() {
+            return this == AIRDROP ? "block.warstuff.wsupplycrate" : "container.warstuff.case." + name;
+        }
+
+        public static Style fromStack(ItemStack stack) {
+            return stack.getOrDefault(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY)
+                    .apply(WBlocks.WSUPPLYCRATE.get().defaultBlockState()).getValue(STYLE);
+        }
+
+        @Override
+        public String getSerializedName() {
+            return name;
+        }
+    }
+
+    public static final EnumProperty<Style> STYLE = EnumProperty.create("style", Style.class);
 
     @Override
     public MapCodec<wSupplyCrateBlock> codec() {
@@ -55,7 +107,8 @@ public class wSupplyCrateBlock extends BaseEntityBlock {
         super(properties);
         this.registerDefaultState(this.stateDefinition.any()
                 .setValue(FACING, Direction.NORTH)
-                .setValue(OPEN, Boolean.FALSE));
+                .setValue(OPEN, Boolean.FALSE)
+                .setValue(STYLE, Style.AIRDROP));
     }
 
     @Override
@@ -127,7 +180,7 @@ public class wSupplyCrateBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, OPEN);
+        builder.add(FACING, OPEN, STYLE);
     }
 
     @Override
@@ -136,7 +189,17 @@ public class wSupplyCrateBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return state.getValue(STYLE) == Style.AIRDROP ? Shapes.block() : CASE;
+    }
+
+    @Override
     protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
-        return List.of(new ItemStack(WItems.WSUPPLYCRATE.get()));
+        ItemStack stack = new ItemStack(WItems.WSUPPLYCRATE.get());
+        Style style = state.getValue(STYLE);
+        if (style != Style.AIRDROP) {
+            stack.set(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY.with(STYLE, style));
+        }
+        return List.of(stack);
     }
 }

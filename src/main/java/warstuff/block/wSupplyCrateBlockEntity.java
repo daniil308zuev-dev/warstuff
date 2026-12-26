@@ -120,7 +120,7 @@ public class wSupplyCrateBlockEntity extends RandomizableContainerBlockEntity im
 
     @Override
     protected Component getDefaultName() {
-        return Component.translatable("block.warstuff.wsupplycrate");
+        return Component.translatable(getBlockState().getValue(wSupplyCrateBlock.STYLE).translationKey());
     }
 
     @Override

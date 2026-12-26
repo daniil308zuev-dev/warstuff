@@ -16,12 +16,10 @@ import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.WallTorchBlock;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -29,6 +27,8 @@ import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.storage.loot.LootTable;
+import warstuff.block.wSupplyCrateBlock.Style;
+import warstuff.block.wSupplyCrateBlockEntity;
 import warstuff.WarStuff;
 import warstuff.registry.WBlocks;
 
@@ -36,7 +36,7 @@ import warstuff.registry.WBlocks;
 public final class RadioTowerFeature extends Feature<NoneFeatureConfiguration> {
     public static final ResourceKey<LootTable> LOOT = ResourceKey.create(Registries.LOOT_TABLE,
             ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "chests/radio_tower"));
-    private static final BlockPos CHEST = new BlockPos(3, 0, -2);
+    private static final BlockPos CHEST = new BlockPos(2, 1, -2);
     private static final int TIP_HEIGHT = 19;
     private static final int PLATFORM_HEIGHT = 14;
     private static final Map<Direction, BooleanProperty> BAR_SIDES = Map.of(
@@ -115,7 +115,7 @@ public final class RadioTowerFeature extends Feature<NoneFeatureConfiguration> {
         for (var entry : placement.entrySet()) {
             level.setBlock(entry.getKey(), entry.getValue(), Block.UPDATE_CLIENTS);
         }
-        if (level.getBlockEntity(base.offset(CHEST.rotate(rotation))) instanceof ChestBlockEntity chest) {
+        if (level.getBlockEntity(base.offset(CHEST.rotate(rotation))) instanceof wSupplyCrateBlockEntity chest) {
             chest.setLootTable(LOOT, context.random().nextLong());
             chest.applyComponents(DataComponentMap.EMPTY, DataComponentPatch.builder()
                     .set(DataComponents.CUSTOM_NAME, Component.translatable("container.warstuff.radio_tower")).build());
@@ -189,7 +189,9 @@ public final class RadioTowerFeature extends Feature<NoneFeatureConfiguration> {
         put(parts, 1, 1, -1, Blocks.LANTERN);
         put(parts, -1, 0, -1, Blocks.WAXED_WEATHERED_COPPER_GRATE);
         put(parts, -2, 0, -1, Blocks.WAXED_EXPOSED_COPPER_GRATE);
-        parts.put(CHEST, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.SOUTH));
+        put(parts, 2, 0, -2, Blocks.WAXED_EXPOSED_CUT_COPPER);
+        put(parts, 3, 0, -2, Blocks.WAXED_WEATHERED_COPPER_GRATE);
+        parts.put(CHEST, Style.SIGNALS.facing(Direction.SOUTH));
     }
 
     private static void mast(Map<BlockPos, BlockState> parts) {

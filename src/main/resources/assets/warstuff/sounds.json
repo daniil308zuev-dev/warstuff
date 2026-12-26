@@ -77,6 +77,10 @@
       "warstuff:flare_gun"
     ]
   },
+  "binoculars.zoom": {
+    "subtitle": "subtitles.warstuff.binoculars_zoom",
+    "sounds": ["warstuff:binoculars_zoom"]
+  },
   "radio.static": {
     "subtitle": "subtitles.warstuff.radio_static",
     "sounds": ["warstuff:radio_static"]

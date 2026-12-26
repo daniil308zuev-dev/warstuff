@@ -1,6 +1,11 @@
 package warstuff;
 
+import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import warstuff.block.wSupplyCrateBlock;
+import warstuff.registry.WItems;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
@@ -45,8 +50,15 @@ public final class ClientSetup {
 
     @SubscribeEvent
     public static void registerAdditionalModels(ModelEvent.RegisterAdditional event) {
-        event.register(SupplyCrateRenderer.LID_MODEL);
-        event.register(SupplyCrateRenderer.CLOSED_MODEL);
+        SupplyCrateRenderer.registerModels(event);
+    }
+
+    @SubscribeEvent
+    public static void registerCaseProperty(FMLClientSetupEvent event) {
+        // ItemProperties clamps the result to [0,1]. Keep thresholds in sync with tools/cases.py.
+        event.enqueueWork(() -> ItemProperties.register(WItems.WSUPPLYCRATE.get(),
+                ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "case_style"),
+                (stack, level, entity, seed) -> wSupplyCrateBlock.Style.fromStack(stack).ordinal() / 16F));
     }
 
     @SubscribeEvent

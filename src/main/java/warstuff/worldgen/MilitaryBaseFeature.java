@@ -17,13 +17,11 @@ import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.StairBlock;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -31,6 +29,8 @@ import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.storage.loot.LootTable;
+import warstuff.block.wSupplyCrateBlock.Style;
+import warstuff.block.wSupplyCrateBlockEntity;
 import warstuff.WarStuff;
 import warstuff.registry.WBlocks;
 
@@ -39,9 +39,9 @@ public final class MilitaryBaseFeature extends Feature<NoneFeatureConfiguration>
     public static final ResourceKey<LootTable> BARRACKS_LOOT = loot("military_base_barracks");
     public static final ResourceKey<LootTable> ARMORY_LOOT = loot("military_base_armory");
     public static final ResourceKey<LootTable> COMMAND_LOOT = loot("military_base_command");
-    private static final BlockPos BARRACKS_CHEST = new BlockPos(-5, 0, -6);
-    private static final BlockPos ARMORY_CHEST = new BlockPos(8, 0, -5);
-    private static final BlockPos COMMAND_CHEST = new BlockPos(1, 0, -8);
+    private static final BlockPos BARRACKS_CHEST = new BlockPos(-6, 0, -5);
+    private static final BlockPos ARMORY_CHEST = new BlockPos(8, 1, -5);
+    private static final BlockPos COMMAND_CHEST = new BlockPos(1, 1, -7);
 
     public MilitaryBaseFeature(Codec<NoneFeatureConfiguration> codec) {
         super(codec);
@@ -286,7 +286,7 @@ public final class MilitaryBaseFeature extends Feature<NoneFeatureConfiguration>
         put(parts, -4, 0, -5, Blocks.SPRUCE_SLAB.defaultBlockState());
         put(parts, -4, 0, -6, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.WEST));
         put(parts, -8, 0, 0, Blocks.LANTERN.defaultBlockState());
-        parts.put(BARRACKS_CHEST, chest(Direction.SOUTH));
+        parts.put(BARRACKS_CHEST, Style.BARRACKS.facing(Direction.SOUTH));
     }
 
     private static void armory(Map<BlockPos, BlockState> floor, Map<BlockPos, BlockState> parts) {
@@ -299,7 +299,7 @@ public final class MilitaryBaseFeature extends Feature<NoneFeatureConfiguration>
         put(parts, 3, 2, -3, WBlocks.WKEEPCLEAR1.get().defaultBlockState());
         put(parts, 3, 1, -5, WBlocks.WHAZARDGLASS.get().defaultBlockState());
         put(parts, 9, 1, -3, WBlocks.WREINFORCEDGLASS.get().defaultBlockState());
-        // Разгромленные полки и контейнеры: прилегающий к сундуку проход свободен.
+        // Разгромленные полки и контейнеры: прилегающий к ящику проход свободен.
         for (int z = -4; z <= -2; z++) {
             put(parts, 8, 0, z, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.WEST));
             put(parts, 8, 1, z, Blocks.SPRUCE_SLAB.defaultBlockState());
@@ -307,7 +307,8 @@ public final class MilitaryBaseFeature extends Feature<NoneFeatureConfiguration>
         put(parts, 4, 0, -6, Blocks.STRIPPED_SPRUCE_WOOD.defaultBlockState());
         put(parts, 5, 0, -6, Blocks.BARREL.defaultBlockState());
         put(parts, 4, 1, -6, Blocks.LANTERN.defaultBlockState());
-        parts.put(ARMORY_CHEST, chest(Direction.WEST));
+        put(parts, 8, 0, -5, steel);
+        parts.put(ARMORY_CHEST, Style.ARMORY.facing(Direction.WEST));
     }
 
     private static void command(Map<BlockPos, BlockState> floor, Map<BlockPos, BlockState> parts) {
@@ -320,7 +321,13 @@ public final class MilitaryBaseFeature extends Feature<NoneFeatureConfiguration>
         put(parts, 1, 1, -5, WBlocks.WREINFORCEDGLASS.get().defaultBlockState());
         put(parts, -1, 0, -8, Blocks.CARTOGRAPHY_TABLE.defaultBlockState());
         put(parts, -1, 0, -7, Blocks.SPRUCE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.NORTH));
-        put(parts, 0, 0, -8, Blocks.LANTERN.defaultBlockState());
+        // Угловой стол соединяет картографический стол с оборудованием связи.
+        put(parts, 0, 0, -8, Blocks.SPRUCE_PLANKS.defaultBlockState());
+        put(parts, 0, 1, -8, Blocks.LANTERN.defaultBlockState());
+        put(parts, 1, 0, -8, Blocks.BOOKSHELF.defaultBlockState());
+        put(parts, 1, 1, -8, WBlocks.WREINFORCEDIRON.get().defaultBlockState());
+        put(parts, 1, 0, -7, Blocks.SPRUCE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.EAST)
+                .setValue(StairBlock.HALF, net.minecraft.world.level.block.state.properties.Half.TOP));
         put(parts, 0, 3, -7, WBlocks.WREINFORCEDIRON.get().defaultBlockState());
         put(parts, 0, 4, -7, Blocks.IRON_BARS.defaultBlockState());
         put(parts, 0, 5, -7, Blocks.IRON_BARS.defaultBlockState()
@@ -328,7 +335,7 @@ public final class MilitaryBaseFeature extends Feature<NoneFeatureConfiguration>
         put(parts, -1, 5, -7, Blocks.IRON_BARS.defaultBlockState().setValue(IronBarsBlock.EAST, true));
         put(parts, 1, 5, -7, Blocks.IRON_BARS.defaultBlockState().setValue(IronBarsBlock.WEST, true));
         put(parts, 0, 6, -7, Blocks.LIGHTNING_ROD.defaultBlockState());
-        parts.put(COMMAND_CHEST, chest(Direction.SOUTH));
+        parts.put(COMMAND_CHEST, Style.COMMAND.facing(Direction.WEST));
     }
 
     private static void tower(Map<BlockPos, BlockState> floor, Map<BlockPos, BlockState> parts) {
@@ -385,12 +392,8 @@ public final class MilitaryBaseFeature extends Feature<NoneFeatureConfiguration>
         parts.remove(new BlockPos(x, 1, z));
     }
 
-    private static BlockState chest(Direction facing) {
-        return Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, facing);
-    }
-
     private static void supplyChest(WorldGenLevel level, BlockPos pos, ResourceKey<LootTable> loot, String name, long seed) {
-        if (level.getBlockEntity(pos) instanceof ChestBlockEntity chest) {
+        if (level.getBlockEntity(pos) instanceof wSupplyCrateBlockEntity chest) {
             chest.setLootTable(loot, seed);
             chest.applyComponents(DataComponentMap.EMPTY, DataComponentPatch.builder()
                     .set(DataComponents.CUSTOM_NAME, Component.translatable("container.warstuff." + name)).build());

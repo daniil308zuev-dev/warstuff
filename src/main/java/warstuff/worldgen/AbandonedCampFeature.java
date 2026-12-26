@@ -3,6 +3,7 @@ package warstuff.worldgen;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.Direction;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
@@ -12,11 +13,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+import warstuff.block.wSupplyCrateBlock.Style;
+import warstuff.block.wSupplyCrateBlockEntity;
 import warstuff.airdrop.RuinsLoot;
 import warstuff.block.TentRoofBlock;
 import warstuff.registry.WBlocks;
@@ -24,8 +26,8 @@ import warstuff.registry.WBlocks;
 /**
  * Заброшенный лагерь в мире (2.15): полуразрушенная палатка с проломом в стене и крыше,
  * потухший костёр с брёвнами, баррикада с мешками и проломом, навес из маскировочной сети на
- * столбах, паутина и сундук с припасами внутри палатки. Цвет палатки, баррикады, мешков и
- * сети подбирается по биому, как у бункера (лес/пустыня/снег); сундук помечается меткой
+ * столбах, паутина и кофр с припасами внутри палатки. Цвет палатки, баррикады, мешков и
+ * сети подбирается по биому, как у бункера (лес/пустыня/снег); кофр помечается меткой
  * {@link RuinsLoot#RUINS_TAG} и открывает скрытое достижение "ruins_looted".
  *
  * <p>Фича ставится на ровную естественную площадку 9x9 (та же проверка, что у бункера:
@@ -126,12 +128,14 @@ public class AbandonedCampFeature extends Feature<NoneFeatureConfiguration> {
                 level.setBlock(grass, Blocks.SHORT_GRASS.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
         }
-        // Сундук с припасами внутри палатки.
+        // Кофр развёрнут к проходу, за ним выцветшая подстилка и изголовье.
+        place(level, origin.offset(-3, 0, 0), Blocks.SPRUCE_SLAB.defaultBlockState());
+        place(level, origin.offset(-3, 0, -1), Blocks.GREEN_CARPET.defaultBlockState());
         BlockPos chestPos = origin.offset(-3, 0, -2);
         if (level.getBlockState(chestPos).canBeReplaced()) {
-            level.setBlock(chestPos, Blocks.CHEST.defaultBlockState(), Block.UPDATE_CLIENTS);
+            level.setBlock(chestPos, Style.CAMP.facing(Direction.EAST), Block.UPDATE_CLIENTS);
             BlockEntity blockEntity = level.getBlockEntity(chestPos);
-            if (blockEntity instanceof ChestBlockEntity chest) {
+            if (blockEntity instanceof wSupplyCrateBlockEntity chest) {
                 RuinsLoot.fill(chest, random, color);
             }
         }

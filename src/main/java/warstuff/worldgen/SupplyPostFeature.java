@@ -14,15 +14,15 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.storage.loot.LootTable;
+import warstuff.block.wSupplyCrateBlock.Style;
+import warstuff.block.wSupplyCrateBlockEntity;
 import warstuff.WarStuff;
 import warstuff.registry.WBlocks;
 
@@ -111,9 +111,11 @@ public final class SupplyPostFeature extends Feature<NoneFeatureConfiguration> {
         set(level, origin.offset(2, 0, -2), Blocks.STRIPPED_SPRUCE_WOOD.defaultBlockState());
         set(level, origin.offset(3, 0, -2), Blocks.STRIPPED_SPRUCE_WOOD.defaultBlockState());
         set(level, origin.offset(3, 1, -2), Blocks.SPRUCE_SLAB.defaultBlockState());
-        BlockPos chestPos = origin.offset(1, 0, -2);
-        set(level, chestPos, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.SOUTH));
-        if (level.getBlockEntity(chestPos) instanceof ChestBlockEntity chest) {
+        // Поддон под навесом оставляет свободным погрузочный проход.
+        set(level, origin.offset(1, 0, -2), Blocks.SPRUCE_SLAB.defaultBlockState());
+        BlockPos chestPos = origin.offset(2, 1, -2);
+        set(level, chestPos, Style.CARGO.facing(Direction.SOUTH));
+        if (level.getBlockEntity(chestPos) instanceof wSupplyCrateBlockEntity chest) {
             chest.setLootTable(LOOT, random.nextLong());
             chest.applyComponents(DataComponentMap.EMPTY, DataComponentPatch.builder()
                     .set(DataComponents.CUSTOM_NAME, Component.translatable("container.warstuff.supply_post"))

@@ -6,12 +6,14 @@ import re
 from PIL import Image, ImageColor, ImageDraw
 
 from patterns import PALETTE
+from cases import STYLES
 
 TEXTURES = Path(__file__).resolve().parents[1] / 'src/main/resources/assets/warstuff/textures/block'
 PRESERVED_TEXTURES = {
     'wparachute_canopy', 'wparachute_rope',
     'wmine_side', 'wmine_top', 'wmine_top_armed',
     'wsupplycrate_side', 'wsupplycrate_top', 'wsupplycrate_bottom',
+    *(name + '_case' for name in STYLES),
 }
 CLOTH = {'f': 'efghi', 'd': 'ABCDE', 's': '34567'}
 STEEL = '#01234'

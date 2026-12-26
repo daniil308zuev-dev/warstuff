@@ -17,13 +17,11 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.VineBlock;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.Half;
@@ -32,6 +30,8 @@ import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.storage.loot.LootTable;
+import warstuff.block.wSupplyCrateBlock.Style;
+import warstuff.block.wSupplyCrateBlockEntity;
 import warstuff.WarStuff;
 import warstuff.registry.WBlocks;
 
@@ -40,7 +40,7 @@ public final class UndergroundComplexFeature extends Feature<NoneFeatureConfigur
     public static final ResourceKey<LootTable> STORAGE_LOOT = loot("underground_complex_storage");
     public static final ResourceKey<LootTable> WORKSHOP_LOOT = loot("underground_complex_workshop");
     private static final BlockPos STORAGE_CHEST = new BlockPos(-6, -11, -6);
-    private static final BlockPos WORKSHOP_CHEST = new BlockPos(6, -11, -6);
+    private static final BlockPos WORKSHOP_CHEST = new BlockPos(7, -10, -4);
     private static final int FLOOR = -12;
     private static final int CEILING = -8;
     private static final int ENTRANCE = 12;
@@ -217,7 +217,11 @@ public final class UndergroundComplexFeature extends Feature<NoneFeatureConfigur
         put(plan, -7, FLOOR + 1, 3, Blocks.MOSS_CARPET);
         plan.put(new BlockPos(-5, CEILING - 1, -5),
                 Blocks.SOUL_LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
-        plan.put(STORAGE_CHEST, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.SOUTH));
+        // Ниша между стеллажами. Привязка старых радиомаяков к складу сохраняется.
+        put(plan, -7, FLOOR + 1, -6, Blocks.SPRUCE_PLANKS);
+        put(plan, -6, FLOOR + 1, -7, Blocks.STRIPPED_SPRUCE_WOOD);
+        put(plan, -5, FLOOR + 1, -6, Blocks.SPRUCE_SLAB);
+        plan.put(STORAGE_CHEST, Style.STORAGE.facing(Direction.SOUTH));
     }
 
     private static void workshop(Map<BlockPos, BlockState> plan) {
@@ -244,7 +248,7 @@ public final class UndergroundComplexFeature extends Feature<NoneFeatureConfigur
         put(plan, 4, FLOOR + 1, 4, oxidized);
         put(plan, 3, FLOOR + 1, 4, Blocks.BARREL);
         put(plan, 3, FLOOR + 2, 4, Blocks.COBWEB);
-        plan.put(WORKSHOP_CHEST, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.SOUTH));
+        plan.put(WORKSHOP_CHEST, Style.WORKSHOP.facing(Direction.WEST));
     }
 
     private static void access(Map<BlockPos, BlockState> plan) {
@@ -394,7 +398,7 @@ public final class UndergroundComplexFeature extends Feature<NoneFeatureConfigur
     }
 
     private static void fillChest(WorldGenLevel level, BlockPos pos, ResourceKey<LootTable> loot, String name, RandomSource random) {
-        if (level.getBlockEntity(pos) instanceof ChestBlockEntity chest) {
+        if (level.getBlockEntity(pos) instanceof wSupplyCrateBlockEntity chest) {
             chest.setLootTable(loot, random.nextLong());
             chest.applyComponents(DataComponentMap.EMPTY, DataComponentPatch.builder()
                     .set(DataComponents.CUSTOM_NAME, Component.translatable("container.warstuff." + name)).build());

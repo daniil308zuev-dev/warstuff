@@ -35,6 +35,7 @@ import warstuff.item.wHintBlockItem;
 import warstuff.item.BunkerLocatorItem;
 import warstuff.item.FlashlightItem;
 import warstuff.item.FieldRadioItem;
+import warstuff.item.BinocularsItem;
 
 /**
  * 42 предмета и 57 block item'ов WarStuff (плюс новые 2.1-3.1: детектор, противогаз,
@@ -90,6 +91,7 @@ public final class WItems {
     public static DeferredItem<Item> BUNKER_LOCATOR;
     public static DeferredItem<Item> FLASHLIGHT;
     public static DeferredItem<Item> FIELD_RADIO;
+    public static DeferredItem<Item> BINOCULARS;
 
     public static DeferredItem<Item> MRE;
     public static DeferredItem<Item> WATER_CANTEEN_FULL;
@@ -150,6 +152,7 @@ public final class WItems {
         BUNKER_LOCATOR = item("wbunkerlocator", props -> new BunkerLocatorItem(props.stacksTo(1)));
         FLASHLIGHT = item("wflashlight", props -> new FlashlightItem(props.stacksTo(1)));
         FIELD_RADIO = item("wfieldradio", props -> new FieldRadioItem(props.stacksTo(1)));
+        BINOCULARS = item("wbinoculars", props -> new BinocularsItem(props.stacksTo(1)));
 
         SMALL_MEDKIT = item("wsmallmedkit", props -> new wMedKit(props.stacksTo(1), wMedKit.Treatment.SMALL));
         BIG_MEDKIT = item("wbigmedkit", props -> new wMedKit(props.stacksTo(1), wMedKit.Treatment.BIG));

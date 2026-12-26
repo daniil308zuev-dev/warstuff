@@ -1,3 +1,77 @@
 {
-  "parent": "warstuff:block/wsupplycrate"
+  "parent": "warstuff:block/wsupplycrate",
+  "overrides": [
+    {
+      "predicate": {
+        "warstuff:case_style": 0.0625
+      },
+      "model": "warstuff:block/rescue_case"
+    },
+    {
+      "predicate": {
+        "warstuff:case_style": 0.125
+      },
+      "model": "warstuff:block/command_case"
+    },
+    {
+      "predicate": {
+        "warstuff:case_style": 0.1875
+      },
+      "model": "warstuff:block/camp_case"
+    },
+    {
+      "predicate": {
+        "warstuff:case_style": 0.25
+      },
+      "model": "warstuff:block/medical_case"
+    },
+    {
+      "predicate": {
+        "warstuff:case_style": 0.3125
+      },
+      "model": "warstuff:block/cargo_case"
+    },
+    {
+      "predicate": {
+        "warstuff:case_style": 0.375
+      },
+      "model": "warstuff:block/checkpoint_case"
+    },
+    {
+      "predicate": {
+        "warstuff:case_style": 0.4375
+      },
+      "model": "warstuff:block/signals_case"
+    },
+    {
+      "predicate": {
+        "warstuff:case_style": 0.5
+      },
+      "model": "warstuff:block/barracks_case"
+    },
+    {
+      "predicate": {
+        "warstuff:case_style": 0.5625
+      },
+      "model": "warstuff:block/armory_case"
+    },
+    {
+      "predicate": {
+        "warstuff:case_style": 0.625
+      },
+      "model": "warstuff:block/storage_case"
+    },
+    {
+      "predicate": {
+        "warstuff:case_style": 0.6875
+      },
+      "model": "warstuff:block/workshop_case"
+    },
+    {
+      "predicate": {
+        "warstuff:case_style": 0.75
+      },
+      "model": "warstuff:block/bunker_case"
+    }
+  ]
 }

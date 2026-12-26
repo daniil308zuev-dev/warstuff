@@ -16,19 +16,19 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.WallBannerBlock;
 import net.minecraft.world.level.block.entity.BannerBlockEntity;
 import net.minecraft.world.level.block.entity.BannerPatternLayers;
 import net.minecraft.world.level.block.entity.BannerPatterns;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.storage.loot.LootTable;
+import warstuff.block.wSupplyCrateBlock.Style;
+import warstuff.block.wSupplyCrateBlockEntity;
 import warstuff.WarStuff;
 import warstuff.block.TentRoofBlock;
 import warstuff.registry.WBlocks;
@@ -128,9 +128,11 @@ public final class FieldMedicalPostFeature extends Feature<NoneFeatureConfigurat
         set(level, origin.offset(4, 0, -1), Blocks.STRIPPED_SPRUCE_WOOD.defaultBlockState());
         set(level, origin.offset(2, 0, -1), palette.sandbags().defaultBlockState());
         set(level, origin.offset(3, -1, 0), Blocks.SPRUCE_PLANKS.defaultBlockState());
-        BlockPos chestPos = origin.offset(3, 0, -1);
-        set(level, chestPos, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.SOUTH));
-        if (level.getBlockEntity(chestPos) instanceof ChestBlockEntity chest) {
+        set(level, origin.offset(3, 0, -1), Blocks.SPRUCE_SLAB.defaultBlockState());
+        // Внутри палатки у изножья койки, под светом подвесного фонаря.
+        BlockPos chestPos = origin.offset(0, 0, 0);
+        set(level, chestPos, Style.MEDICAL.facing(Direction.SOUTH));
+        if (level.getBlockEntity(chestPos) instanceof wSupplyCrateBlockEntity chest) {
             chest.setLootTable(LOOT, random.nextLong());
             chest.applyComponents(DataComponentMap.EMPTY, DataComponentPatch.builder()
                     .set(DataComponents.CUSTOM_NAME, Component.translatable("container.warstuff.field_medical_post"))

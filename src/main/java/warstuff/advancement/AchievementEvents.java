@@ -68,6 +68,10 @@ public final class AchievementEvents {
             BlockEntity blockEntity = level.getBlockEntity(pos);
             if (blockEntity != null && AirdropLoot.isAirdrop(blockEntity)) {
                 WTriggers.fire(player, "airdrop_opened");
+            } else if (blockEntity != null && RuinsLoot.isRuins(blockEntity)) {
+                WTriggers.fire(player, "ruins_looted");
+            } else if (CampDeployer.isGeneratedBunkerChest(level, pos)) {
+                WTriggers.fire(player, "bunker_looted");
             }
         } else if (state.getBlock() instanceof CampHatchBlock) {
             if (CampDeployer.isGeneratedBunkerHatch(level, pos)) {

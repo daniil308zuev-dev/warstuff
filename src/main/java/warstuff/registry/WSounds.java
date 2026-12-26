@@ -46,6 +46,7 @@ public final class WSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> PLANE_FLYBY = register("airdrop.plane");
     public static final DeferredHolder<SoundEvent, SoundEvent> RADIO_STATIC = register("radio.static");
     public static final DeferredHolder<SoundEvent, SoundEvent> RADIO_PING = register("radio.ping");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BINOCULARS_ZOOM = register("binoculars.zoom");
 
     private WSounds() {
     }

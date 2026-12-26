@@ -4,6 +4,7 @@ license = "All Rights Reserved"
 
 [[mods]]
 modId = "warstuff"
+enumExtensions = "META-INF/enumextensions.json"
 version = "3.6.0"
 displayName = "WarStuff"
 logoFile = "warstuff.png"

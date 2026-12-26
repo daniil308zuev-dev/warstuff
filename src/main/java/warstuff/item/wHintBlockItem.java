@@ -8,6 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.block.Block;
 import warstuff.block.CampItems;
+import warstuff.block.wSupplyCrateBlock;
 
 /**
  * BlockItem с подсказкой в тултипе: палатки и бункеры («поставьте и нажмите ПКМ»),
@@ -22,8 +23,19 @@ public class wHintBlockItem extends BlockItem {
     }
 
     @Override
+    public String getDescriptionId(ItemStack stack) {
+        return getBlock() instanceof wSupplyCrateBlock
+                ? wSupplyCrateBlock.Style.fromStack(stack).translationKey() : super.getDescriptionId(stack);
+    }
+
+    @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context,
             List<Component> tooltip, TooltipFlag flag) {
+        if (getBlock() instanceof wSupplyCrateBlock
+                && wSupplyCrateBlock.Style.fromStack(stack) != wSupplyCrateBlock.Style.AIRDROP) {
+            tooltip.add(WTooltip.hint("tooltip.warstuff.case"));
+            return;
+        }
         for (String key : this.tooltipKeys) {
             tooltip.add(WTooltip.hint(key));
         }

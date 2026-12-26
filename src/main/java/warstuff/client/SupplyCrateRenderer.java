@@ -2,6 +2,7 @@ package warstuff.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import java.util.EnumMap;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -27,7 +28,21 @@ public final class SupplyCrateRenderer implements BlockEntityRenderer<wSupplyCra
             ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "block/wsupplycrate_lid"));
     public static final ModelResourceLocation CLOSED_MODEL = ModelResourceLocation.standalone(
             ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "block/wsupplycrate"));
-    private static final float HINGE_HEIGHT = 13.0F / 16.0F;
+    private static final EnumMap<wSupplyCrateBlock.Style, ModelResourceLocation> LIDS =
+            new EnumMap<>(wSupplyCrateBlock.Style.class);
+
+    static {
+        for (var style : wSupplyCrateBlock.Style.values()) {
+            LIDS.put(style, style == wSupplyCrateBlock.Style.AIRDROP ? LID_MODEL : ModelResourceLocation.standalone(
+                    ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "block/" + style.getSerializedName() + "_case_lid")));
+        }
+    }
+
+    public static void registerModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {
+        LIDS.values().forEach(event::register);
+        event.register(CLOSED_MODEL);
+    }
+
     private final BlockRenderDispatcher blockRenderer;
 
     public SupplyCrateRenderer(BlockEntityRendererProvider.Context context) {
@@ -40,8 +55,12 @@ public final class SupplyCrateRenderer implements BlockEntityRenderer<wSupplyCra
         BlockState state = crate.getBlockState();
         Direction facing = state.getValue(wSupplyCrateBlock.FACING);
         float turn = facing.getAxis().isHorizontal() ? 180.0F - facing.toYRot() : 0.0F;
+        var style = state.getValue(wSupplyCrateBlock.STYLE);
+        boolean compact = style != wSupplyCrateBlock.Style.AIRDROP;
+        float hinge = (compact ? 8F : 13F) / 16;
+        float depth = compact ? 15F / 16 : 1F;
         float remaining = 1.0F - crate.getOpenNess(partialTick);
-        float angle = 95.0F * (1.0F - remaining * remaining * remaining);
+        float angle = (compact ? 83F : 95F) * (1.0F - remaining * remaining * remaining);
         Level level = crate.getLevel();
         if (level != null) {
             light = LevelRenderer.getLightColor(level, crate.getBlockPos().above());
@@ -50,10 +69,11 @@ public final class SupplyCrateRenderer implements BlockEntityRenderer<wSupplyCra
         poses.pushPose();
         poses.translate(0.5, 0, 0.5);
         poses.mulPose(Axis.YP.rotationDegrees(turn));
-        poses.translate(-0.5, HINGE_HEIGHT, 0.5);
+        poses.translate(-0.5, hinge, depth - 0.5);
         poses.mulPose(Axis.XP.rotationDegrees(angle));
-        poses.translate(0, -HINGE_HEIGHT, -1);
-        renderPart(this.blockRenderer, LID_MODEL, state, poses, buffer, light, overlay);
+        poses.translate(0, -hinge, -depth);
+        ModelResourceLocation lid = LIDS.get(style);
+        renderPart(this.blockRenderer, lid, state, poses, buffer, light, overlay);
         poses.popPose();
     }
 

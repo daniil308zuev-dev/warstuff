@@ -15,11 +15,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -27,6 +25,8 @@ import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.storage.loot.LootTable;
+import warstuff.block.wSupplyCrateBlock.Style;
+import warstuff.block.wSupplyCrateBlockEntity;
 import warstuff.WarStuff;
 import warstuff.registry.WBlocks;
 
@@ -34,7 +34,7 @@ import warstuff.registry.WBlocks;
 public final class HelicopterWreckFeature extends Feature<NoneFeatureConfiguration> {
     public static final ResourceKey<LootTable> LOOT = ResourceKey.create(Registries.LOOT_TABLE,
             ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "chests/helicopter_wreck"));
-    private static final BlockPos CHEST = new BlockPos(0, 2, 1);
+    private static final BlockPos CHEST = new BlockPos(-1, 2, 2);
 
     public HelicopterWreckFeature(Codec<NoneFeatureConfiguration> codec) {
         super(codec);
@@ -98,7 +98,7 @@ public final class HelicopterWreckFeature extends Feature<NoneFeatureConfigurati
             level.setBlock(part.getKey(), part.getValue(), Block.UPDATE_CLIENTS);
         }
         BlockPos chestPos = origin.offset(CHEST.rotate(rotation));
-        if (level.getBlockEntity(chestPos) instanceof ChestBlockEntity chest) {
+        if (level.getBlockEntity(chestPos) instanceof wSupplyCrateBlockEntity chest) {
             chest.setLootTable(LOOT, context.random().nextLong());
             chest.applyComponents(DataComponentMap.EMPTY, DataComponentPatch.builder()
                     .set(DataComponents.CUSTOM_NAME, Component.translatable("container.warstuff.helicopter_wreck"))
@@ -184,7 +184,15 @@ public final class HelicopterWreckFeature extends Feature<NoneFeatureConfigurati
             put(parts, 3, 2, z, air);
             put(parts, 3, 3, z, air);
         }
-        parts.put(CHEST, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.EAST));
+        // Скамья вдоль целого борта. Кейс у заднего крепления оставляет проход свободным.
+        for (int z = -2; z <= 0; z++) {
+            put(parts, -1, 2, z, Blocks.POLISHED_BLACKSTONE_STAIRS.defaultBlockState()
+                    .setValue(StairBlock.FACING, Direction.WEST));
+        }
+        put(parts, -1, 2, 1, slab);
+        put(parts, -1, 2, 3, metal);
+        put(parts, -1, 3, 3, Blocks.IRON_BARS.defaultBlockState());
+        parts.put(CHEST, Style.RESCUE.facing(Direction.EAST));
         for (int x = -1; x <= 1; x++) {
             put(parts, x, 1, 4, olive);
             put(parts, x, 2, 4, olive);

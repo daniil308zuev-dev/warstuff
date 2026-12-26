@@ -6,7 +6,8 @@ import java.util.List;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import warstuff.registry.WItems;
 
 /**
@@ -20,11 +21,11 @@ public final class RuinsLoot {
     private RuinsLoot() {
     }
 
-    public static boolean isRuins(ChestBlockEntity chest) {
+    public static boolean isRuins(BlockEntity chest) {
         return chest.getPersistentData().getBoolean(RUINS_TAG);
     }
 
-    public static void fill(ChestBlockEntity chest, RandomSource random, int color) {
+    public static void fill(RandomizableContainerBlockEntity chest, RandomSource random, int color) {
         List<ItemStack> stacks = createLoot(random, color);
         List<Integer> slots = new ArrayList<>();
         for (int i = 0; i < chest.getContainerSize(); i++) {

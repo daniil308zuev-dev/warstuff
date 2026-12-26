@@ -24,7 +24,7 @@ import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -380,7 +380,7 @@ public final class CampStructures {
 
     // ------------------------------------------------------------------ заглублённый бункер
 
-    private static List<Placement> bunker(int color, Layout layout) {
+    static List<Placement> bunker(int color, Layout layout, boolean generated) {
         Builder b = new Builder();
         BlockState camo = camo(color);
         BlockState net = camoNet(color);
@@ -454,7 +454,12 @@ public final class CampStructures {
         b.put(secondBedX, -5, secondBedZ + 1, bed(color, layout, BedPart.FOOT, Direction.NORTH));
         b.put(-1, -5, -3, furnace());
         b.put(0, -5, -3, crafting());
-        b.put(1, -5, -3, chest());
+        if (generated) {
+            b.put(1, -5, -3, WBlocks.WREINFORCEDIRON.get().defaultBlockState());
+            b.put(1, -4, -3, wSupplyCrateBlock.Style.BUNKER.facing(Direction.SOUTH));
+        } else {
+            b.put(1, -5, -3, chest());
+        }
         b.put(-2, -2, -2, hangingLantern());
         b.put(2, -2, 2, hangingLantern());
         if (layout != Layout.LEGACY) {
@@ -577,7 +582,7 @@ public final class CampStructures {
         return switch (type) {
             case SMALL_TENT -> smallTent(color, layout);
             case BIG_TENT -> bigTent(color, layout);
-            case BUNKER -> bunker(color, layout);
+            case BUNKER -> bunker(color, layout, false);
         };
     }
 
@@ -610,14 +615,14 @@ public final class CampStructures {
     }
 
     public static void placeGenerated(LevelAccessor level, BlockPos origin, int color, Layout layout) {
-        for (Placement p : build(CampType.BUNKER, color, layout)) {
+        for (Placement p : bunker(color, layout, true)) {
             BlockPos pos = p.pos(origin);
             if (isPlantState(p.state()) && !p.state().canSurvive(level, pos)) {
                 continue;
             }
             level.setBlock(pos, p.state(), Block.UPDATE_CLIENTS);
         }
-        fillLoot(level, origin, CampType.BUNKER, color);
+        fillContainer(level, origin.offset(1, -4, -3), CampType.BUNKER, color);
     }
 
     /** Трава/папоротник маскировки (для проверки опоры при генерации). */
@@ -632,7 +637,11 @@ public final class CampStructures {
             case BIG_TENT -> origin.offset(-2, 0, -4);
             case BUNKER -> origin.offset(1, -5, -3);
         };
-        if (!(level.getBlockEntity(chestPos) instanceof ChestBlockEntity chest)) {
+        fillContainer(level, chestPos, type, color);
+    }
+
+    private static void fillContainer(BlockGetter level, BlockPos chestPos, CampType type, int color) {
+        if (!(level.getBlockEntity(chestPos) instanceof RandomizableContainerBlockEntity chest)) {
             return;
         }
         ItemStack cloth = new ItemStack(switch (Math.floorMod(color, 3)) {

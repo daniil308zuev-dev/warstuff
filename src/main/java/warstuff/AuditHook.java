@@ -92,6 +92,7 @@ import warstuff.item.wKnifeItem;
 import warstuff.item.wFlareGunItem;
 import warstuff.block.wSupplyCrateBlockEntity;
 import warstuff.block.wSupplyCrateBlock;
+import warstuff.block.wSupplyCrateBlock.Style;
 import warstuff.airdrop.AirdropLoot;
 import warstuff.airdrop.RuinsLoot;
 import warstuff.worldgen.AbandonedCampFeature;
@@ -111,6 +112,7 @@ import warstuff.block.CampType;
 import warstuff.block.FlashlightLightBlock;
 import warstuff.item.FlashlightItem;
 import warstuff.item.FieldRadioItem;
+import warstuff.item.BinocularsItem;
 import warstuff.block.wMineBlock;
 import warstuff.registry.WBlocks;
 import warstuff.registry.WEffects;
@@ -236,6 +238,8 @@ public final class AuditHook {
         checkRadioTower();
         checkUndergroundComplex();
         checkFlashlight();
+        checkBinoculars();
+        checkCaseStyles();
         checkFortificationShapes();
         prepareExplosions();
         checkMolotov();
@@ -895,6 +899,7 @@ public final class AuditHook {
         if (target != null && level.getBlockEntity(target) instanceof wSupplyCrateBlockEntity crate) {
             BlockState crateState = level.getBlockState(target);
             cratePlaced = crateState.is(WBlocks.WSUPPLYCRATE.get())
+                    && crateState.getValue(wSupplyCrateBlock.STYLE) == wSupplyCrateBlock.Style.AIRDROP
                     && !crateState.getValue(wSupplyCrateBlock.OPEN);
             int filled = 0;
             for (int i = 0; i < crate.getContainerSize(); i++) {
@@ -1009,10 +1014,10 @@ public final class AuditHook {
                 && sandbags == 2 && nets == 2 && cobwebs == 4 && campfire;
 
         BlockPos chestPos = gen.offset(-3, 0, -2);
-        boolean chest = level.getBlockState(chestPos).is(Blocks.CHEST);
+        boolean chest = caseAt(chestPos, Direction.EAST, Style.CAMP);
         boolean tagged = false;
         int filled = 0;
-        if (level.getBlockEntity(chestPos) instanceof ChestBlockEntity chestBe) {
+        if (level.getBlockEntity(chestPos) instanceof wSupplyCrateBlockEntity chestBe) {
             tagged = RuinsLoot.isRuins(chestBe);
             for (int i = 0; i < chestBe.getContainerSize(); i++) {
                 if (!chestBe.getItem(i).isEmpty()) {
@@ -1063,7 +1068,7 @@ public final class AuditHook {
         var context = new FeaturePlaceContext<>(Optional.empty(), level, level.getChunkSource().getGenerator(),
                 RandomSource.create(350), origin, NoneFeatureConfiguration.INSTANCE);
         BlockPos obstruction = origin.offset(-2, 2, 0);
-        BlockPos chestPos = origin.offset(3, 0, -1);
+        BlockPos chestPos = origin;
         level.setBlock(obstruction, Blocks.RED_WOOL.defaultBlockState(), Block.UPDATE_CLIENTS);
         boolean blocked = !feature.place(context)
                 && level.getBlockState(obstruction).is(Blocks.RED_WOOL)
@@ -1078,7 +1083,8 @@ public final class AuditHook {
                 && level.getBlockState(chestPos.above()).isAir()
                 && lamp.is(Blocks.LANTERN) && lamp.canSurvive(level, lampPos);
         boolean loot = false;
-        if (level.getBlockEntity(chestPos) instanceof ChestBlockEntity chest
+        if (level.getBlockEntity(chestPos) instanceof wSupplyCrateBlockEntity chest
+                && caseAt(chestPos, Direction.SOUTH, Style.MEDICAL)
                 && FieldMedicalPostFeature.LOOT.equals(chest.getLootTable())) {
             chest.unpackLootTable(null);
             Set<Item> items = new HashSet<>();
@@ -1113,7 +1119,7 @@ public final class AuditHook {
         var feature = WFeatures.SUPPLY_POST.get();
         var context = new FeaturePlaceContext<>(Optional.empty(), level, level.getChunkSource().getGenerator(),
                 RandomSource.create(351), origin, NoneFeatureConfiguration.INSTANCE);
-        BlockPos chestPos = origin.offset(1, 0, -2);
+        BlockPos chestPos = origin.offset(2, 1, -2);
         BlockPos obstruction = origin.offset(1, 3, -1);
         level.setBlock(obstruction, Blocks.RED_WOOL.defaultBlockState(), Block.UPDATE_CLIENTS);
         boolean blocked = !feature.place(context) && level.getBlockState(obstruction).is(Blocks.RED_WOOL)
@@ -1131,7 +1137,8 @@ public final class AuditHook {
                 && level.getBlockState(chestPos.above()).isAir()
                 && lamp.is(Blocks.LANTERN) && lamp.canSurvive(level, lampPos);
         boolean loot = false;
-        if (level.getBlockEntity(chestPos) instanceof ChestBlockEntity chest
+        if (level.getBlockEntity(chestPos) instanceof wSupplyCrateBlockEntity chest
+                && caseAt(chestPos, Direction.SOUTH, Style.CARGO)
                 && SupplyPostFeature.LOOT.equals(chest.getLootTable())) {
             chest.unpackLootTable(null);
             Map<Item, Integer> counts = new HashMap<>();
@@ -1171,7 +1178,7 @@ public final class AuditHook {
         var feature = WFeatures.HELICOPTER_WRECK.get();
         var context = new FeaturePlaceContext<>(Optional.empty(), level, level.getChunkSource().getGenerator(),
                 RandomSource.create(seed), origin, NoneFeatureConfiguration.INSTANCE);
-        BlockPos chestPos = origin.offset(new BlockPos(0, 2, 1).rotate(rotation));
+        BlockPos chestPos = origin.offset(new BlockPos(-1, 2, 2).rotate(rotation));
         BlockPos approach = origin.offset(new BlockPos(2, 2, 1).rotate(rotation));
         BlockPos hub = origin.offset(new BlockPos(0, 6, -1).rotate(rotation));
         level.setBlock(approach, Blocks.RED_WOOL.defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -1199,16 +1206,19 @@ public final class AuditHook {
                         .is(WBlocks.WREINFORCEDIRON.get())
                 && level.getBlockState(chestPos.above()).isAir()
                 && level.getBlockState(approach).isAir() && level.getBlockState(approach.above()).isAir()
-                && chestState.is(Blocks.CHEST) && chestState.getValue(ChestBlock.FACING) == rotation.rotate(Direction.EAST);
+                && chestState.is(WBlocks.WSUPPLYCRATE.get())
+                && chestState.getValue(wSupplyCrateBlock.STYLE) == wSupplyCrateBlock.Style.RESCUE
+                && chestState.getValue(wSupplyCrateBlock.FACING) == rotation.rotate(Direction.EAST)
+                && level.getBlockState(origin.offset(new BlockPos(0, 2, 1).rotate(rotation))).isAir();
 
         boolean loot = false;
-        if (level.getBlockEntity(chestPos) instanceof ChestBlockEntity chest
+        if (level.getBlockEntity(chestPos) instanceof wSupplyCrateBlockEntity chest && !AirdropLoot.isAirdrop(chest)
                 && HelicopterWreckFeature.LOOT.equals(chest.getLootTable())) {
             chest.unpackLootTable(null);
             Map<Item, Integer> counts = chestContents(chestPos);
             int copper = counts.getOrDefault(Items.COPPER_INGOT, 0);
             int bandages = counts.getOrDefault(WItems.EMERGENCY_BANDAGE.get(), 0);
-            loot = counts.size() == 4 && counts.getOrDefault(Items.SPYGLASS, 0) == 1
+            loot = counts.size() == 4 && counts.getOrDefault(WItems.BINOCULARS.get(), 0) == 1
                     && copper >= 3 && copper <= 6 && bandages >= 1 && bandages <= 2
                     && (counts.containsKey(Items.COMPASS) || counts.containsKey(WItems.SMALL_MEDKIT.get()));
         }
@@ -1233,7 +1243,7 @@ public final class AuditHook {
         long seed = 784;
         Rotation rotation = Rotation.getRandom(RandomSource.create(seed));
         var feature = WFeatures.CHECKPOINT.get();
-        BlockPos chestOffset = new BlockPos(4, 0, -1).rotate(rotation);
+        BlockPos chestOffset = new BlockPos(4, 1, -1).rotate(rotation);
         BlockPos doorway = origin.offset(new BlockPos(2, 1, 1).rotate(rotation));
         BlockPos chestPos = origin.offset(chestOffset);
         level.setBlock(doorway, Blocks.RED_WOOL.defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -1259,7 +1269,6 @@ public final class AuditHook {
         boolean placed = feature.place(context);
         BlockPos base = origin.above(2);
         chestPos = base.offset(chestOffset);
-        BlockState chestState = level.getBlockState(chestPos);
         doorway = base.offset(new BlockPos(2, 0, 1).rotate(rotation));
         BlockPos lane = base.offset(new BlockPos(1, -1, 0).rotate(rotation));
         boolean layout = level.getBlockState(lane).is(Blocks.GRAY_CONCRETE)
@@ -1272,12 +1281,12 @@ public final class AuditHook {
                 && level.getBlockState(base.offset(new BlockPos(0, -2, 7).rotate(rotation)))
                         .is(Blocks.ANDESITE_STAIRS)
                 && level.getBlockState(doorway).isAir() && level.getBlockState(doorway.above()).isAir()
-                && chestState.is(Blocks.CHEST) && chestState.getValue(ChestBlock.FACING) == rotation.rotate(Direction.SOUTH)
+                && caseAt(chestPos, rotation.rotate(Direction.SOUTH), Style.CHECKPOINT)
                 && level.getBlockState(chestPos.above()).isAir()
                 && level.getBlockState(base.offset(new BlockPos(4, 5, -1).rotate(rotation))).is(Blocks.LIGHTNING_ROD);
 
         boolean loot = false;
-        if (level.getBlockEntity(chestPos) instanceof ChestBlockEntity chest
+        if (level.getBlockEntity(chestPos) instanceof wSupplyCrateBlockEntity chest
                 && CheckpointFeature.LOOT.equals(chest.getLootTable())) {
             chest.unpackLootTable(null);
             Map<Item, Integer> counts = chestContents(chestPos);
@@ -1312,7 +1321,7 @@ public final class AuditHook {
         var context = new FeaturePlaceContext<>(Optional.empty(), level, generator,
                 RandomSource.create(seed), origin, NoneFeatureConfiguration.INSTANCE);
         BlockPos towerRoof = origin.offset(new BlockPos(8, 7, 7).rotate(rotation));
-        BlockPos headquarters = origin.offset(new BlockPos(1, 0, -8).rotate(rotation));
+        BlockPos headquarters = origin.offset(new BlockPos(1, 1, -7).rotate(rotation));
         BlockPos gate = origin.offset(new BlockPos(0, 0, 10).rotate(rotation));
         level.setBlock(towerRoof, Blocks.RED_WOOL.defaultBlockState(), Block.UPDATE_CLIENTS);
         boolean blocked = !feature.place(context) && level.getBlockState(towerRoof).is(Blocks.RED_WOOL)
@@ -1347,24 +1356,33 @@ public final class AuditHook {
                 && level.getBlockState(ladder.relative(rotation.rotate(Direction.NORTH))).is(Blocks.STRIPPED_SPRUCE_LOG)
                 && level.getBlockState(hill.above()).is(Blocks.STONE_BRICKS) && level.getBlockState(hill.above(2)).isAir();
 
-        Map<Item, Integer> barracks = baseChestLoot(base.offset(new BlockPos(-5, 0, -6).rotate(rotation)),
-                rotation.rotate(Direction.SOUTH), MilitaryBaseFeature.BARRACKS_LOOT);
+        Map<Item, Integer> barracks = baseChestLoot(base.offset(new BlockPos(-6, 0, -5).rotate(rotation)),
+                rotation.rotate(Direction.SOUTH), Style.BARRACKS, MilitaryBaseFeature.BARRACKS_LOOT);
         int rations = barracks.getOrDefault(WItems.MRE.get(), 0);
         int bandages = barracks.getOrDefault(WItems.EMERGENCY_BANDAGE.get(), 0);
         boolean barracksLoot = barracks.size() == 4 && rations >= 2 && rations <= 4 && bandages >= 2 && bandages <= 3
                 && barracks.getOrDefault(WItems.WATER_CANTEEN_FULL.get(), 0) == 1
                 && (barracks.containsKey(WItems.PAINKILLER.get()) || barracks.containsKey(WItems.SMALL_MEDKIT.get()));
-        Map<Item, Integer> armory = baseChestLoot(base.offset(new BlockPos(8, 0, -5).rotate(rotation)),
-                rotation.rotate(Direction.WEST), MilitaryBaseFeature.ARMORY_LOOT);
+        Map<Item, Integer> armory = baseChestLoot(base.offset(new BlockPos(8, 1, -5).rotate(rotation)),
+                rotation.rotate(Direction.WEST), Style.ARMORY, MilitaryBaseFeature.ARMORY_LOOT);
         boolean armoryLoot = armory.size() == 4
                 && List.of(WItems.GRENADE_M67.get(), WItems.SMOKE_GRENADE.get(), WItems.FLASHBANG.get()).stream()
                         .allMatch(item -> armory.getOrDefault(item, 0) >= 1 && armory.get(item) <= 2)
                 && (armory.containsKey(WItems.KNIFE3.get()) || armory.containsKey(WItems.GRENADE.get())
                         || armory.containsKey(WItems.WMINE.get()));
-        Map<Item, Integer> command = baseChestLoot(headquarters.above(2), rotation.rotate(Direction.SOUTH),
-                MilitaryBaseFeature.COMMAND_LOOT);
+        BlockPos casePos = headquarters.above(2);
+        Map<Item, Integer> command = Map.of();
+        if (level.getBlockEntity(casePos) instanceof wSupplyCrateBlockEntity crate && !AirdropLoot.isAirdrop(crate)
+                && MilitaryBaseFeature.COMMAND_LOOT.equals(crate.getLootTable())
+                && crate.getBlockState().getValue(wSupplyCrateBlock.STYLE) == wSupplyCrateBlock.Style.COMMAND
+                && crate.getBlockState().getValue(wSupplyCrateBlock.FACING) == rotation.rotate(Direction.WEST)
+                && level.getBlockState(casePos.above()).isAir() && level.getBlockState(casePos.below()).is(Blocks.SPRUCE_STAIRS)
+                && level.getBlockState(casePos.relative(rotation.rotate(Direction.WEST))).isAir()) {
+            crate.unpackLootTable(null);
+            command = chestContents(casePos);
+        }
         boolean commandLoot = command.size() == 4 && command.getOrDefault(Items.COMPASS, 0) == 1
-                && command.getOrDefault(Items.MAP, 0) == 1 && command.getOrDefault(Items.SPYGLASS, 0) == 1
+                && command.getOrDefault(Items.MAP, 0) == 1 && command.getOrDefault(WItems.BINOCULARS.get(), 0) == 1
                 && (command.containsKey(WItems.BIG_MEDKIT.get()) || command.containsKey(WItems.GAS_MASK.get()));
         System.out.println("WARSTUFF-AUDIT smoke military_base "
                 + (registered && blocked && wet && placed && layout && barracksLoot && armoryLoot && commandLoot)
@@ -1428,8 +1446,8 @@ public final class AuditHook {
                 && level.getBlockState(platform).is(Blocks.WAXED_WEATHERED_COPPER_GRATE)
                 && level.getBlockState(platform.above()).isAir() && level.getBlockState(platform.above(2)).isAir()
                 && level.getBlockState(doorway.above(2)).isAir() && level.getBlockState(doorway.above(3)).isAir();
-        Map<Item, Integer> contents = baseChestLoot(base.offset(new BlockPos(3, 0, -2).rotate(rotation)),
-                facing, RadioTowerFeature.LOOT);
+        Map<Item, Integer> contents = baseChestLoot(base.offset(new BlockPos(2, 1, -2).rotate(rotation)),
+                facing, Style.SIGNALS, RadioTowerFeature.LOOT);
         int copper = contents.getOrDefault(Items.COPPER_INGOT, 0);
         int redstone = contents.getOrDefault(Items.REDSTONE, 0);
         boolean loot = contents.size() == 5 && contents.getOrDefault(WItems.FIELD_RADIO.get(), 0) == 1
@@ -1461,7 +1479,7 @@ public final class AuditHook {
         var feature = WFeatures.UNDERGROUND_COMPLEX.get();
         var generator = level.getChunkSource().getGenerator();
         BlockPos warehouse = origin.offset(new BlockPos(-6, -11, -6).rotate(rotation));
-        BlockPos workshop = origin.offset(new BlockPos(6, -11, -6).rotate(rotation));
+        BlockPos workshop = origin.offset(new BlockPos(7, -10, -4).rotate(rotation));
         BlockPos mouth = origin.offset(new BlockPos(0, -1, 12).rotate(rotation));
         BlockPos flooded = origin.offset(new BlockPos(0, -3, 12).rotate(rotation));
         BlockPos roofCover = origin.offset(new BlockPos(-7, -7, -6).rotate(rotation));
@@ -1547,11 +1565,11 @@ public final class AuditHook {
             access &= level.getBlockState(door).isAir() && level.getBlockState(door.above()).isAir()
                     && level.getBlockState(door.below()).is(Blocks.CRACKED_DEEPSLATE_TILES);
         }
-        Map<Item, Integer> storage = baseChestLoot(warehouse, facing, UndergroundComplexFeature.STORAGE_LOOT);
+        Map<Item, Integer> storage = baseChestLoot(warehouse, facing, Style.STORAGE, UndergroundComplexFeature.STORAGE_LOOT);
         boolean storageLoot = storage.size() == 4 && countBetween(storage, Items.TORCH, 6, 10)
                 && countBetween(storage, Items.COAL, 5, 9) && countBetween(storage, Items.IRON_INGOT, 3, 5)
                 && storage.getOrDefault(WItems.MRE.get(), 0) + storage.getOrDefault(WItems.SMALL_MEDKIT.get(), 0) == 1;
-        Map<Item, Integer> parts = baseChestLoot(workshop, facing, UndergroundComplexFeature.WORKSHOP_LOOT);
+        Map<Item, Integer> parts = baseChestLoot(workshop, rotation.rotate(Direction.WEST), Style.WORKSHOP, UndergroundComplexFeature.WORKSHOP_LOOT);
         boolean workshopLoot = parts.size() == 4 && countBetween(parts, Items.COPPER_INGOT, 4, 7)
                 && countBetween(parts, Items.AMETHYST_SHARD, 2, 4) && parts.getOrDefault(Items.COMPARATOR, 0) == 1
                 && parts.getOrDefault(Items.REPEATER, 0) + parts.getOrDefault(Items.DAYLIGHT_DETECTOR, 0) == 1;
@@ -1601,6 +1619,54 @@ public final class AuditHook {
                 + ", dimension=" + dimension + ", near=" + near + ", miss=" + miss + ")");
     }
 
+    private static void checkCaseStyles() {
+        BlockState base = WBlocks.WSUPPLYCRATE.get().defaultBlockState();
+        BlockPos test = nearSpawn(-90, -45).above(3);
+        boolean ok = true;
+        for (var style : wSupplyCrateBlock.Style.values()) {
+            var state = base.setValue(wSupplyCrateBlock.STYLE, style).setValue(wSupplyCrateBlock.OPEN, true)
+                    .setValue(wSupplyCrateBlock.FACING, Direction.EAST);
+            var drops = Block.getDrops(state, level, test, null);
+            ok &= drops.size() == 1 && drops.getFirst().is(WItems.WSUPPLYCRATE.get())
+                    && Style.fromStack(drops.getFirst()) == style && drops.getFirst()
+                    .getOrDefault(net.minecraft.core.component.DataComponents.BLOCK_STATE,
+                            net.minecraft.world.item.component.BlockItemStateProperties.EMPTY)
+                    .apply(base).equals(base.setValue(wSupplyCrateBlock.STYLE, style));
+        }
+        System.out.println("WARSTUFF-AUDIT smoke case_styles " + ok);
+    }
+
+    private static void checkBinoculars() {
+        FakePlayer player = fakePlayer();
+        boolean hands = true;
+        for (InteractionHand hand : InteractionHand.values()) {
+            ItemStack previous = player.getItemInHand(hand);
+            ItemStack stack = new ItemStack(WItems.BINOCULARS.get());
+            try {
+                player.setItemInHand(hand, stack);
+                stack.getItem().use(level, player, hand);
+                hands &= player.isUsingItem() && player.getUsedItemHand() == hand && !player.isScoping()
+                        && player.getUseItem() == stack && stack.getUseAnimation() == net.minecraft.world.item.UseAnim.SPYGLASS;
+                player.releaseUsingItem();
+                hands &= !player.isUsingItem() && stack.getCount() == 1;
+            } finally {
+                player.stopUsingItem();
+                player.setItemInHand(hand, previous);
+            }
+        }
+        boolean zoom = BinocularsItem.zoomMultiplier(0) == 2 && BinocularsItem.zoomMultiplier(99) == 12;
+        for (int step = 1; step <= 6; step++) {
+            double fov = BinocularsItem.fovForZoom(BinocularsItem.zoomMultiplier(step), 70);
+            double ratio = Math.tan(Math.toRadians(35)) / Math.tan(Math.toRadians(fov / 2));
+            zoom &= Math.abs(ratio - 2 * step) < 1e-5;
+        }
+        boolean compass = BinocularsItem.headingFromYaw(-180) == 0 && BinocularsItem.headingFromYaw(-90) == 90
+                && BinocularsItem.headingFromYaw(0) == 180 && BinocularsItem.headingFromYaw(90) == 270
+                && BinocularsItem.headingFromYaw(540) == 0;
+        System.out.println("WARSTUFF-AUDIT smoke binoculars " + (hands && zoom && compass)
+                + " (hands=" + hands + ", zoom=" + zoom + ", compass=" + compass + ")");
+    }
+
     private static void checkFlashlight() {
         FakePlayer player = fakePlayer();
         ItemStack main = new ItemStack(WItems.FLASHLIGHT.get());
@@ -1640,11 +1706,17 @@ public final class AuditHook {
         return minimum <= count && count <= maximum;
     }
 
-    private static Map<Item, Integer> baseChestLoot(BlockPos pos, Direction facing,
+    private static boolean caseAt(BlockPos pos, Direction facing, Style style) {
+        return level.getBlockState(pos).equals(style.facing(facing))
+                && level.getBlockEntity(pos) instanceof wSupplyCrateBlockEntity crate && !AirdropLoot.isAirdrop(crate)
+                && level.getBlockState(pos.above()).isAir() && level.getBlockState(pos.relative(facing)).isAir()
+                && level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP);
+    }
+
+    private static Map<Item, Integer> baseChestLoot(BlockPos pos, Direction facing, Style style,
             ResourceKey<net.minecraft.world.level.storage.loot.LootTable> loot) {
-        if (level.getBlockEntity(pos) instanceof ChestBlockEntity chest && loot.equals(chest.getLootTable())
-                && level.getBlockState(pos).getValue(ChestBlock.FACING) == facing
-                && level.getBlockState(pos.above()).isAir() && level.getBlockState(pos.relative(facing)).isAir()) {
+        if (caseAt(pos, facing, style) && level.getBlockEntity(pos) instanceof wSupplyCrateBlockEntity chest
+                && loot.equals(chest.getLootTable())) {
             chest.unpackLootTable(null);
             return chestContents(pos);
         }
@@ -2024,7 +2096,7 @@ public final class AuditHook {
             }
         }
         CampStructures.placeGenerated(level, gen, 0);
-        boolean genIntact = CampDeployer.isIntact(level, gen, CampType.BUNKER, 0);
+        boolean genIntact = CampDeployer.isGeneratedIntact(level, gen, 0, CampStructures.Layout.FIELD);
         int camo = countBlock(gen, -4, 4, -6, 1, -4, 4, WBlocks.FCAMO.get());
         int nets = countBlock(gen, -4, 4, -6, 1, -4, 4, WBlocks.FCAMONET.get());
         int plants = countBlock(gen, -4, 4, -6, 1, -4, 4, Blocks.SHORT_GRASS)
@@ -2035,8 +2107,8 @@ public final class AuditHook {
         Map<Item, Integer> expectedLoot = Map.of(
                 Items.IRON_INGOT, 8, Items.COAL, 16, Items.COOKED_PORKCHOP, 8,
                 Items.TORCH, 8, WItems.F_CAMO_CLOTH.get(), 4);
-        boolean loot = chestContents(gen.offset(1, -5, -3)).equals(expectedLoot)
-                && level.getBlockState(gen.offset(1, -5, -3)).is(Blocks.CHEST);
+        boolean loot = chestContents(gen.offset(1, -4, -3)).equals(expectedLoot)
+                && caseAt(gen.offset(1, -4, -3), Direction.SOUTH, Style.BUNKER);
         // Сгенерированный бункер - постоянная постройка мира: Shift+ПКМ по люку его не сворачивает.
         FakePlayer visitor = fakePlayer();
         visitor.getInventory().clearContent();
@@ -2044,18 +2116,18 @@ public final class AuditHook {
         visitor.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         sneakRightClick(genHatch, visitor);
         boolean notFoldable = level.getBlockState(genHatch).is(WBlocks.WCAMOHATCH_F.get())
-                && CampDeployer.isIntact(level, gen, CampType.BUNKER, 0)
+                && CampDeployer.isGeneratedIntact(level, gen, 0, CampStructures.Layout.FIELD)
                 && visitor.getInventory().isEmpty();
 
         BlockPos supply = nearSpawn(215, 28);
         forceChunks(supply.offset(-5, 0, -5), supply.offset(5, 0, 5));
         clearBox(supply, -4, 4, -6, 1, -4, 4);
         CampStructures.placeGenerated(level, supply, 0, CampStructures.Layout.SUPPLY);
-        boolean supplyLayout = CampDeployer.isIntact(level, supply, CampType.BUNKER, 0, CampStructures.Layout.SUPPLY)
+        boolean supplyLayout = CampDeployer.isGeneratedIntact(level, supply, 0, CampStructures.Layout.SUPPLY)
                 && level.getBlockState(supply.offset(-3, -5, 1)).is(Blocks.GREEN_BED)
                 && level.getBlockState(supply.offset(3, -5, -3)).is(Blocks.BARREL)
                 && level.getBlockState(supply.offset(3, -4, 1)).is(Blocks.SPRUCE_SLAB)
-                && chestContents(supply.offset(1, -5, -3)).equals(expectedLoot);
+                && chestContents(supply.offset(1, -4, -3)).equals(expectedLoot);
         System.out.println("WARSTUFF-AUDIT smoke camp_gen "
                 + (genIntact && camo == 231 && nets == 25 && plants == 24 && hatch && loot && notFoldable
                         && supplyLayout)
@@ -2102,7 +2174,7 @@ public final class AuditHook {
 
         // Скрытые достижения: открыть люк и сундук сгенерированного бункера.
         clickBlock(genHatch);
-        clickBlock(gen.offset(1, -5, -3));
+        clickBlock(gen.offset(1, -4, -3));
     }
 
     private static boolean isPlant(BlockState state) {
@@ -2148,6 +2220,9 @@ public final class AuditHook {
 
     private static Container chestContainer(BlockPos pos) {
         BlockState state = level.getBlockState(pos);
+        if (state.is(WBlocks.WSUPPLYCRATE.get()) && level.getBlockEntity(pos) instanceof wSupplyCrateBlockEntity crate) {
+            return crate;
+        }
         if (!state.is(Blocks.CHEST)) {
             return null;
         }

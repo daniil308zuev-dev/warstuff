@@ -1,10 +1,277 @@
 {
   "variants": {
-    "facing=north": { "model": "warstuff:block/wsupplycrate_body" },
-    "facing=east": { "model": "warstuff:block/wsupplycrate_body", "y": 90 },
-    "facing=south": { "model": "warstuff:block/wsupplycrate_body", "y": 180 },
-    "facing=west": { "model": "warstuff:block/wsupplycrate_body", "y": 270 },
-    "facing=up": { "model": "warstuff:block/wsupplycrate_body" },
-    "facing=down": { "model": "warstuff:block/wsupplycrate_body" }
+    "facing=north,style=airdrop": {
+      "model": "warstuff:block/wsupplycrate_body"
+    },
+    "facing=east,style=airdrop": {
+      "model": "warstuff:block/wsupplycrate_body",
+      "y": 90
+    },
+    "facing=south,style=airdrop": {
+      "model": "warstuff:block/wsupplycrate_body",
+      "y": 180
+    },
+    "facing=west,style=airdrop": {
+      "model": "warstuff:block/wsupplycrate_body",
+      "y": 270
+    },
+    "facing=up,style=airdrop": {
+      "model": "warstuff:block/wsupplycrate_body"
+    },
+    "facing=down,style=airdrop": {
+      "model": "warstuff:block/wsupplycrate_body"
+    },
+    "facing=north,style=rescue": {
+      "model": "warstuff:block/rescue_case_body"
+    },
+    "facing=east,style=rescue": {
+      "model": "warstuff:block/rescue_case_body",
+      "y": 90
+    },
+    "facing=south,style=rescue": {
+      "model": "warstuff:block/rescue_case_body",
+      "y": 180
+    },
+    "facing=west,style=rescue": {
+      "model": "warstuff:block/rescue_case_body",
+      "y": 270
+    },
+    "facing=up,style=rescue": {
+      "model": "warstuff:block/rescue_case_body"
+    },
+    "facing=down,style=rescue": {
+      "model": "warstuff:block/rescue_case_body"
+    },
+    "facing=north,style=command": {
+      "model": "warstuff:block/command_case_body"
+    },
+    "facing=east,style=command": {
+      "model": "warstuff:block/command_case_body",
+      "y": 90
+    },
+    "facing=south,style=command": {
+      "model": "warstuff:block/command_case_body",
+      "y": 180
+    },
+    "facing=west,style=command": {
+      "model": "warstuff:block/command_case_body",
+      "y": 270
+    },
+    "facing=up,style=command": {
+      "model": "warstuff:block/command_case_body"
+    },
+    "facing=down,style=command": {
+      "model": "warstuff:block/command_case_body"
+    },
+    "facing=north,style=camp": {
+      "model": "warstuff:block/camp_case_body"
+    },
+    "facing=east,style=camp": {
+      "model": "warstuff:block/camp_case_body",
+      "y": 90
+    },
+    "facing=south,style=camp": {
+      "model": "warstuff:block/camp_case_body",
+      "y": 180
+    },
+    "facing=west,style=camp": {
+      "model": "warstuff:block/camp_case_body",
+      "y": 270
+    },
+    "facing=up,style=camp": {
+      "model": "warstuff:block/camp_case_body"
+    },
+    "facing=down,style=camp": {
+      "model": "warstuff:block/camp_case_body"
+    },
+    "facing=north,style=medical": {
+      "model": "warstuff:block/medical_case_body"
+    },
+    "facing=east,style=medical": {
+      "model": "warstuff:block/medical_case_body",
+      "y": 90
+    },
+    "facing=south,style=medical": {
+      "model": "warstuff:block/medical_case_body",
+      "y": 180
+    },
+    "facing=west,style=medical": {
+      "model": "warstuff:block/medical_case_body",
+      "y": 270
+    },
+    "facing=up,style=medical": {
+      "model": "warstuff:block/medical_case_body"
+    },
+    "facing=down,style=medical": {
+      "model": "warstuff:block/medical_case_body"
+    },
+    "facing=north,style=cargo": {
+      "model": "warstuff:block/cargo_case_body"
+    },
+    "facing=east,style=cargo": {
+      "model": "warstuff:block/cargo_case_body",
+      "y": 90
+    },
+    "facing=south,style=cargo": {
+      "model": "warstuff:block/cargo_case_body",
+      "y": 180
+    },
+    "facing=west,style=cargo": {
+      "model": "warstuff:block/cargo_case_body",
+      "y": 270
+    },
+    "facing=up,style=cargo": {
+      "model": "warstuff:block/cargo_case_body"
+    },
+    "facing=down,style=cargo": {
+      "model": "warstuff:block/cargo_case_body"
+    },
+    "facing=north,style=checkpoint": {
+      "model": "warstuff:block/checkpoint_case_body"
+    },
+    "facing=east,style=checkpoint": {
+      "model": "warstuff:block/checkpoint_case_body",
+      "y": 90
+    },
+    "facing=south,style=checkpoint": {
+      "model": "warstuff:block/checkpoint_case_body",
+      "y": 180
+    },
+    "facing=west,style=checkpoint": {
+      "model": "warstuff:block/checkpoint_case_body",
+      "y": 270
+    },
+    "facing=up,style=checkpoint": {
+      "model": "warstuff:block/checkpoint_case_body"
+    },
+    "facing=down,style=checkpoint": {
+      "model": "warstuff:block/checkpoint_case_body"
+    },
+    "facing=north,style=signals": {
+      "model": "warstuff:block/signals_case_body"
+    },
+    "facing=east,style=signals": {
+      "model": "warstuff:block/signals_case_body",
+      "y": 90
+    },
+    "facing=south,style=signals": {
+      "model": "warstuff:block/signals_case_body",
+      "y": 180
+    },
+    "facing=west,style=signals": {
+      "model": "warstuff:block/signals_case_body",
+      "y": 270
+    },
+    "facing=up,style=signals": {
+      "model": "warstuff:block/signals_case_body"
+    },
+    "facing=down,style=signals": {
+      "model": "warstuff:block/signals_case_body"
+    },
+    "facing=north,style=barracks": {
+      "model": "warstuff:block/barracks_case_body"
+    },
+    "facing=east,style=barracks": {
+      "model": "warstuff:block/barracks_case_body",
+      "y": 90
+    },
+    "facing=south,style=barracks": {
+      "model": "warstuff:block/barracks_case_body",
+      "y": 180
+    },
+    "facing=west,style=barracks": {
+      "model": "warstuff:block/barracks_case_body",
+      "y": 270
+    },
+    "facing=up,style=barracks": {
+      "model": "warstuff:block/barracks_case_body"
+    },
+    "facing=down,style=barracks": {
+      "model": "warstuff:block/barracks_case_body"
+    },
+    "facing=north,style=armory": {
+      "model": "warstuff:block/armory_case_body"
+    },
+    "facing=east,style=armory": {
+      "model": "warstuff:block/armory_case_body",
+      "y": 90
+    },
+    "facing=south,style=armory": {
+      "model": "warstuff:block/armory_case_body",
+      "y": 180
+    },
+    "facing=west,style=armory": {
+      "model": "warstuff:block/armory_case_body",
+      "y": 270
+    },
+    "facing=up,style=armory": {
+      "model": "warstuff:block/armory_case_body"
+    },
+    "facing=down,style=armory": {
+      "model": "warstuff:block/armory_case_body"
+    },
+    "facing=north,style=storage": {
+      "model": "warstuff:block/storage_case_body"
+    },
+    "facing=east,style=storage": {
+      "model": "warstuff:block/storage_case_body",
+      "y": 90
+    },
+    "facing=south,style=storage": {
+      "model": "warstuff:block/storage_case_body",
+      "y": 180
+    },
+    "facing=west,style=storage": {
+      "model": "warstuff:block/storage_case_body",
+      "y": 270
+    },
+    "facing=up,style=storage": {
+      "model": "warstuff:block/storage_case_body"
+    },
+    "facing=down,style=storage": {
+      "model": "warstuff:block/storage_case_body"
+    },
+    "facing=north,style=workshop": {
+      "model": "warstuff:block/workshop_case_body"
+    },
+    "facing=east,style=workshop": {
+      "model": "warstuff:block/workshop_case_body",
+      "y": 90
+    },
+    "facing=south,style=workshop": {
+      "model": "warstuff:block/workshop_case_body",
+      "y": 180
+    },
+    "facing=west,style=workshop": {
+      "model": "warstuff:block/workshop_case_body",
+      "y": 270
+    },
+    "facing=up,style=workshop": {
+      "model": "warstuff:block/workshop_case_body"
+    },
+    "facing=down,style=workshop": {
+      "model": "warstuff:block/workshop_case_body"
+    },
+    "facing=north,style=bunker": {
+      "model": "warstuff:block/bunker_case_body"
+    },
+    "facing=east,style=bunker": {
+      "model": "warstuff:block/bunker_case_body",
+      "y": 90
+    },
+    "facing=south,style=bunker": {
+      "model": "warstuff:block/bunker_case_body",
+      "y": 180
+    },
+    "facing=west,style=bunker": {
+      "model": "warstuff:block/bunker_case_body",
+      "y": 270
+    },
+    "facing=up,style=bunker": {
+      "model": "warstuff:block/bunker_case_body"
+    },
+    "facing=down,style=bunker": {
+      "model": "warstuff:block/bunker_case_body"
+    }
   }
 }

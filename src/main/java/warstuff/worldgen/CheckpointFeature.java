@@ -15,17 +15,17 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.StairBlock;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.storage.loot.LootTable;
+import warstuff.block.wSupplyCrateBlock.Style;
+import warstuff.block.wSupplyCrateBlockEntity;
 import warstuff.WarStuff;
 import warstuff.registry.WBlocks;
 
@@ -33,7 +33,7 @@ import warstuff.registry.WBlocks;
 public final class CheckpointFeature extends Feature<NoneFeatureConfiguration> {
     public static final ResourceKey<LootTable> LOOT = ResourceKey.create(Registries.LOOT_TABLE,
             ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "chests/checkpoint"));
-    private static final BlockPos CHEST = new BlockPos(4, 0, -1);
+    private static final BlockPos CHEST = new BlockPos(4, 1, -1);
 
     public CheckpointFeature(Codec<NoneFeatureConfiguration> codec) {
         super(codec);
@@ -110,7 +110,7 @@ public final class CheckpointFeature extends Feature<NoneFeatureConfiguration> {
             level.setBlock(entry.getKey(), entry.getValue(), Block.UPDATE_CLIENTS);
         }
         BlockPos chestPos = base.offset(CHEST.rotate(rotation));
-        if (level.getBlockEntity(chestPos) instanceof ChestBlockEntity chest) {
+        if (level.getBlockEntity(chestPos) instanceof wSupplyCrateBlockEntity chest) {
             chest.setLootTable(LOOT, context.random().nextLong());
             chest.applyComponents(DataComponentMap.EMPTY, DataComponentPatch.builder()
                     .set(DataComponents.CUSTOM_NAME, Component.translatable("container.warstuff.checkpoint"))
@@ -244,7 +244,8 @@ public final class CheckpointFeature extends Feature<NoneFeatureConfiguration> {
         put(parts, 5, 1, 0, glass);
         put(parts, 3, 0, -1, Blocks.SPRUCE_SLAB.defaultBlockState());
         put(parts, 4, 0, 1, Blocks.LANTERN.defaultBlockState());
-        parts.put(CHEST, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.SOUTH));
+        put(parts, 4, 0, -1, Blocks.SPRUCE_PLANKS.defaultBlockState());
+        parts.put(CHEST, Style.CHECKPOINT.facing(Direction.SOUTH));
         // Козырёк и мачта над будкой.
         for (int z = -2; z <= 2; z++) {
             put(parts, 1, 3, z, roof);

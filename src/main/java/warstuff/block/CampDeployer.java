@@ -356,7 +356,15 @@ public final class CampDeployer {
 
     public static boolean isIntact(ServerLevel level, BlockPos origin, CampType type, int color,
             CampStructures.Layout layout) {
-        for (CampStructures.Placement p : CampStructures.build(type, color, layout)) {
+        return matchesPlan(level, origin, CampStructures.build(type, color, layout));
+    }
+
+    public static boolean isGeneratedIntact(ServerLevel level, BlockPos origin, int color, CampStructures.Layout layout) {
+        return matchesPlan(level, origin, CampStructures.bunker(color, layout, true));
+    }
+
+    private static boolean matchesPlan(ServerLevel level, BlockPos origin, List<CampStructures.Placement> plan) {
+        for (CampStructures.Placement p : plan) {
             if (p.state().isAir() || p.decor()) {
                 continue;
             }
@@ -508,10 +516,13 @@ public final class CampDeployer {
 
     /** Сундук сгенерированного бункера (не из CampData): над ним на dy=-1 лежит люк. */
     public static boolean isGeneratedBunkerChest(ServerLevel level, BlockPos pos) {
-        if (!level.getBlockState(pos).is(Blocks.CHEST)) {
+        BlockState state = level.getBlockState(pos);
+        boolean reserve = state.is(WBlocks.WSUPPLYCRATE.get())
+                && state.getValue(wSupplyCrateBlock.STYLE) == wSupplyCrateBlock.Style.BUNKER;
+        if (!reserve && !state.is(Blocks.CHEST)) {
             return false;
         }
-        BlockPos origin = pos.offset(-1, 5, 3);
+        BlockPos origin = pos.offset(-1, reserve ? 4 : 5, 3);
         if (!(level.getBlockState(origin.offset(0, -1, 0)).getBlock() instanceof CampHatchBlock)) {
             return false;
         }
