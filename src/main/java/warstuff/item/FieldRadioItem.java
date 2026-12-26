@@ -49,6 +49,10 @@ public final class FieldRadioItem extends Item {
         });
 
         int strength = reading.strength();
+        if (level.dimension() == Level.OVERWORLD) {
+            ReconNotes.bearing(ReconNotes.find(player), strength == 0 ? null
+                    : new ReconNotes.Bearing(origin.getX(), origin.getZ(), reading.bearing(), strength));
+        }
         String status = strength == 0 ? "miss" : strength == 5 ? "near" : "hit";
         player.displayClientMessage(Component.translatable("message.warstuff.radio." + status), true);
         player.playNotifySound(WSounds.RADIO_STATIC.get(), SoundSource.PLAYERS, .72F - .13F * strength, 1F);

@@ -88,6 +88,7 @@ import warstuff.entity.ThrowStats;
 import warstuff.item.wThrowable;
 import warstuff.item.wGasMaskItem;
 import warstuff.item.NightVisionItem;
+import warstuff.item.ReconNotes;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -244,6 +245,7 @@ public final class AuditHook {
         checkFlashlight();
         checkBinoculars();
         checkNightVision();
+        smokeReconNotes();
         checkCaseStyles();
         checkFortificationShapes();
         prepareExplosions();
@@ -1387,7 +1389,7 @@ public final class AuditHook {
             command = chestContents(casePos);
         }
         boolean commandLoot = command.size() == 4 && command.getOrDefault(Items.COMPASS, 0) == 1
-                && command.getOrDefault(Items.MAP, 0) == 1 && command.getOrDefault(WItems.BINOCULARS.get(), 0) == 1
+                && command.getOrDefault(WItems.RECON_MAP.get(), 0) == 1 && command.getOrDefault(WItems.BINOCULARS.get(), 0) == 1
                 && (command.containsKey(WItems.BIG_MEDKIT.get()) || command.containsKey(WItems.GAS_MASK.get()));
         System.out.println("WARSTUFF-AUDIT smoke military_base "
                 + (registered && blocked && wet && placed && layout && barracksLoot && armoryLoot && commandLoot)
@@ -1624,6 +1626,73 @@ public final class AuditHook {
         System.out.println("WARSTUFF-AUDIT smoke field_radio " + (fresh && tiers && bearing && cooldown && dimension && near && miss)
                 + " (fresh=" + fresh + ", tiers=" + tiers + ", bearing=" + bearing + ", cooldown=" + cooldown
                 + ", dimension=" + dimension + ", near=" + near + ", miss=" + miss + ")");
+    }
+
+    private static void smokeReconNotes() {
+        boolean ok = true;
+        ItemStack a = new ItemStack(WItems.RECON_MAP.get());
+        ItemStack b = a.copy();
+
+        ok &= ReconNotes.read(a).isEmpty();
+
+        ok &= ReconNotes.add(a, ReconNotes.Kind.CAMP, -1234, -5678);
+        ok &= ReconNotes.add(a, ReconNotes.Kind.BUNKER, 100, 200);
+        ok &= !ReconNotes.add(a, ReconNotes.Kind.CAMP, -1234, -5675);
+        ok &= ReconNotes.add(a, ReconNotes.Kind.TOWER, -1234, -5678);
+        ok &= ReconNotes.add(a, ReconNotes.Kind.PIN, 10, 10);
+        ok &= !ReconNotes.add(a, ReconNotes.Kind.PIN, 13, 13);
+        ok &= !ReconNotes.add(a, ReconNotes.Kind.SIGHT, 12, 8);
+        ok &= ReconNotes.add(a, ReconNotes.Kind.SIGHT, 20, 20);
+
+        ok &= ReconNotes.read(b).isEmpty();
+        b = a.copy();
+        ok &= ReconNotes.read(b).size() == ReconNotes.read(a).size();
+
+        ok &= ReconNotes.remove(a, 11, 9);
+        boolean pinStillThere = ReconNotes.read(a).stream()
+                .anyMatch(m -> m.kind() == ReconNotes.Kind.PIN);
+        ok &= !pinStillThere;
+        ok &= !ReconNotes.remove(a, -1234, -5678);
+        boolean sightStillThere = ReconNotes.read(a).stream()
+                .anyMatch(m -> m.kind() == ReconNotes.Kind.SIGHT);
+        ok &= sightStillThere;
+
+        ItemStack cap = new ItemStack(WItems.RECON_MAP.get());
+        for (int i = 0; i < 96; i++) {
+            ReconNotes.add(cap, ReconNotes.Kind.CAMP, i * 100, 0);
+        }
+        int before = ReconNotes.read(cap).size();
+        ok &= before == 96;
+        ok &= !ReconNotes.add(cap, ReconNotes.Kind.CAMP, 99999, 99999);
+        ok &= ReconNotes.read(cap).size() == 96;
+
+        ItemStack man = new ItemStack(WItems.RECON_MAP.get());
+        for (int i = 0; i < 24; i++) {
+            ok &= ReconNotes.add(man, ReconNotes.Kind.PIN, i * 100, 100);
+        }
+        ok &= ReconNotes.read(man).size() == 24;
+        ok &= !ReconNotes.add(man, ReconNotes.Kind.PIN, 99999, 100);
+
+        ok &= ReconNotes.bearing(a) == null;
+        ReconNotes.bearing(a, new ReconNotes.Bearing(50, -50, -90, 3));
+        var bRead = ReconNotes.bearing(a);
+        ok &= bRead != null && bRead.x() == 50 && bRead.z() == -50 && bRead.degrees() == -90 && bRead.strength() == 3;
+        ReconNotes.bearing(a, new ReconNotes.Bearing(1, 2, 3, 4));
+        var bRead2 = ReconNotes.bearing(a);
+        ok &= bRead2 != null && bRead2.x() == 1 && bRead2.strength() == 4;
+        ReconNotes.bearing(a, null);
+        ok &= ReconNotes.bearing(a) == null;
+
+        ItemStack neg = new ItemStack(WItems.RECON_MAP.get());
+        ok &= ReconNotes.add(neg, ReconNotes.Kind.COMPLEX, -2000000, -2000000);
+        ok &= ReconNotes.read(neg).stream()
+                .anyMatch(m -> m.kind() == ReconNotes.Kind.COMPLEX
+                        && m.x() == -2000000 && m.z() == -2000000);
+
+        ok &= ReconNotes.add(cap, ReconNotes.Kind.PIN, 0, 0);
+        ok &= ReconNotes.add(man, ReconNotes.Kind.BASE, 0, 0);
+        System.out.println("WARSTUFF-AUDIT smoke recon_notes " + ok + " (marks=" + ReconNotes.read(a).size()
+                + ", sitesAndPin=" + ReconNotes.read(cap).size() + ", pinsAndBase=" + ReconNotes.read(man).size() + ")");
     }
 
     private static void checkNightVision() {

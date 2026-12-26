@@ -5,7 +5,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import warstuff.WarStuff;
 
-/** Экранная вспышка и запрос на переключение ПНВ. */
+/** Сетевые сообщения снаряжения WarStuff. */
 @EventBusSubscriber(modid = WarStuff.MOD_ID)
 public final class WNetwork {
     private WNetwork() {
@@ -15,5 +15,7 @@ public final class WNetwork {
     public static void register(RegisterPayloadHandlersEvent event) {
         event.registrar("1").playToServer(NightVisionPayload.TYPE, NightVisionPayload.STREAM_CODEC, NightVisionPayload::handle);
         event.registrar("1").playToClient(FlashPayload.TYPE, FlashPayload.STREAM_CODEC, FlashPayload::handle);
+        event.registrar("1").playToServer(ReconPayload.TYPE, ReconPayload.STREAM_CODEC, ReconPayload::handle);
+        event.registrar("1").playToClient(SurveyPayload.TYPE, SurveyPayload.STREAM_CODEC, SurveyPayload::handle);
     }
 }

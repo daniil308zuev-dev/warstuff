@@ -34,6 +34,7 @@ import warstuff.item.wFood;
 import warstuff.item.wHintBlockItem;
 import warstuff.item.BunkerLocatorItem;
 import warstuff.item.FlashlightItem;
+import warstuff.item.ReconMapItem;
 import warstuff.item.FieldRadioItem;
 import warstuff.item.BinocularsItem;
 import warstuff.item.NightVisionItem;
@@ -94,6 +95,7 @@ public final class WItems {
     public static DeferredItem<Item> FLASHLIGHT;
     public static DeferredItem<Item> FIELD_RADIO;
     public static DeferredItem<Item> BINOCULARS;
+    public static DeferredItem<Item> RECON_MAP;
 
     public static DeferredItem<Item> MRE;
     public static DeferredItem<Item> WATER_CANTEEN_FULL;
@@ -156,6 +158,7 @@ public final class WItems {
         FLASHLIGHT = item("wflashlight", props -> new FlashlightItem(props.stacksTo(1)));
         FIELD_RADIO = item("wfieldradio", props -> new FieldRadioItem(props.stacksTo(1)));
         BINOCULARS = item("wbinoculars", props -> new BinocularsItem(props.stacksTo(1)));
+        RECON_MAP = item("wreconmap", ReconMapItem::new);
 
         SMALL_MEDKIT = item("wsmallmedkit", props -> new wMedKit(props.stacksTo(1), wMedKit.Treatment.SMALL));
         BIG_MEDKIT = item("wbigmedkit", props -> new wMedKit(props.stacksTo(1), wMedKit.Treatment.BIG));
