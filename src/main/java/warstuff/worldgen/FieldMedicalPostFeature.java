@@ -16,13 +16,19 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.LanternBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.WallBannerBlock;
 import net.minecraft.world.level.block.entity.BannerBlockEntity;
 import net.minecraft.world.level.block.entity.BannerPatternLayers;
 import net.minecraft.world.level.block.entity.BannerPatterns;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -58,12 +64,16 @@ public final class FieldMedicalPostFeature extends SiteFeature {
                                 WBlocks.SCAMONET.get(), WBlocks.WSSANDBAGS.get())
                         : new Palette(WBlocks.WTENTCANVAS_F.get(), WBlocks.WTENTROOF_F.get(),
                                 WBlocks.FCAMONET.get(), WBlocks.WFSANDBAGS.get());
-        buildTent(level, origin, palette);
-        buildStore(level, origin, palette, context.random());
+        // Прорехи и износ зависят от места, но не меняют последовательность генерации лута.
+        boolean tornLeft = (origin.hashCode() & 1) == 0;
+        buildTent(level, origin, palette, tornLeft);
+        buildWard(level, origin);
+        buildEvacuationBay(level, origin, palette, tornLeft);
+        placeMedicalCase(level, origin, context.random());
         return Result.OK;
     }
 
-    private static void buildTent(WorldGenLevel level, BlockPos origin, Palette palette) {
+    private static void buildTent(WorldGenLevel level, BlockPos origin, Palette palette, boolean tornLeft) {
         TentRoofBlock.RampProfile[] profiles = {
                 TentRoofBlock.RampProfile.P1, TentRoofBlock.RampProfile.P2, TentRoofBlock.RampProfile.P3,
                 TentRoofBlock.RampProfile.P3, TentRoofBlock.RampProfile.P2, TentRoofBlock.RampProfile.P1
@@ -74,34 +84,49 @@ public final class FieldMedicalPostFeature extends SiteFeature {
                     .setValue(TentRoofBlock.SIDE, x <= -2 ? TentRoofBlock.RampSide.EAST : TentRoofBlock.RampSide.WEST)
                     .setValue(TentRoofBlock.PROFILE, profiles[x + 4]);
             for (int z = -3; z <= 2; z++) {
-                set(level, origin.offset(x, -1, z), Blocks.SPRUCE_PLANKS.defaultBlockState());
-                // Под козырьком оставлен открытый вход, прореха находится у задней стены.
-                if (!(x == -2 && z <= -2)) {
-                    set(level, origin.offset(x, 2, z), roof);
+                BlockPos pos = origin.offset(x, 0, z);
+                // Смена грунта на доски сама по себе не удаляет траву, попавшую на настил.
+                clearPlants(level, pos);
+                set(level, pos.below(), Blocks.SPRUCE_PLANKS.defaultBlockState());
+                if (x != (tornLeft ? -2 : -3) || z > -2) {
+                    set(level, pos.above(3), roof);
                 }
                 if (x == -4 || x == 1 || z == -3) {
-                    set(level, origin.offset(x, 0, z), canvas);
-                    if (!(z == -3 && (x == -3 || x == -2))) {
-                        set(level, origin.offset(x, 1, z), canvas);
+                    set(level, pos, canvas);
+                    if ((z == -3 && x == -2) || (x == 1 && z == -2)) {
+                        set(level, pos.above(), Blocks.COBWEB.defaultBlockState());
+                    } else if (!(x == -4 && z == 0 || z == -3 && x == -1)) {
+                        set(level, pos.above(), canvas);
                     }
+                    set(level, pos.above(2), Blocks.WHITE_WOOL.defaultBlockState());
                 }
             }
         }
-        BlockState bed = Blocks.WHITE_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.NORTH);
-        for (int x : new int[]{-3, -1}) {
-            set(level, origin.offset(x, 0, -1), bed.setValue(BedBlock.PART, BedPart.FOOT));
-            set(level, origin.offset(x, 0, -2), bed.setValue(BedBlock.PART, BedPart.HEAD));
+        buildFront(level, origin, palette);
+    }
+
+    private static void buildFront(WorldGenLevel level, BlockPos origin, Palette palette) {
+        for (int y = 0; y <= 2; y++) {
+            set(level, origin.offset(-4, y, 2), Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState());
+            set(level, origin.offset(1, y, 2), Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState());
         }
-        set(level, origin.offset(-4, 1, 2), Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState());
-        set(level, origin.offset(1, 1, 2), Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState());
+        BlockState beam = Blocks.SPRUCE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
+        for (int x = -3; x <= 0; x++) {
+            set(level, origin.offset(x, 2, 2), beam);
+        }
+        for (int x = -4; x <= 1; x++) {
+            clearPlants(level, origin.offset(x, 0, 3));
+        }
         set(level, origin.offset(-4, 0, 3), palette.sandbags().defaultBlockState());
-        set(level, origin.offset(-3, 0, 1), Blocks.WHITE_CARPET.defaultBlockState());
-        set(level, origin.offset(-1, 0, 1), Blocks.WHITE_CARPET.defaultBlockState());
-        set(level, origin.offset(0, 0, -1), Blocks.SPRUCE_SLAB.defaultBlockState());
-        set(level, origin.offset(0, 1, -1), Blocks.LANTERN.defaultBlockState()
-                .setValue(LanternBlock.HANGING, true));
-        set(level, origin.offset(-3, 1, -3), Blocks.COBWEB.defaultBlockState());
-        BlockPos bannerPos = origin.offset(1, 1, 3);
+        set(level, origin.offset(-3, 0, 2), palette.sandbags().defaultBlockState());
+        set(level, origin.offset(-3, 1, 2), Blocks.COBWEB.defaultBlockState());
+        set(level, origin.offset(-2, -1, 3), Blocks.PACKED_MUD.defaultBlockState());
+        set(level, origin.offset(-1, -1, 3), Blocks.DIRT_PATH.defaultBlockState());
+        set(level, origin.offset(0, -1, 3), Blocks.COARSE_DIRT.defaultBlockState());
+        buildMedicalBanner(level, origin.offset(1, 2, 3));
+    }
+
+    private static void buildMedicalBanner(WorldGenLevel level, BlockPos bannerPos) {
         set(level, bannerPos, Blocks.WHITE_WALL_BANNER.defaultBlockState()
                 .setValue(WallBannerBlock.FACING, Direction.SOUTH));
         if (level.getBlockEntity(bannerPos) instanceof BannerBlockEntity banner) {
@@ -115,22 +140,75 @@ public final class FieldMedicalPostFeature extends SiteFeature {
         }
     }
 
-    private static void buildStore(WorldGenLevel level, BlockPos origin, Palette palette, RandomSource random) {
+    private static void buildWard(WorldGenLevel level, BlockPos origin) {
+        // Две койки вдоль прохода. Головы примыкают к западной стене.
+        BlockState bed = Blocks.WHITE_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.WEST);
+        for (int z : new int[]{-2, 0}) {
+            set(level, origin.offset(-3, 0, z), bed.setValue(BedBlock.PART, BedPart.HEAD));
+            set(level, origin.offset(-2, 0, z), bed.setValue(BedBlock.PART, BedPart.FOOT));
+        }
+        // Сплошное основание не даёт игре поставить проснувшегося игрока внутрь ширмы.
+        BlockState screen = Blocks.BIRCH_TRAPDOOR.defaultBlockState()
+                .setValue(TrapDoorBlock.FACING, Direction.SOUTH).setValue(TrapDoorBlock.OPEN, true);
+        for (int x = -3; x <= -2; x++) {
+            set(level, origin.offset(x, 0, -1), Blocks.WHITE_WOOL.defaultBlockState());
+            set(level, origin.offset(x, 1, -1), screen);
+        }
+        // Перевязочный стол с чашей и белой салфеткой под фонарём.
+        set(level, origin.offset(0, 0, -2), Blocks.STRIPPED_BIRCH_WOOD.defaultBlockState());
+        set(level, origin.offset(0, 1, -2), Blocks.FLOWER_POT.defaultBlockState());
+        set(level, origin.offset(0, 0, -1), Blocks.SPRUCE_PLANKS.defaultBlockState());
+        set(level, origin.offset(0, 1, -1), Blocks.WHITE_CARPET.defaultBlockState());
+        set(level, origin.offset(0, 2, -1), Blocks.LANTERN.defaultBlockState()
+                .setValue(LanternBlock.HANGING, true));
+    }
+
+    private static void buildEvacuationBay(WorldGenLevel level, BlockPos origin, Palette palette, boolean tornLeft) {
+        // Стойки вынесены за ручки носилок, чтобы ограда не примыкала к ним.
         for (int x = 2; x <= 4; x++) {
-            for (int z = -2; z <= 0; z++) {
-                set(level, origin.offset(x, 2, z), palette.net().defaultBlockState());
-                if (x != 3 && z != -1) {
-                    set(level, origin.offset(x, 0, z), Blocks.SPRUCE_FENCE.defaultBlockState());
-                    set(level, origin.offset(x, 1, z), Blocks.SPRUCE_FENCE.defaultBlockState());
+            for (int z = -3; z <= 2; z++) {
+                BlockPos pos = origin.offset(x, 0, z);
+                clearPlants(level, pos);
+                boolean torn = z == (tornLeft ? 2 : -3) && x < 4;
+                if (!torn) {
+                    set(level, pos.above(2), palette.net().defaultBlockState());
+                }
+                if (x == 4 && (z == -3 || z == 2)) {
+                    set(level, pos, Blocks.SPRUCE_FENCE.defaultBlockState());
+                    set(level, pos.above(), Blocks.SPRUCE_FENCE.defaultBlockState());
                 }
             }
         }
-        set(level, origin.offset(4, 0, -1), Blocks.STRIPPED_SPRUCE_WOOD.defaultBlockState());
-        set(level, origin.offset(2, 0, -1), palette.sandbags().defaultBlockState());
-        set(level, origin.offset(3, -1, 0), Blocks.SPRUCE_PLANKS.defaultBlockState());
-        set(level, origin.offset(3, 0, -1), Blocks.SPRUCE_SLAB.defaultBlockState());
-        // Внутри палатки у изножья койки, под светом подвесного фонаря.
-        BlockPos chestPos = origin.offset(0, 0, 0);
+        set(level, origin.offset(2, 0, -2), palette.sandbags().defaultBlockState());
+        set(level, origin.offset(2, 1, -2), Blocks.COBWEB.defaultBlockState());
+        for (int z = -1; z <= 0; z++) {
+            Direction end = z == -1 ? Direction.NORTH : Direction.SOUTH;
+            BlockPos cot = origin.offset(3, 0, z);
+            set(level, cot, Blocks.SPRUCE_STAIRS.defaultBlockState()
+                    .setValue(StairBlock.HALF, Half.TOP).setValue(StairBlock.FACING, end));
+            set(level, cot.above(), Blocks.WHITE_CARPET.defaultBlockState());
+            set(level, cot.relative(end), Blocks.OAK_FENCE_GATE.defaultBlockState()
+                    .setValue(FenceGateBlock.FACING, end.getOpposite()).setValue(FenceGateBlock.OPEN, true));
+        }
+        clearPlants(level, origin.offset(3, 0, 3));
+        for (int z = 2; z <= 3; z++) {
+            set(level, origin.offset(3, -1, z), Blocks.DIRT_PATH.defaultBlockState());
+        }
+        set(level, origin.offset(2, -1, 2), Blocks.COARSE_DIRT.defaultBlockState());
+        set(level, origin.offset(2, 0, 2), Blocks.WHITE_CARPET.defaultBlockState());
+    }
+
+    /** Весь объём уже проверен в CampsiteGround.check до начала строительства. */
+    private static void clearPlants(WorldGenLevel level, BlockPos pos) {
+        for (int y = 1; y >= 0; y--) {
+            BlockPos cell = pos.above(y);
+            if (!level.isEmptyBlock(cell)) {
+                set(level, cell, Blocks.AIR.defaultBlockState());
+            }
+        }
+    }
+
+    private static void placeMedicalCase(WorldGenLevel level, BlockPos chestPos, RandomSource random) {
         set(level, chestPos, Style.MEDICAL.facing(Direction.SOUTH));
         if (level.getBlockEntity(chestPos) instanceof wSupplyCrateBlockEntity chest) {
             chest.setLootTable(LOOT, random.nextLong());

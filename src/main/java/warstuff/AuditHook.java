@@ -41,15 +41,20 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.LanternBlock;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.Rotation;
@@ -1117,7 +1122,7 @@ public final class AuditHook {
         boolean registered = BuiltInRegistries.FEATURE.containsKey(id)
                 && registries.registryOrThrow(Registries.CONFIGURED_FEATURE).containsKey(id)
                 && registries.registryOrThrow(Registries.PLACED_FEATURE).containsKey(id);
-        BlockPos origin = nearSpawn(156, 28);
+        BlockPos origin = landFixture(156, 28);
         forceChunks(origin.offset(-5, 0, -5), origin.offset(5, 0, 5));
         clearBox(origin, -4, 4, 0, 3, -3, 3);
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-4, -1, -3), origin.offset(4, -1, 3))) {
@@ -1126,7 +1131,7 @@ public final class AuditHook {
         var feature = WFeatures.FIELD_MEDICAL_POST.get();
         var context = new FeaturePlaceContext<>(Optional.empty(), level, level.getChunkSource().getGenerator(),
                 RandomSource.create(350), origin, NoneFeatureConfiguration.INSTANCE);
-        BlockPos obstruction = origin.offset(-2, 2, 0);
+        BlockPos obstruction = origin.offset(-2, 3, 0);
         BlockPos chestPos = origin;
         level.setBlock(obstruction, Blocks.RED_WOOL.defaultBlockState(), Block.UPDATE_CLIENTS);
         boolean blocked = !feature.place(context)
@@ -1134,13 +1139,14 @@ public final class AuditHook {
                 && level.getBlockState(chestPos).isAir()
                 && level.getBlockState(origin.offset(-3, -1, 0)).is(Blocks.GRASS_BLOCK);
         level.setBlock(obstruction, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        BlockPos trail = origin.offset(-1, 0, 3);
+        level.setBlock(trail, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
+        boolean wet = !feature.place(context) && level.getBlockState(trail).is(Blocks.WATER)
+                && level.isEmptyBlock(chestPos) && level.getBlockState(origin.below()).is(Blocks.GRASS_BLOCK);
+        level.setBlock(trail, Blocks.SNOW.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(origin.offset(-1, 0, -1), Blocks.SHORT_GRASS.defaultBlockState(), Block.UPDATE_CLIENTS);
         boolean placed = feature.place(context);
-        BlockPos lampPos = origin.offset(0, 1, -1);
-        BlockState lamp = level.getBlockState(lampPos);
-        boolean layout = countBlock(origin, -4, 4, 0, 3, -3, 3, Blocks.WHITE_BED) == 4
-                && level.getBlockState(origin.offset(1, 1, 3)).is(Blocks.WHITE_WALL_BANNER)
-                && level.getBlockState(chestPos.above()).isAir()
-                && lamp.is(Blocks.LANTERN) && lamp.canSurvive(level, lampPos);
+        boolean layout = checkMedicalLayout(origin);
         boolean loot = false;
         if (level.getBlockEntity(chestPos) instanceof wSupplyCrateBlockEntity chest
                 && caseAt(chestPos, Direction.SOUTH, Style.MEDICAL)
@@ -1158,9 +1164,53 @@ public final class AuditHook {
                     && (items.contains(WItems.BIG_MEDKIT.get()) || items.contains(WItems.PAINKILLER.get())
                     || items.contains(WItems.MRE.get()));
         }
-        System.out.println("WARSTUFF-AUDIT smoke field_medical_post " + (registered && blocked && placed && layout && loot)
-                + " (feature=" + registered + ", blocked=" + blocked + ", placed=" + placed
+        System.out.println("WARSTUFF-AUDIT smoke field_medical_post " + (registered && blocked && wet && placed && layout && loot)
+                + " (feature=" + registered + ", blocked=" + blocked + ", wet=" + wet + ", placed=" + placed
                 + ", layout=" + layout + ", loot=" + loot + ")");
+    }
+
+    private static boolean checkMedicalLayout(BlockPos origin) {
+        boolean beds = countBlock(origin, -4, 4, 0, 3, -3, 3, Blocks.WHITE_BED) == 4
+                && isMedicalBed(origin, -2) && isMedicalBed(origin, 0)
+                && BlockPos.betweenClosedStream(origin.offset(-3, 0, -1), origin.offset(-2, 0, -1))
+                .allMatch(pos -> level.getBlockState(pos).is(Blocks.WHITE_WOOL)
+                        && level.getBlockState(pos.above()).is(Blocks.BIRCH_TRAPDOOR)
+                        && level.getBlockState(pos.above()).getValue(TrapDoorBlock.OPEN));
+        boolean paths = BlockPos.betweenClosedStream(origin.offset(-1, 0, -2), origin.offset(-1, 1, 3))
+                .allMatch(level::isEmptyBlock)
+                && BlockPos.betweenClosedStream(origin.offset(-2, 0, 1), origin.offset(0, 1, 3))
+                .allMatch(level::isEmptyBlock) && level.isEmptyBlock(origin.above());
+        BlockPos bannerPos = origin.offset(1, 2, 3);
+        boolean banner = level.getBlockState(bannerPos).is(Blocks.WHITE_WALL_BANNER)
+                && level.getBlockState(bannerPos).canSurvive(level, bannerPos)
+                && level.getBlockEntity(bannerPos) instanceof BannerBlockEntity be
+                && be.getPatterns().layers().size() == 2
+                && be.getPatterns().layers().stream().allMatch(layer -> layer.color() == DyeColor.RED);
+        BlockPos lampPos = origin.offset(0, 2, -1);
+        BlockState lamp = level.getBlockState(lampPos);
+        boolean dressing = lamp.is(Blocks.LANTERN) && lamp.getValue(LanternBlock.HANGING)
+                && lamp.canSurvive(level, lampPos) && level.getBlockState(lampPos.below()).is(Blocks.WHITE_CARPET)
+                && level.getBlockState(origin.offset(0, 1, -2)).is(Blocks.FLOWER_POT);
+        boolean stretcher = countBlock(origin, 3, 3, 1, 1, -1, 0, Blocks.WHITE_CARPET) == 2
+                && countBlock(origin, 3, 3, 0, 0, -1, 0, Blocks.SPRUCE_STAIRS) == 2
+                && isStretcherHandle(origin.offset(3, 0, -2), Direction.SOUTH)
+                && isStretcherHandle(origin.offset(3, 0, 1), Direction.NORTH);
+        return beds && paths && banner && dressing && stretcher;
+    }
+
+    private static boolean isStretcherHandle(BlockPos pos, Direction facing) {
+        BlockState state = level.getBlockState(pos);
+        return state.is(Blocks.OAK_FENCE_GATE) && state.getValue(FenceGateBlock.OPEN)
+                && state.getValue(FenceGateBlock.FACING) == facing
+                && level.isEmptyBlock(pos.east());
+    }
+
+    private static boolean isMedicalBed(BlockPos origin, int z) {
+        BlockState head = level.getBlockState(origin.offset(-3, 0, z));
+        BlockState foot = level.getBlockState(origin.offset(-2, 0, z));
+        return head.is(Blocks.WHITE_BED) && head.getValue(BedBlock.PART) == BedPart.HEAD
+                && foot.is(Blocks.WHITE_BED) && foot.getValue(BedBlock.PART) == BedPart.FOOT
+                && head.getValue(BedBlock.FACING) == Direction.WEST && foot.getValue(BedBlock.FACING) == Direction.WEST;
     }
 
     private static void checkSupplyPost() {
