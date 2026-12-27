@@ -1,12 +1,18 @@
 <img src="docs/images/warstuff.png" alt="WarStuff 3.6.0 • Minecraft 1.21.1 • NeoForge" width="100%">
 
-<p align="center"><b><a href="https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/files/all">Файлы на CurseForge</a> · <a href="#установка">Установка</a> · <a href="#три-листа-одна-карта">Как собрать карту</a> · <a href="https://github.com/daniil308zuev-dev/warstuff/issues">Сообщить об ошибке</a></b></p>
+<p align="center"><b><a href="https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/files/all">Файлы на CurseForge</a> · <a href="#установка">Установка</a> · <a href="#три-листа-одна-карта">Как собрать карту</a> · <a href="https://github.com/daniil308zuev-dev/warstuff/issues">Идеи и отзывы</a></b></p>
 
 **Русский** · [English](README.en.md)
 
 **В палатке остался обрывок приказа. В обломках вертолёта лежит полётный журнал. Радиосигнал идёт из-под земли.** В WarStuff можно найти девять видов заброшенных военных объектов. Соберите разведкарту, поймайте сигнал и отыщите вход в подземный комплекс.
 
 <img src="docs/images/field-radio.png" alt="Разведкарта в левой руке, полевой радиоприёмник в правой, на горизонте радиовышка" width="100%">
+
+### Спустя десять лет
+
+Привет, я **ginnadezons**. Первую версию [WarStuff для Minecraft 1.7.10](https://github.com/CapitanDeadLuft/-WarStuff-MilitaryMod) мы сделали вместе с другом. Спустя десять лет я вернулся к моду и продолжаю его развивать.
+
+В реворке для 1.21.1 остались наши палатки и маскировочные сети. А ещё мне хотелось, чтобы обычный поход за припасами мог обернуться целым приключением. Утром вы находите в ящике обрывок приказа, а к ночи уже стоите у края тёмной шахты с фонариком в руке.
 
 <img src="docs/images/line-order.png" alt="Разделитель, приказ" width="100%">
 
@@ -72,13 +78,22 @@
 ## Установка
 
 1. Установите **Java 21** и [NeoForge для Minecraft 1.21.1](https://neoforged.net/). Проверено на **21.1.268**.
-2. В [файлах на CurseForge](https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/files/all) ищите `warstuff-3.6.0.jar`. Если доступна только 1.7.10, соберите мод из исходников по инструкции ниже. Старый файл предназначен для Forge 1.7.10.
+2. В [файлах на CurseForge](https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/files/all) ищите `warstuff-3.6.0.jar`. Если доступна только 1.7.10, версию 3.6.0 можно собрать из исходников. Старый файл предназначен для Forge 1.7.10.
 3. Положите JAR в папку `mods`. На сервере и у всех игроков должна стоять одна версия мода. Сделайте резервную копию мира. Новые постройки ищите в ещё не исследованных чанках.
 
-## Как поучаствовать
+<details>
+<summary>Сборка из исходников</summary>
 
-Установите **JDK 21** и укажите путь в `JAVA_HOME`. Для сборки запустите `.\gradlew.bat build` в Windows или `./gradlew build` в Linux и macOS. Готовый файл появится в `build/libs/`. Задача `runClient` запускает клиент для разработки.
+Запустите `.\gradlew.bat build` в Windows или `./gradlew build` в Linux и macOS. Готовый файл появится в `build/libs/`.
 
-[Расскажите о находке или идее](https://github.com/daniil308zuev-dev/warstuff/issues/new). Для ошибки укажите версии игры и загрузчика и опишите, как её повторить. Хотите улучшить планировку лагеря, поправить перевод или починить механику? Сделайте форк и [откройте pull request](https://github.com/daniil308zuev-dev/warstuff/compare). Добавьте шаги проверки, а для визуальных правок приложите скриншот.
+</details>
 
-**WarStuff 3.6.0** развивает **ginnadezons**. Авторы [оригинала для Minecraft 1.7.10](https://github.com/CapitanDeadLuft/-WarStuff-MilitaryMod) · **bbProgrammer** и **estplayer**. Исходники и изменения доступны по [GNU AGPLv3](LICENSE).
+## Каким вы хотите видеть WarStuff?
+
+Если вы играли ещё на 1.7.10, что вам больше всего запомнилось? Если начали недавно, расскажите, как прошла первая вылазка. Какой предмет так и остался лежать в сундуке? А чего вам не хватило в пути?
+
+[Оставьте отзыв на CurseForge](https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/comments) или [предложите идею на GitHub](https://github.com/daniil308zuev-dev/warstuff/issues/new). Можно в двух словах, со скриншотом или целой историей. Я читаю ваши отзывы и учитываю пожелания, когда решаю, что изменить в следующем обновлении.
+
+Если уже придумали свой вариант постройки, нарисовали текстуру или исправили ошибку, [присылайте изменения](https://github.com/daniil308zuev-dev/warstuff/compare). Буду рад посмотреть, как WarStuff выглядит в ваших мирах.
+
+**ginnadezons** · [Исходный код под GNU AGPLv3](LICENSE)

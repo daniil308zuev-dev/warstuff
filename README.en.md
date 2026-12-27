@@ -1,12 +1,18 @@
 <img src="docs/images/warstuff.png" alt="WarStuff 3.6.0 • Minecraft 1.21.1 • NeoForge" width="100%">
 
-<p align="center"><b><a href="https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/files/all">Files on CurseForge</a> · <a href="#installation">Installation</a> · <a href="docs/FIELD-GUIDE.md">Field guide</a> · <a href="https://github.com/daniil308zuev-dev/warstuff/issues">Report a bug</a></b></p>
+<p align="center"><b><a href="https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/files/all">Files on CurseForge</a> · <a href="#installation">Installation</a> · <a href="docs/FIELD-GUIDE.md">Field guide</a> · <a href="https://github.com/daniil308zuev-dev/warstuff/issues">Ideas and feedback</a></b></p>
 
 [Русский](README.md) · **English**
 
 **A torn order in a tent. A flight log in a wreck. A signal under your feet.** WarStuff turns a survival trip into a search for nine abandoned military sites. Read what the last patrol left behind, piece together a reconnaissance map and follow a radio signal to a buried entrance.
 
 <img src="docs/images/field-radio.png" alt="Looking for a radio tower with the recon map and a field radio in hand" width="100%">
+
+### Ten years later
+
+Hi, I’m **ginnadezons**. A friend and I made the first [WarStuff for Minecraft 1.7.10](https://github.com/CapitanDeadLuft/-WarStuff-MilitaryMod) together. Ten years later, I’m back and working on the mod again.
+
+This rework for 1.21.1 keeps the tents and camouflage nets we started with. What I wanted to add was a reason to venture beyond camp. You leave to find supplies, come across someone’s orders in a crate and end up at the edge of a dark shaft with a flashlight in your hand.
 
 <img src="docs/images/line-order.png" alt="Section divider, order" width="100%">
 
@@ -72,13 +78,23 @@ Deploy a tent or bunker and pack it up again before heading out. Combine camoufl
 ## Installation
 
 1. Install **Java 21** and [NeoForge for Minecraft 1.21.1](https://neoforged.net/). Tested with **21.1.268**.
-2. Check [CurseForge Files](https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/files/all) for `warstuff-3.6.0.jar`. If only 1.7.10 is listed, use the source build below. The legacy file is for Forge 1.7.10.
+2. Check [CurseForge Files](https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/files/all) for `warstuff-3.6.0.jar`. If only 1.7.10 is listed, you can build 3.6.0 from source. The legacy file is for Forge 1.7.10.
 3. Put the JAR in `mods`. Use the same version on the server and every client. Back up existing worlds and travel to new chunks for structures.
 
-## Build and contribute
+<a id="build-and-contribute"></a>
+<details>
+<summary>Build from source</summary>
 
-With **JDK 21** set as `JAVA_HOME`, run `./gradlew build` on Linux or macOS, or `.\gradlew.bat build` on Windows. Find the mod in `build/libs/`. Launch a development client with the `runClient` task.
+Run `.\gradlew.bat build` on Windows or `./gradlew build` on Linux or macOS. The JAR will be in `build/libs/`.
 
-[Report a bug or suggest a feature](https://github.com/daniil308zuev-dev/warstuff/issues/new) with your game and loader versions. Have a fix, a translation or a better camp layout? Fork the repository and [open a pull request](https://github.com/daniil308zuev-dev/warstuff/compare) with a short test plan. For visual changes, include a screenshot.
+</details>
 
-**WarStuff 3.6.0** by **ginnadezons**. Based on [WarStuff for Minecraft 1.7.10](https://github.com/CapitanDeadLuft/-WarStuff-MilitaryMod) by **bbProgrammer** and **estplayer**. Source and modifications are available under [GNU AGPLv3](LICENSE).
+## What would you like to see in WarStuff?
+
+If you played on 1.7.10, what do you remember most? If you just started, tell me about your first trip out of camp. Which clue led you to the base? What gear did you leave in the chest? What do you wish you could pack for the next trip?
+
+[Leave a comment on CurseForge](https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/comments) or [share an idea on GitHub](https://github.com/daniil308zuev-dev/warstuff/issues/new). A few words, a screenshot or a whole story are all welcome. I read your feedback and use it to decide what to work on next.
+
+Already built a different layout, drawn a texture or fixed a bug? [Send a pull request](https://github.com/daniil308zuev-dev/warstuff/compare). I’d love to see what WarStuff looks like in your world.
+
+**ginnadezons** · [Source code under GNU AGPLv3](LICENSE)
