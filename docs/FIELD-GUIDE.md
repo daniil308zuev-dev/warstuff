@@ -1,6 +1,6 @@
 # WarStuff 3.6.0 field guide
 
-[Home](../README.en.md) · [Русский](../README.md) · [Files](https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/files/all)
+[Home](../README.md) · [Русский](../README.ru.md) · [Files](https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/files/all)
 
 <img src="images/field-radio.png" width="100%" alt="Recon map and field radio facing a distant tower">
 

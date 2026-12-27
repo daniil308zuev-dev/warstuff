@@ -1,99 +1,100 @@
 <img src="docs/images/warstuff.png" alt="WarStuff 3.6.0 • Minecraft 1.21.1 • NeoForge" width="100%">
 
-<p align="center"><b><a href="https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/files/all">Файлы на CurseForge</a> · <a href="#установка">Установка</a> · <a href="#три-листа-одна-карта">Как собрать карту</a> · <a href="https://github.com/daniil308zuev-dev/warstuff/issues">Идеи и отзывы</a></b></p>
+<p align="center"><b><a href="https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/files/all">Files on CurseForge</a> · <a href="#installation">Installation</a> · <a href="docs/FIELD-GUIDE.md">Field guide</a> · <a href="https://github.com/daniil308zuev-dev/warstuff/issues">Ideas and feedback</a></b></p>
 
-**Русский** · [English](README.en.md)
+**English** · [Русский](README.ru.md)
 
-**В палатке остался обрывок приказа. В обломках вертолёта лежит полётный журнал. Радиосигнал идёт из-под земли.** В WarStuff можно найти девять видов заброшенных военных объектов. Соберите разведкарту, поймайте сигнал и отыщите вход в подземный комплекс.
+**A torn order in a tent. A flight log in a wreck. A signal under your feet.** WarStuff turns a survival trip into a search for nine abandoned military sites. Read what the last patrol left behind, piece together a reconnaissance map and follow a radio signal to a buried entrance.
 
-<img src="docs/images/field-radio.png" alt="Разведкарта в левой руке, полевой радиоприёмник в правой, на горизонте радиовышка" width="100%">
+<img src="docs/images/field-radio.png" alt="Looking for a radio tower with the recon map and a field radio in hand" width="100%">
 
-### Спустя десять лет
+### Ten years later
 
-Привет, я **ginnadezons**. Первую версию [WarStuff для Minecraft 1.7.10](https://github.com/CapitanDeadLuft/-WarStuff-MilitaryMod) мы сделали вместе с другом. Спустя десять лет я вернулся к моду и продолжаю его развивать.
+Hi, I’m **ginnadezons**. A friend and I made the first [WarStuff for Minecraft 1.7.10](https://github.com/CapitanDeadLuft/-WarStuff-MilitaryMod) together. Ten years later, I’m back and working on the mod again.
 
-В реворке для 1.21.1 остались наши палатки и маскировочные сети. А ещё мне хотелось, чтобы обычный поход за припасами мог обернуться целым приключением. Утром вы находите в ящике обрывок приказа, а к ночи уже стоите у края тёмной шахты с фонариком в руке.
+This rework for 1.21.1 keeps the tents and camouflage nets we started with. What I wanted to add was a reason to venture beyond camp. You leave to find supplies, come across someone’s orders in a crate and end up at the edge of a dark shaft with a flashlight in your hand.
 
-<img src="docs/images/line-order.png" alt="Разделитель, приказ" width="100%">
+<img src="docs/images/line-order.png" alt="Section divider, order" width="100%">
 
-## По следам патруля
+## Pick up the trail
 
-Загляните в палатку **заброшенного лагеря**. Если в походном кофре лежит обрывок приказа, прочитайте его. Он укажет, где искать блокпост. Там можно найти маршрут патруля к сбитому вертолёту. Осмотрите грузовой отсек. Из полётного журнала вы узнаете, куда экипаж держал курс.
+Start at an **abandoned camp**. Open the field case and read any papers you find. A torn order points to a checkpoint. Search it for a patrol route, then look for a downed helicopter. Its cargo hold may have the flight log that leads to the base.
 
-| [<img src="docs/images/checkpoint.png" alt="У шлагбаума на блокпосту" width="100%">](docs/images/checkpoint.png) | [<img src="docs/images/wreck.png" alt="Сбитый вертолёт. Проверьте грузовой отсек" width="100%">](docs/images/wreck.png) |
+| [<img src="docs/images/checkpoint.png" alt="Beyond the checkpoint barrier" width="100%">](docs/images/checkpoint.png) | [<img src="docs/images/wreck.png" alt="Search the wreck’s cargo hold" width="100%">](docs/images/wreck.png) |
 | :---: | :---: |
-| У шлагбаума на блокпосту | Сбитый вертолёт. Проверьте грузовой отсек |
+| Beyond the checkpoint barrier | Search the wreck’s cargo hold |
 
-По пути пополните запас бинтов в **полевом медпункте**. На **посту снабжения** ищите детектор замаскированного бункера и журнал связиста с наводкой на радиовышку. На **военной базе** первым делом загляните в штаб. Если наткнётесь на любой из этих объектов раньше, карта учтёт находку.
+Stop at the **field hospital** for medical supplies. Search a **supply post** for a bunker locator or a lead on the radio tower. At base HQ, look for an officer’s case. You can discover every site on your own, in any order.
 
-| [<img src="docs/images/medical.png" alt="Медицинский ящик у койки" width="100%">](docs/images/medical.png) | [<img src="docs/images/base.png" alt="Военная база с высоты" width="100%">](docs/images/base.png) |
+| [<img src="docs/images/medical.png" alt="Supplies beside the field cot" width="100%">](docs/images/medical.png) | [<img src="docs/images/base.png" alt="The abandoned military base" width="100%">](docs/images/base.png) |
 | :---: | :---: |
-| Медицинский ящик у койки | Военная база с высоты |
+| Supplies beside the field cot | The abandoned military base |
 
-<img src="docs/images/line-reconmap.png" alt="Разделитель, карта" width="100%">
+<img src="docs/images/line-reconmap.png" alt="Section divider, reconmap" width="100%">
 
-## Три листа, одна карта
+## Three papers, one map
 
-<img src="docs/images/assembly.png" alt="Топооснова, разведданные и схема офицера складываются в разведывательную карту" width="100%">
+<img src="docs/images/assembly.png" alt="Terrain sheet plus recon data plus officer’s plan make a reconnaissance map at a cartography table" width="100%">
 
-Найдите **топооснову** на блокпосту или посту снабжения, **разведданные** в обломках вертолёта и **схему офицера** в штабе базы. Возьмите любой лист в основную руку и нажмите ПКМ по столу картографа. На экране появится список недостающих частей.
+Find the **terrain sheet** at a checkpoint or supply post, **recon data** in the wreck and the **officer’s plan** at base HQ. Right-click a cartography table with any sheet in your main hand. The table tells you which ones are missing.
 
-Читайте документы сразу. Разведданные сохранятся до сборки карты. Красный **?** показывает примерный район поиска. Подойдите к объекту, чтобы на карте появилась точная отметка. Счётчик **9/9** заполнится, когда вы обнаружите все виды построек.
+Read notes as soon as you find them. Your discoveries carry over when you assemble the map. A red **?** narrows the search. Walk up to the actual site to turn the clue into a permanent marker.
 
-| [<img src="docs/images/map-kit.png" alt="Проверка листов на столе картографа" width="100%">](docs/images/map-kit.png) | [<img src="docs/images/recon-map.png" alt="Так выглядит полностью разведанная карта" width="100%">](docs/images/recon-map.png) |
+| [<img src="docs/images/map-kit-en.png" alt="Check the three sheets at the table" width="100%">](docs/images/map-kit-en.png) | [<img src="docs/images/recon-map-en.png" alt="A completed map with all nine types of site" width="100%">](docs/images/recon-map-en.png) |
 | :---: | :---: |
-| Проверка листов на столе картографа | Так выглядит полностью разведанная карта |
+| Check the three sheets at the table | A completed map with all nine types of site |
 
-<img src="docs/images/line-binoculars.png" alt="Разделитель, бинокль" width="100%">
+<img src="docs/images/line-binoculars.png" alt="Section divider, binoculars" width="100%">
 
-## Успеть до темноты
+## Find the hatch before dark
 
-<img src="docs/images/equipment.png" alt="Военный бинокль, полевой радиоприёмник, тактический фонарик и ПНВ" width="100%">
+<img src="docs/images/equipment.png" alt="Military binoculars, field radio, flashlight and night vision goggles" width="100%">
 
-- **Бинокль** приближает от 2× до 12×. Удерживайте ПКМ и крутите колёсико. Если в инвентаре есть карта, нажмите **B**, чтобы отметить цель.
-- **Радиоприёмник** лежит в аппаратной радиовышки. Нажмите ПКМ для замера, пройдите немного и повторите. Когда загорятся все пять делений, ищите в траве медный люк.
-- **Фонарик** освещает участок под прицелом. Возьмите его в свободную руку и проверьте, что внизу шахты.
-- **ПНВ** можно найти в подземной мастерской. Наденьте прибор вместо шлема и нажмите **N**, чтобы опустить оптику.
+- **Binoculars**. Hold right-click and scroll from 2× to 12×. With a map in your inventory, press **B** to mark a target.
+- **Field radio**. Retrieve it from the radio tower and right-click for a bearing. Check again as you move. At five bars, look for a copper hatch.
+- **Field flashlight**. Light up the shaft with a focused beam. Use either hand so you can keep the map out.
+- **Night vision**. Search the underground workshop. Equip the goggles in your helmet slot and press **N** to lower them.
 
-| [<img src="docs/images/binoculars.png" alt="Радиовышка через дальномер бинокля" width="100%">](docs/images/binoculars.png) | [<img src="docs/images/night-vision.png" alt="Подземный комплекс в режиме ночного видения" width="100%">](docs/images/night-vision.png) |
+| [<img src="docs/images/binoculars.png" alt="The tower through the rangefinder" width="100%">](docs/images/binoculars.png) | [<img src="docs/images/night-vision.png" alt="Inside the complex with night vision" width="100%">](docs/images/night-vision.png) |
 | :---: | :---: |
-| Радиовышка через дальномер бинокля | Подземный комплекс в режиме ночного видения |
+| The tower through the rangefinder | Inside the complex with night vision |
 
-<img src="docs/images/line-mre.png" alt="Разделитель, сухпаёк" width="100%">
+<img src="docs/images/line-mre.png" alt="Section divider, mre" width="100%">
 
-## Припасы с воздуха
+## Call in supplies
 
-<img src="docs/images/resupply.png" alt="Сигнальный пистолет вызывает сброс ящика с припасами на парашюте" width="100%">
+<img src="docs/images/resupply.png" alt="A flare gun calls in a parachute crate with food, first aid and other supplies" width="100%">
 
-В выживании ракетница встречается **только в заброшенных лагерях**. Одной хватит на один выстрел. Выйдите под открытое небо и нажмите ПКМ. После красной вспышки вы услышите самолёт. Проследите за парашютом до земли и откройте ящик. Внутри могут оказаться сухпайки, медикаменты, фляга и гранаты.
+In survival, **flare guns are only found in abandoned camps**. Each shot uses one. Fire under open sky, listen for the plane and follow the parachute down. Open the crate for a mix of rations, medical supplies and equipment.
 
-<img src="docs/images/line-fhelmet.png" alt="Разделитель, шлем" width="100%">
+<img src="docs/images/line-fhelmet.png" alt="Section divider, fhelmet" width="100%">
 
-## Свой лагерь
+## Set up a forward camp
 
-<img src="docs/images/survival.png" alt="Боевой нож, гранаты, коктейль Молотова, противогаз и лесная броня" width="100%">
+<img src="docs/images/survival.png" alt="Combat knife, grenades, Molotov cocktail, gas mask and forest armor" width="100%">
 
-Разверните палатку или бункер, прикройте вход маскировочной сетью и поставьте баррикады. Перед следующим переходом лагерь можно свернуть. Для леса, пустыни и снега есть свои комплекты брони. В дорогу возьмите флягу, бинты и дымовую гранату на случай, если придётся отступать. В моде **41 достижение**, в том числе скрытые.
+Deploy a tent or bunker and pack it up again before heading out. Combine camouflage nets and barricades with forest, snow or desert armor. Carry smoke grenades for cover, a canteen for the road and a field dressing for the next encounter. **41 advancements** give your group goals beyond the first expedition.
 
-## Установка
+## Installation
 
-1. Установите **Java 21** и [NeoForge для Minecraft 1.21.1](https://neoforged.net/). Проверено на **21.1.268**.
-2. В [файлах на CurseForge](https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/files/all) ищите `warstuff-3.6.0.jar`. Если доступна только 1.7.10, версию 3.6.0 можно собрать из исходников. Старый файл предназначен для Forge 1.7.10.
-3. Положите JAR в папку `mods`. На сервере и у всех игроков должна стоять одна версия мода. Сделайте резервную копию мира. Новые постройки ищите в ещё не исследованных чанках.
+1. Install **Java 21** and [NeoForge for Minecraft 1.21.1](https://neoforged.net/). Tested with **21.1.268**.
+2. Check [CurseForge Files](https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/files/all) for `warstuff-3.6.0.jar`. If only 1.7.10 is listed, you can build 3.6.0 from source. The legacy file is for Forge 1.7.10.
+3. Put the JAR in `mods`. Use the same version on the server and every client. Back up existing worlds and travel to new chunks for structures.
 
+<a id="build-and-contribute"></a>
 <details>
-<summary>Сборка из исходников</summary>
+<summary>Build from source</summary>
 
-Запустите `.\gradlew.bat build` в Windows или `./gradlew build` в Linux и macOS. Готовый файл появится в `build/libs/`.
+Run `.\gradlew.bat build` on Windows or `./gradlew build` on Linux or macOS. The JAR will be in `build/libs/`.
 
 </details>
 
-## Каким вы хотите видеть WarStuff?
+## What would you like to see in WarStuff?
 
-Если вы играли ещё на 1.7.10, что вам больше всего запомнилось? Если начали недавно, расскажите, как прошла первая вылазка. Какой предмет так и остался лежать в сундуке? А чего вам не хватило в пути?
+If you played on 1.7.10, what do you remember most? If you just started, tell me about your first trip out of camp. Which clue led you to the base? What gear did you leave in the chest? What do you wish you could pack for the next trip?
 
-[Оставьте отзыв на CurseForge](https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/comments) или [предложите идею на GitHub](https://github.com/daniil308zuev-dev/warstuff/issues/new). Можно в двух словах, со скриншотом или целой историей. Я читаю ваши отзывы и учитываю пожелания, когда решаю, что изменить в следующем обновлении.
+[Leave a comment on CurseForge](https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/comments) or [share an idea on GitHub](https://github.com/daniil308zuev-dev/warstuff/issues/new). A few words, a screenshot or a whole story are all welcome. I read your feedback and use it to decide what to work on next.
 
-Если уже придумали свой вариант постройки, нарисовали текстуру или исправили ошибку, [присылайте изменения](https://github.com/daniil308zuev-dev/warstuff/compare). Буду рад посмотреть, как WarStuff выглядит в ваших мирах.
+Already built a different layout, drawn a texture or fixed a bug? [Send a pull request](https://github.com/daniil308zuev-dev/warstuff/compare). I’d love to see what WarStuff looks like in your world.
 
-**ginnadezons** · [Исходный код под GNU AGPLv3](LICENSE)
+**ginnadezons** · [Source code under GNU AGPLv3](LICENSE)
