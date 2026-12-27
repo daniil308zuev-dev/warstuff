@@ -66,6 +66,7 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.WallBannerBlock;
@@ -1669,12 +1670,22 @@ public final class AuditHook {
                 && registries.registryOrThrow(Registries.PLACED_FEATURE).containsKey(id);
         BlockPos origin = landFixture(340, 67);
         forceChunks(origin.offset(-8, 0, -8), origin.offset(8, 0, 8));
+        var rotations = java.util.EnumSet.noneOf(Rotation.class);
+        boolean ok = registered;
+        for (long seed : new long[]{784, 2832, 4880, 6928}) {
+            Rotation rotation = Rotation.getRandom(RandomSource.create(seed));
+            rotations.add(rotation);
+            ok &= checkTowerRotation(origin, seed, rotation);
+        }
+        System.out.println("WARSTUFF-AUDIT smoke radio_tower " + (ok && rotations.size() == Rotation.values().length)
+                + " (feature=" + registered + ", rotations=" + rotations.size() + ")");
+    }
+
+    private static boolean checkTowerRotation(BlockPos origin, long seed, Rotation rotation) {
         clearBox(origin, -7, 7, 0, 23, -7, 7);
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-7, -1, -7), origin.offset(7, -1, 7))) {
             level.setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
-        long seed = 4096;
-        Rotation rotation = Rotation.getRandom(RandomSource.create(seed));
         var feature = WFeatures.RADIO_TOWER.get();
         var generator = level.getChunkSource().getGenerator();
         BlockPos tip = origin.offset(new BlockPos(-4, 19, 0).rotate(rotation));
@@ -1698,6 +1709,11 @@ public final class AuditHook {
         level.setBlock(access, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
         level.setBlock(access.above(), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
         level.setBlock(approach, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+        boolean downhill = rotation == Rotation.NONE || rotation == Rotation.CLOCKWISE_90;
+        if (downhill) {
+            level.setBlock(approach.above(), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+            level.setBlock(approach.above(2), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
         boolean placed = feature.place(new FeaturePlaceContext<>(Optional.empty(), level, generator,
                 RandomSource.create(seed), origin, NoneFeatureConfiguration.INSTANCE));
         BlockPos base = origin.above(2);
@@ -1716,6 +1732,28 @@ public final class AuditHook {
                 && level.getBlockState(platform).is(Blocks.WAXED_WEATHERED_COPPER_GRATE)
                 && level.getBlockState(platform.above()).isAir() && level.getBlockState(platform.above(2)).isAir()
                 && level.getBlockState(doorway.above(2)).isAir() && level.getBlockState(doorway.above(3)).isAir();
+        boolean cable = level.getBlockState(base.offset(new BlockPos(-4, 5, -1).rotate(rotation)))
+                .is(WBlocks.WREINFORCEDIRON.get())
+                && level.getBlockState(base.offset(new BlockPos(4, 5, -1).rotate(rotation)))
+                        .is(Blocks.WAXED_EXPOSED_CUT_COPPER);
+        for (int x = -3; x <= 3; x++) {
+            BlockState link = level.getBlockState(base.offset(new BlockPos(x, 5, -1).rotate(rotation)));
+            cable &= link.is(Blocks.CHAIN)
+                    && link.getValue(RotatedPillarBlock.AXIS) == rotation.rotate(Direction.EAST).getAxis();
+        }
+        boolean rack = level.getBlockState(base.offset(new BlockPos(4, 1, 0).rotate(rotation)))
+                .is(WBlocks.WCARBONWALLINGGRAY.get())
+                && level.getBlockState(base.offset(new BlockPos(4, 2, -1).rotate(rotation))).is(Blocks.CHAIN);
+        boolean passage = true;
+        for (int z = -1; z <= 4; z++) {
+            for (int y = 0; y <= 1; y++) {
+                BlockPos p = base.offset(new BlockPos(2, y, z).rotate(rotation));
+                passage &= level.getBlockState(p).isAir();
+            }
+        }
+        BlockState step = level.getBlockState(downhill ? approach.above(2) : access.above());
+        passage &= step.is(Blocks.ANDESITE_STAIRS)
+                && step.getValue(StairBlock.FACING) == (downhill ? facing : facing.getOpposite());
         Map<Item, Integer> contents = baseChestLoot(base.offset(new BlockPos(2, 1, -2).rotate(rotation)),
                 facing, Style.SIGNALS, RadioTowerFeature.LOOT);
         int copper = contents.getOrDefault(Items.COPPER_INGOT, 0);
@@ -1724,11 +1762,14 @@ public final class AuditHook {
                 && contents.getOrDefault(Items.COMPASS, 0) == 1
                 && copper >= 3 && copper <= 6 && redstone >= 2 && redstone <= 4
                 && contents.getOrDefault(Items.CLOCK, 0) + contents.getOrDefault(Items.LIGHTNING_ROD, 0) == 1;
-        System.out.println("WARSTUFF-AUDIT smoke radio_tower " + (registered && blocked && wet && placed && climbable && layout && loot)
-                + " (feature=" + registered + ", blocked=" + blocked + ", wet=" + wet + ", placed=" + placed
-                + ", climbable=" + climbable + ", layout=" + layout + ", loot=" + loot + ")");
+        boolean ok = blocked && wet && placed && climbable && layout && cable && rack && passage && loot;
+        if (!ok) {
+            System.out.println("WARSTUFF-AUDIT tower " + rotation + " blocked=" + blocked + ", wet=" + wet
+                    + ", placed=" + placed + ", climbable=" + climbable + ", layout=" + layout + ", cable=" + cable
+                    + ", rack=" + rack + ", passage=" + passage + ", loot=" + loot);
+        }
+        return ok;
     }
-
     private static void checkUndergroundComplex() {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "underground_complex");
         var registries = level.registryAccess();

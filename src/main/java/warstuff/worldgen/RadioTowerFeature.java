@@ -18,10 +18,14 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -99,9 +103,18 @@ public final class RadioTowerFeature extends SiteFeature {
             placement.put(column.below(), entry.getValue());
         }
 
+        // На перепаде в один блок верх ступени всегда обращён к более высокой стороне.
+        if (approachY != highest) {
+            boolean uphill = approachY < highest;
+            BlockPos edge = base.offset(new BlockPos(2, uphill ? -1 : 0, uphill ? 4 : 5).rotate(rotation));
+            placement.put(edge, Blocks.ANDESITE_STAIRS.defaultBlockState()
+                    .setValue(StairBlock.FACING, rotation.rotate(uphill ? Direction.NORTH : Direction.SOUTH)));
+        }
+
         Map<BlockPos, BlockState> parts = new LinkedHashMap<>();
         equipmentHut(parts);
         mast(parts);
+        feeder(parts);
         for (var entry : parts.entrySet()) {
             BlockPos local = entry.getKey();
             BlockPos pos = base.offset(local.rotate(rotation));
@@ -153,6 +166,11 @@ public final class RadioTowerFeature extends SiteFeature {
         for (int x = -2; x <= 0; x++) {
             put(floor, x, 0, -1, Blocks.ANDESITE);
         }
+        put(floor, 2, 0, 2, Blocks.CRACKED_STONE_BRICKS);
+        put(floor, 3, 0, 1, Blocks.ANDESITE);
+        put(floor, 4, 0, 0, Blocks.CRACKED_STONE_BRICKS);
+        put(floor, 0, 0, 3, Blocks.ANDESITE);
+        put(floor, -4, 0, 2, Blocks.POLISHED_ANDESITE);
         return floor;
     }
 
@@ -177,7 +195,21 @@ public final class RadioTowerFeature extends SiteFeature {
                 }
             }
         }
-        put(parts, 2, 3, 3, Blocks.STONE_BRICK_SLAB);
+        // Тёмный козырёк с выцветшей полосой и уцелевшим ребром крепления.
+        for (int x = 1; x <= 3; x++) {
+            put(parts, x, 2, 2, x == 2 ? WBlocks.WCARBONWALLINGYELLOW.get() : steel);
+            put(parts, x, 2, 3, x == 3 ? Blocks.WAXED_EXPOSED_CUT_COPPER_SLAB : Blocks.POLISHED_DEEPSLATE_SLAB);
+        }
+        put(parts, 1, 1, 2, WBlocks.WCARBONWALLINGGREEN.get());
+        put(parts, 3, 1, 2, Blocks.WAXED_EXPOSED_COPPER_GRATE);
+        put(parts, 4, 2, 2, WBlocks.WCARBONWALLINGGREEN.get());
+        put(parts, 0, 2, 1, WBlocks.WCARBONWALLINGGREEN.get());
+        put(parts, 0, 2, -2, Blocks.WAXED_WEATHERED_COPPER_GRATE);
+        put(parts, 0, 3, 2, Blocks.MOSSY_STONE_BRICK_SLAB);
+        put(parts, 4, 3, 1, Blocks.MOSSY_STONE_BRICK_SLAB);
+        put(parts, 5, 1, -1, Blocks.WAXED_WEATHERED_COPPER_GRATE);
+        put(parts, 5, 2, -1, Blocks.WAXED_EXPOSED_COPPER);
+        put(parts, 5, 2, 0, WBlocks.WCARBONWALLINGGRAY.get());
         put(parts, 0, 1, 0, WBlocks.WREINFORCEDGLASS.get());
         put(parts, 0, 1, 1, WBlocks.WREINFORCEDGLASS.get());
         put(parts, 4, 1, 2, WBlocks.WREINFORCEDGLASS.get());
@@ -187,10 +219,34 @@ public final class RadioTowerFeature extends SiteFeature {
         put(parts, 1, 0, -1, Blocks.WAXED_EXPOSED_CUT_COPPER);
         put(parts, 1, 1, -1, Blocks.LANTERN);
         put(parts, -1, 0, -1, Blocks.WAXED_WEATHERED_COPPER_GRATE);
-        put(parts, -2, 0, -1, Blocks.WAXED_EXPOSED_COPPER_GRATE);
         put(parts, 2, 0, -2, Blocks.WAXED_EXPOSED_CUT_COPPER);
         put(parts, 3, 0, -2, Blocks.WAXED_WEATHERED_COPPER_GRATE);
         parts.put(CHEST, Style.SIGNALS.facing(Direction.SOUTH));
+
+        // В пустой секции стойки свисает оборванный провод. За ней выбито окно.
+        put(parts, 4, 0, -2, steel);
+        put(parts, 4, 1, -2, Blocks.WAXED_EXPOSED_COPPER_GRATE);
+        put(parts, 4, 2, -2, Blocks.COBWEB);
+        put(parts, 4, 0, -1, Blocks.POLISHED_DEEPSLATE_SLAB);
+        put(parts, 4, 2, -1, Blocks.CHAIN);
+        put(parts, 4, 0, 0, steel);
+        put(parts, 4, 1, 0, WBlocks.WCARBONWALLINGGRAY.get());
+        put(parts, 4, 2, 0, Blocks.WAXED_EXPOSED_CHISELED_COPPER);
+        put(parts, 4, 0, 1, Blocks.WAXED_EXPOSED_CUT_COPPER_SLAB);
+        put(parts, 1, 2, -2, Blocks.WAXED_WEATHERED_COPPER_GRATE);
+    }
+
+    private static void feeder(Map<BlockPos, BlockState> parts) {
+        // Кабель за мачтой до ввода на крыше. Ось поворачивается вместе со всей постройкой.
+        Block steel = WBlocks.WREINFORCEDIRON.get();
+        put(parts, -4, 5, -1, steel);
+        BlockState chain = Blocks.CHAIN.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.X);
+        for (int x = -3; x <= 3; x++) {
+            parts.put(new BlockPos(x, 5, -1), chain);
+        }
+        put(parts, 4, 5, -1, Blocks.WAXED_EXPOSED_CUT_COPPER);
+        put(parts, 4, 4, -1, Blocks.POLISHED_DEEPSLATE_WALL);
+        put(parts, 4, 3, -1, steel);
     }
 
     private static void mast(Map<BlockPos, BlockState> parts) {
@@ -211,15 +267,44 @@ public final class RadioTowerFeature extends SiteFeature {
 
         // Опоры сужаются кверху. Перемычки оставляют силуэт ажурным.
         for (int x : new int[]{-6, -2}) {
-            put(parts, x, 0, 0, stone);
+            put(parts, x, 0, 0, WBlocks.WREINFORCEDIRON.get());
+            put(parts, x, 0, 1, Blocks.WAXED_EXPOSED_CUT_COPPER_STAIRS);
+            put(parts, x, 0, -1, x == -2 ? Blocks.WAXED_EXPOSED_COPPER_GRATE : Blocks.POLISHED_DEEPSLATE_SLAB);
             for (int y = 1; y <= 4; y++) {
                 put(parts, x, y, 0, Blocks.IRON_BARS);
             }
         }
         for (int x : new int[]{-5, -3}) {
             for (int y = 4; y <= 13; y++) {
-                put(parts, x, y, 0, y == 4 || y == 9 ? Blocks.GRAY_CONCRETE : Blocks.IRON_BARS);
+                put(parts, x, y, 0, y == 4 ? WBlocks.WREINFORCEDIRON.get() : Blocks.IRON_BARS);
             }
+        }
+
+        // Раскосы и боковая антенна. Центр мачты остаётся свободен со стороны лестницы.
+        for (int x : new int[]{-5, -3}) {
+            put(parts, x, 1, 0, Blocks.WAXED_EXPOSED_COPPER_GRATE);
+            put(parts, x, 0, 0, stone);
+            put(parts, x, 2, 0, Blocks.IRON_BARS);
+            put(parts, x, 3, 0, Blocks.IRON_BARS);
+        }
+        put(parts, -3, 9, 0, Blocks.RED_TERRACOTTA);
+        put(parts, -3, 10, 0, Blocks.WHITE_CONCRETE);
+        put(parts, -2, 9, 0, Blocks.IRON_BARS);
+        for (int y = 8; y <= 11; y++) {
+            put(parts, -1, y, 0, y == 8 ? Blocks.RED_TERRACOTTA : Blocks.WHITE_CONCRETE);
+        }
+        put(parts, -1, 12, 0, Blocks.IRON_BARS);
+        put(parts, -5, 9, 0, WBlocks.WREINFORCEDIRON.get());
+        put(parts, -6, 9, 0, WBlocks.WREINFORCEDIRON.get());
+        put(parts, -6, 9, 1, Blocks.SMOOTH_QUARTZ);
+        put(parts, -6, 9, 2, Blocks.POLISHED_BLACKSTONE_WALL);
+        for (int x = -7; x <= -5; x++) {
+            if (x != -6) {
+                put(parts, x, 9, 1, Blocks.SMOOTH_QUARTZ);
+            }
+            parts.put(new BlockPos(x, 8, 1), x == -6 ? Blocks.SMOOTH_QUARTZ.defaultBlockState()
+                    : Blocks.SMOOTH_QUARTZ_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
+            put(parts, x, 10, 1, x == -6 ? Blocks.SMOOTH_QUARTZ : Blocks.SMOOTH_QUARTZ_SLAB);
         }
 
         for (int x = -5; x <= -3; x++) {
