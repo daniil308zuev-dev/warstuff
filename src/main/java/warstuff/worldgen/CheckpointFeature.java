@@ -12,13 +12,22 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.IronBarsBlock;
+import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.WallBannerBlock;
+import net.minecraft.world.level.block.entity.BannerBlockEntity;
+import net.minecraft.world.level.block.entity.BannerPatternLayers;
+import net.minecraft.world.level.block.entity.BannerPatterns;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -33,6 +42,7 @@ public final class CheckpointFeature extends SiteFeature {
     public static final ResourceKey<LootTable> LOOT = ResourceKey.create(Registries.LOOT_TABLE,
             ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "chests/checkpoint"));
     private static final BlockPos CHEST = new BlockPos(4, 1, -1);
+    private static final BlockPos SIGN = new BlockPos(2, 2, 3);
 
     public CheckpointFeature(Codec<NoneFeatureConfiguration> codec) {
         super(codec);
@@ -51,7 +61,10 @@ public final class CheckpointFeature extends SiteFeature {
                 : temperature <= 0.15F ? WBlocks.WSSANDBAGS : WBlocks.WFSANDBAGS).get().defaultBlockState();
         Map<BlockPos, BlockState> floor = new LinkedHashMap<>();
         Map<BlockPos, BlockState> parts = new LinkedHashMap<>();
-        road(floor, parts, bags);
+        // Износ меняется от места к месту, не затрагивая выбор поворота и лута.
+        boolean wornLeft = (origin.hashCode() & 1) == 0;
+        road(floor, wornLeft);
+        barrier(parts, bags);
         guardhouse(floor, parts);
 
         // Все опорные столбцы сухие и допускают выравнивание подсыпкой до двух блоков.
@@ -108,6 +121,7 @@ public final class CheckpointFeature extends SiteFeature {
         for (var entry : placement.entrySet()) {
             level.setBlock(entry.getKey(), entry.getValue(), Block.UPDATE_CLIENTS);
         }
+        markEntrance(level, base.offset(SIGN.rotate(rotation)));
         BlockPos chestPos = base.offset(CHEST.rotate(rotation));
         if (level.getBlockEntity(chestPos) instanceof wSupplyCrateBlockEntity chest) {
             chest.setLootTable(LOOT, context.random().nextLong());
@@ -167,51 +181,73 @@ public final class CheckpointFeature extends SiteFeature {
         }
     }
 
-    // Проезд вдоль Z, шлагбаум оставил узкий проход рядом с будкой.
-    private static void road(Map<BlockPos, BlockState> floor, Map<BlockPos, BlockState> parts, BlockState bags) {
-        BlockState concrete = Blocks.GRAY_CONCRETE.defaultBlockState();
-        BlockState worn = Blocks.ANDESITE.defaultBlockState();
-        BlockState dirt = Blocks.COARSE_DIRT.defaultBlockState();
-        BlockState stone = WBlocks.WREINFORCEDSTONE.get().defaultBlockState();
-        BlockState steel = WBlocks.WREINFORCEDIRON.get().defaultBlockState();
+    private static void road(Map<BlockPos, BlockState> floor, boolean wornLeft) {
         for (int z = -5; z <= 5; z++) {
             for (int x = -2; x <= 1; x++) {
-                BlockState paving = concrete;
-                if (x == 0 && z % 2 == 0) {
-                    paving = Blocks.YELLOW_CONCRETE.defaultBlockState();
-                } else if (x == -2 && z == -4 || x == 1 && z == 3 || x == -1 && z == 5) {
-                    paving = worn;
-                }
-                putFloor(floor, x, z, paving);
+                putFloor(floor, x, z, paving(x, z, wornLeft).defaultBlockState());
             }
-            if (z != -5 && z != 5) {
-                putFloor(floor, -3, z, dirt);
+            if (Math.abs(z) < 5) {
+                putFloor(floor, -3, z, Blocks.COARSE_DIRT.defaultBlockState());
             }
             if (Math.abs(z) >= 3) {
-                putFloor(floor, 2, z, dirt);
+                putFloor(floor, 2, z, Blocks.COARSE_DIRT.defaultBlockState());
             }
         }
-        // Укреплённый карман со стороны старого ограждения: часть решётки сорвана.
         for (int z = -3; z <= 3; z++) {
-            putFloor(floor, -4, z, dirt);
-            put(parts, -4, 0, z, z == -3 || z == 0 || z == 3 ? stone : bags);
-            if (z != 1 && z != 2) {
-                BlockState fence = Blocks.IRON_BARS.defaultBlockState()
-                        .setValue(IronBarsBlock.NORTH, z > -3 && z <= 0)
-                        .setValue(IronBarsBlock.SOUTH, z < 0);
-                put(parts, -4, 1, z, fence);
-            }
+            putFloor(floor, -4, z, (z == 1 ? Blocks.ANDESITE : Blocks.COARSE_DIRT).defaultBlockState());
         }
-        put(parts, -3, 0, -3, WBlocks.WBARRICADEKC.get().defaultBlockState());
+    }
+
+    private static Block paving(int x, int z, boolean wornLeft) {
+        // У стоп-линии одна кромка выбита, две тёмные полосы обрываются перед ней.
+        if (z == 2) {
+            if (x == (wornLeft ? -2 : 1)) {
+                return Blocks.ANDESITE;
+            }
+            return x == -1 ? Blocks.LIGHT_GRAY_CONCRETE : Blocks.SMOOTH_STONE;
+        }
+        if (z >= 3 && Math.abs(x) == 1) {
+            return z == 5 && x == (wornLeft ? -1 : 1) ? Blocks.GRAY_CONCRETE : Blocks.SMOOTH_BASALT;
+        }
+        if (x == 0 && z % 2 == 0) {
+            return z == -2 || z == 4 ? Blocks.YELLOW_TERRACOTTA : Blocks.YELLOW_CONCRETE;
+        }
+        if ((x == -2 && (z == -4 || z == 4)) || (x == 1 && z == -5)) {
+            return Blocks.ANDESITE;
+        }
+        return Blocks.GRAY_CONCRETE;
+    }
+
+    private static void barrier(Map<BlockPos, BlockState> parts, BlockState bags) {
+        BlockState stone = WBlocks.WREINFORCEDSTONE.get().defaultBlockState();
+        BlockState steel = WBlocks.WREINFORCEDIRON.get().defaultBlockState();
+        // Уцелевшие секции заканчиваются у пролома. На Z=1 и 2 свободен и нижний ряд.
+        for (int z = -3; z <= 0; z++) {
+            put(parts, -4, 0, z, z == -3 || z == 0 ? stone : bags);
+            put(parts, -4, 1, z, Blocks.IRON_BARS.defaultBlockState()
+                    .setValue(IronBarsBlock.NORTH, z > -3)
+                    .setValue(IronBarsBlock.SOUTH, z < 0)
+                    .setValue(IronBarsBlock.EAST, z == 0));
+        }
+        put(parts, -4, 0, 3, stone);
+        put(parts, -4, 1, 3, Blocks.IRON_BARS.defaultBlockState().setValue(IronBarsBlock.EAST, true));
         put(parts, -3, 0, 3, bags);
         put(parts, -3, 1, 3, bags);
+        put(parts, -3, 0, -1, Blocks.IRON_TRAPDOOR.defaultBlockState());
+        BlockState barricade = WBlocks.WBARRICADEKC.get().defaultBlockState();
+        put(parts, -3, 0, -3, barricade);
+        put(parts, 2, 0, -3, barricade);
+        put(parts, -2, 0, 3, barricade);
+
+        // Просевшая стрела. Перепад в полблока перекрывает белая секция.
         put(parts, -3, 0, 0, steel);
         put(parts, -3, 1, 0, WBlocks.WKEEPCLEAR1.get().defaultBlockState());
-        put(parts, -2, 1, 0, Blocks.RED_NETHER_BRICK_SLAB.defaultBlockState());
-        put(parts, -1, 1, 0, Blocks.SMOOTH_QUARTZ_SLAB.defaultBlockState());
-        put(parts, 0, 1, 0, Blocks.RED_NETHER_BRICK_SLAB.defaultBlockState());
-        put(parts, 1, 0, -2, WBlocks.WBARRICADEKC.get().defaultBlockState());
-        put(parts, -2, 0, 3, WBlocks.WBARRICADEKC.get().defaultBlockState());
+        put(parts, -3, 2, 0, Blocks.REDSTONE_TORCH.defaultBlockState());
+        BlockState red = Blocks.RED_NETHER_BRICK_SLAB.defaultBlockState();
+        put(parts, -2, 1, 0, red.setValue(SlabBlock.TYPE, SlabType.TOP));
+        put(parts, -1, 1, 0, Blocks.QUARTZ_STAIRS.defaultBlockState()
+                .setValue(StairBlock.HALF, Half.TOP).setValue(StairBlock.FACING, Direction.EAST));
+        put(parts, 0, 1, 0, red);
     }
 
     private static void guardhouse(Map<BlockPos, BlockState> floor, Map<BlockPos, BlockState> parts) {
@@ -233,25 +269,55 @@ public final class CheckpointFeature extends SiteFeature {
                 put(parts, x, 3, z, (x == 5 && z == -1) ? Blocks.COBBLESTONE_SLAB.defaultBlockState() : roof);
             }
         }
-        // Наблюдательное окно над дорогой, вход рядом и разбитое стекло с тыльной стороны.
+        // Обзор вдоль дороги и через переднее окно с выбитой створкой.
         put(parts, 2, 1, -1, glass);
         put(parts, 2, 1, 0, glass);
         parts.remove(new BlockPos(2, 0, 1));
         parts.remove(new BlockPos(2, 1, 1));
         put(parts, 3, 1, 2, glass);
-        parts.remove(new BlockPos(4, 1, 2));
+        put(parts, 4, 1, 2, Blocks.COBWEB.defaultBlockState());
         put(parts, 5, 1, 0, glass);
-        put(parts, 3, 0, -1, Blocks.SPRUCE_SLAB.defaultBlockState());
-        put(parts, 4, 0, 1, Blocks.LANTERN.defaultBlockState());
-        put(parts, 4, 0, -1, Blocks.SPRUCE_PLANKS.defaultBlockState());
+        put(parts, 3, 1, -2, glass);
+        parts.put(SIGN, Blocks.RED_WALL_BANNER.defaultBlockState()
+                .setValue(WallBannerBlock.FACING, Direction.SOUTH));
+
+        // Караульный стол, оставленные бумаги и табурет у окна.
+        BlockState desk = Blocks.SPRUCE_STAIRS.defaultBlockState().setValue(StairBlock.HALF, Half.TOP);
+        put(parts, 3, 0, -1, desk.setValue(StairBlock.FACING, Direction.WEST));
+        put(parts, 4, 0, -1, desk.setValue(StairBlock.FACING, Direction.EAST));
+        put(parts, 3, 1, -1, Blocks.WHITE_CARPET.defaultBlockState());
         parts.put(CHEST, Style.CHECKPOINT.facing(Direction.SOUTH));
-        // Козырёк и мачта над будкой.
-        for (int z = -2; z <= 2; z++) {
-            put(parts, 1, 3, z, roof);
+        put(parts, 4, 0, 1, Blocks.SPRUCE_SLAB.defaultBlockState());
+        put(parts, 4, 2, 1, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+
+        // Край козырька осыпался над дальним окном. Кронштейн оставляет два блока над входом.
+        BlockState rim = Blocks.POLISHED_DEEPSLATE_SLAB.defaultBlockState();
+        for (int z = -1; z <= 2; z++) {
+            put(parts, 1, 3, z, z == -1 ? Blocks.COBBLESTONE_SLAB.defaultBlockState() : rim);
         }
+        put(parts, 1, 2, 2, Blocks.POLISHED_DEEPSLATE_STAIRS.defaultBlockState()
+                .setValue(StairBlock.HALF, Half.TOP).setValue(StairBlock.FACING, Direction.EAST));
+        put(parts, 2, 3, 2, rim);
+        put(parts, 3, 3, 2, rim);
+        put(parts, 4, 3, 2, Blocks.MOSSY_STONE_BRICK_SLAB.defaultBlockState());
+        put(parts, 5, 3, 2, rim);
         put(parts, 4, 3, -1, steel);
         put(parts, 4, 4, -1, Blocks.IRON_BARS.defaultBlockState());
         put(parts, 4, 5, -1, Blocks.LIGHTNING_ROD.defaultBlockState());
+    }
+
+    private static void markEntrance(WorldGenLevel level, BlockPos pos) {
+        if (level.getBlockEntity(pos) instanceof BannerBlockEntity sign) {
+            var patterns = level.registryAccess().registryOrThrow(Registries.BANNER_PATTERN);
+            var layers = new BannerPatternLayers.Builder()
+                    .add(patterns.getHolderOrThrow(BannerPatterns.STRIPE_MIDDLE), DyeColor.WHITE)
+                    .add(patterns.getHolderOrThrow(BannerPatterns.BORDER), DyeColor.RED)
+                    .add(patterns.getHolderOrThrow(BannerPatterns.STRIPE_TOP), DyeColor.BLACK)
+                    .add(patterns.getHolderOrThrow(BannerPatterns.STRIPE_BOTTOM), DyeColor.BLACK)
+                    .build();
+            sign.applyComponents(DataComponentMap.EMPTY, DataComponentPatch.builder()
+                    .set(DataComponents.BANNER_PATTERNS, layers).build());
+        }
     }
 
     private static boolean canReplace(WorldGenLevel level, BlockPos pos) {

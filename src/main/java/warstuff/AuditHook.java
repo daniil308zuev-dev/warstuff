@@ -62,7 +62,9 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.VineBlock;
+import net.minecraft.world.level.block.WallBannerBlock;
 import net.minecraft.world.Container;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.TrapDoorBlock;
@@ -1390,12 +1392,23 @@ public final class AuditHook {
                 && registries.registryOrThrow(Registries.PLACED_FEATURE).containsKey(id);
         BlockPos origin = landFixture(255, 57);
         forceChunks(origin.offset(-8, 0, -8), origin.offset(8, 0, 8));
+        // Эти сиды дают четыре разных поворота в 1.21.1. Каждый проходит тот же тест на склоне.
+        var rotations = java.util.EnumSet.noneOf(Rotation.class);
+        boolean ok = registered;
+        for (long seed : new long[]{784, 2832, 4880, 6928}) {
+            Rotation rotation = Rotation.getRandom(RandomSource.create(seed));
+            rotations.add(rotation);
+            ok &= checkCheckpointRotation(origin, seed, rotation);
+        }
+        System.out.println("WARSTUFF-AUDIT smoke checkpoint " + (ok && rotations.size() == Rotation.values().length)
+                + " (feature=" + registered + ", rotations=" + rotations.size() + ")");
+    }
+
+    private static boolean checkCheckpointRotation(BlockPos origin, long seed, Rotation rotation) {
         clearBox(origin, -7, 7, 0, 8, -7, 7);
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-7, -1, -7), origin.offset(7, -1, 7))) {
             level.setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
-        long seed = 784;
-        Rotation rotation = Rotation.getRandom(RandomSource.create(seed));
         var feature = WFeatures.CHECKPOINT.get();
         BlockPos chestOffset = new BlockPos(4, 1, -1).rotate(rotation);
         BlockPos doorway = origin.offset(new BlockPos(2, 1, 1).rotate(rotation));
@@ -1430,10 +1443,8 @@ public final class AuditHook {
                 && level.getBlockState(lane.above()).isAir() && level.getBlockState(lane.above(2)).isAir()
                 && level.getBlockState(base.offset(new BlockPos(-2, 1, 0).rotate(rotation)))
                         .is(Blocks.RED_NETHER_BRICK_SLAB)
-                && level.getBlockState(base.offset(new BlockPos(0, -1, 6).rotate(rotation)))
-                        .is(Blocks.ANDESITE_STAIRS)
-                && level.getBlockState(base.offset(new BlockPos(0, -2, 7).rotate(rotation)))
-                        .is(Blocks.ANDESITE_STAIRS)
+                && checkpointRoadClear(base, rotation)
+                && checkpointDetails(base, rotation)
                 && level.getBlockState(doorway).isAir() && level.getBlockState(doorway.above()).isAir()
                 && caseAt(chestPos, rotation.rotate(Direction.SOUTH), Style.CHECKPOINT)
                 && level.getBlockState(chestPos.above()).isAir()
@@ -1451,10 +1462,63 @@ public final class AuditHook {
                     && counts.getOrDefault(WItems.FLASHBANG.get(), 0) == 1
                     && (counts.containsKey(WItems.KNIFE2.get()) || counts.containsKey(WItems.GRENADE.get())
                     || counts.containsKey(WItems.SMALL_MEDKIT.get()));
+            chest.clearContent();
         }
-        System.out.println("WARSTUFF-AUDIT smoke checkpoint " + (registered && blocked && wet && placed && layout && loot)
-                + " (feature=" + registered + ", blocked=" + blocked + ", wet=" + wet + ", placed=" + placed
-                + ", layout=" + layout + ", loot=" + loot + ")");
+        boolean ok = blocked && wet && placed && layout && loot;
+        System.out.println("WARSTUFF-AUDIT checkpoint " + rotation + " (blocked=" + blocked + ", wet=" + wet
+                + ", placed=" + placed + ", layout=" + layout + ", loot=" + loot + ")");
+        return ok;
+    }
+
+    private static boolean checkpointRoadClear(BlockPos base, Rotation rotation) {
+        // От въезда до выезда, от пролома через дверь до караульного стола.
+        for (int z = -5; z <= 5; z++) {
+            BlockPos lane = base.offset(new BlockPos(1, 0, z).rotate(rotation));
+            if (!level.isEmptyBlock(lane) || !level.isEmptyBlock(lane.above())
+                    || !level.getBlockState(lane.below()).isFaceSturdy(level, lane.below(), Direction.UP)) {
+                return false;
+            }
+        }
+        for (int x = -4; x <= 3; x++) {
+            BlockPos path = base.offset(new BlockPos(x, 0, 1).rotate(rotation));
+            if (!level.isEmptyBlock(path) || !level.isEmptyBlock(path.above())) {
+                return false;
+            }
+        }
+        for (int sign : new int[]{-1, 1}) {
+            Direction inward = rotation.rotate(sign < 0 ? Direction.SOUTH : Direction.NORTH);
+            for (int step = 1; step <= 2; step++) {
+                BlockPos pos = base.offset(new BlockPos(1, -step, sign * (5 + step)).rotate(rotation));
+                BlockState stair = level.getBlockState(pos);
+                if (!stair.is(Blocks.ANDESITE_STAIRS) || stair.getValue(StairBlock.FACING) != inward
+                        || !level.isEmptyBlock(pos.above()) || !level.isEmptyBlock(pos.above(2))) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private static boolean checkpointDetails(BlockPos base, Rotation rotation) {
+        BlockPos sign = base.offset(new BlockPos(2, 2, 3).rotate(rotation));
+        BlockState panel = level.getBlockState(sign);
+        BlockPos lamp = base.offset(new BlockPos(4, 2, 1).rotate(rotation));
+        BlockState light = level.getBlockState(lamp);
+        BlockPos tip = base.offset(new BlockPos(0, 1, 0).rotate(rotation));
+        BlockPos arm = base.offset(new BlockPos(-1, 1, 0).rotate(rotation));
+        BlockState joint = level.getBlockState(arm);
+        return panel.is(Blocks.RED_WALL_BANNER) && panel.canSurvive(level, sign)
+                && panel.getValue(WallBannerBlock.FACING) == rotation.rotate(Direction.SOUTH)
+                && level.getBlockEntity(sign) instanceof BannerBlockEntity banner
+                && banner.getPatterns().layers().size() == 4
+                && light.is(Blocks.LANTERN) && light.getValue(LanternBlock.HANGING) && light.canSurvive(level, lamp)
+                && level.getBlockState(tip).is(Blocks.RED_NETHER_BRICK_SLAB)
+                && joint.is(Blocks.QUARTZ_STAIRS) && joint.getValue(StairBlock.HALF) == Half.TOP
+                && joint.getValue(StairBlock.FACING) == rotation.rotate(Direction.EAST)
+                && level.getBlockState(base.offset(new BlockPos(0, -1, 2).rotate(rotation))).is(Blocks.SMOOTH_STONE)
+                && level.getBlockState(base.offset(new BlockPos(-1, -1, 4).rotate(rotation))).is(Blocks.SMOOTH_BASALT)
+                && level.getBlockState(base.offset(new BlockPos(1, -1, 4).rotate(rotation))).is(Blocks.SMOOTH_BASALT)
+                && countBlock(base, -5, 5, 0, 3, -5, 5, WBlocks.WSUPPLYCRATE.get()) == 1;
     }
 
     private static void checkMilitaryBase() {
