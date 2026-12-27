@@ -35,3 +35,26 @@ run-clean-server/
 
 # Кэш генераторов ресурсов
 /tools/__pycache__/
+
+# Local archives, planning notes and launcher shortcuts
+/warstuff_mod_1.7.10.jar
+/GOAL.md
+/REPORT.md
+/FIXES.md
+/build.bat
+/run-client.bat
+
+# Local credentials and generated diagnostics
+.env
+.env.*
+!.env.example
+local.properties
+*.pem
+*.key
+*.jks
+*.p12
+*.pfx
+*.keystore
+crash-reports/
+hs_err_pid*
+*.hprof

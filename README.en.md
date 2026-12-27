@@ -1,0 +1,84 @@
+<img src="docs/images/warstuff.png" alt="WarStuff 3.6.0 • Minecraft 1.21.1 • NeoForge" width="100%">
+
+<p align="center"><b><a href="https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/files/all">Files on CurseForge</a> · <a href="#installation">Installation</a> · <a href="docs/FIELD-GUIDE.md">Field guide</a> · <a href="https://github.com/daniil308zuev-dev/warstuff/issues">Report a bug</a></b></p>
+
+[Русский](README.md) · **English**
+
+**A torn order in a tent. A flight log in a wreck. A signal under your feet.** WarStuff turns a survival trip into a search for nine abandoned military sites. Read what the last patrol left behind, piece together a reconnaissance map and follow a radio signal to a buried entrance.
+
+<img src="docs/images/field-radio.png" alt="Looking for a radio tower with the recon map and a field radio in hand" width="100%">
+
+<img src="docs/images/line-order.png" alt="Section divider, order" width="100%">
+
+## Pick up the trail
+
+Start at an **abandoned camp**. Open the field case and read any papers you find. A torn order points to a checkpoint. Search it for a patrol route, then look for a downed helicopter. Its cargo hold may have the flight log that leads to the base.
+
+| [<img src="docs/images/checkpoint.png" alt="Beyond the checkpoint barrier" width="100%">](docs/images/checkpoint.png) | [<img src="docs/images/wreck.png" alt="Search the wreck’s cargo hold" width="100%">](docs/images/wreck.png) |
+| :---: | :---: |
+| Beyond the checkpoint barrier | Search the wreck’s cargo hold |
+
+Stop at the **field hospital** for medical supplies. Search a **supply post** for a bunker locator or a lead on the radio tower. At base HQ, look for an officer’s case. You can discover every site on your own, in any order.
+
+| [<img src="docs/images/medical.png" alt="Supplies beside the field cot" width="100%">](docs/images/medical.png) | [<img src="docs/images/base.png" alt="The abandoned military base" width="100%">](docs/images/base.png) |
+| :---: | :---: |
+| Supplies beside the field cot | The abandoned military base |
+
+<img src="docs/images/line-reconmap.png" alt="Section divider, reconmap" width="100%">
+
+## Three papers, one map
+
+<img src="docs/images/assembly.png" alt="Terrain sheet plus recon data plus officer’s plan make a reconnaissance map at a cartography table" width="100%">
+
+Find the **terrain sheet** at a checkpoint or supply post, **recon data** in the wreck and the **officer’s plan** at base HQ. Right-click a cartography table with any sheet in your main hand. The table tells you which ones are missing.
+
+Read notes as soon as you find them. Your discoveries carry over when you assemble the map. A red **?** narrows the search. Walk up to the actual site to turn the clue into a permanent marker.
+
+| [<img src="docs/images/map-kit.png" alt="Check the three sheets at the table" width="100%">](docs/images/map-kit.png) | [<img src="docs/images/recon-map.png" alt="A completed map with all nine types of site" width="100%">](docs/images/recon-map.png) |
+| :---: | :---: |
+| Check the three sheets at the table | A completed map with all nine types of site |
+
+<img src="docs/images/line-binoculars.png" alt="Section divider, binoculars" width="100%">
+
+## Find the hatch before dark
+
+<img src="docs/images/equipment.png" alt="Military binoculars, field radio, flashlight and night vision goggles" width="100%">
+
+- **Binoculars**. Hold right-click and scroll from 2× to 12×. With a map in your inventory, press **B** to mark a target.
+- **Field radio**. Retrieve it from the radio tower and right-click for a bearing. Check again as you move. At five bars, look for a copper hatch.
+- **Field flashlight**. Light up the shaft with a focused beam. Use either hand so you can keep the map out.
+- **Night vision**. Search the underground workshop. Equip the goggles in your helmet slot and press **N** to lower them.
+
+| [<img src="docs/images/binoculars.png" alt="The tower through the rangefinder" width="100%">](docs/images/binoculars.png) | [<img src="docs/images/night-vision.png" alt="Inside the complex with night vision" width="100%">](docs/images/night-vision.png) |
+| :---: | :---: |
+| The tower through the rangefinder | Inside the complex with night vision |
+
+<img src="docs/images/line-mre.png" alt="Section divider, mre" width="100%">
+
+## Call in supplies
+
+<img src="docs/images/resupply.png" alt="A flare gun calls in a parachute crate with food, first aid and other supplies" width="100%">
+
+In survival, **flare guns are only found in abandoned camps**. Each shot uses one. Fire under open sky, listen for the plane and follow the parachute down. Open the crate for a mix of rations, medical supplies and equipment.
+
+<img src="docs/images/line-fhelmet.png" alt="Section divider, fhelmet" width="100%">
+
+## Set up a forward camp
+
+<img src="docs/images/survival.png" alt="Combat knife, grenades, Molotov cocktail, gas mask and forest armor" width="100%">
+
+Deploy a tent or bunker and pack it up again before heading out. Combine camouflage nets and barricades with forest, snow or desert armor. Carry smoke grenades for cover, a canteen for the road and a field dressing for the next encounter. **41 advancements** give your group goals beyond the first expedition.
+
+## Installation
+
+1. Install **Java 21** and [NeoForge for Minecraft 1.21.1](https://neoforged.net/). Tested with **21.1.268**.
+2. Check [CurseForge Files](https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/files/all) for `warstuff-3.6.0.jar`. If only 1.7.10 is listed, use the source build below. The legacy file is for Forge 1.7.10.
+3. Put the JAR in `mods`. Use the same version on the server and every client. Back up existing worlds and travel to new chunks for structures.
+
+## Build and contribute
+
+With **JDK 21** set as `JAVA_HOME`, run `./gradlew build` on Linux or macOS, or `.\gradlew.bat build` on Windows. Find the mod in `build/libs/`. Launch a development client with the `runClient` task.
+
+[Report a bug or suggest a feature](https://github.com/daniil308zuev-dev/warstuff/issues/new) with your game and loader versions. Have a fix, a translation or a better camp layout? Fork the repository and [open a pull request](https://github.com/daniil308zuev-dev/warstuff/compare) with a short test plan. For visual changes, include a screenshot.
+
+**WarStuff 3.6.0** by **ginnadezons**. Based on [WarStuff for Minecraft 1.7.10](https://github.com/CapitanDeadLuft/-WarStuff-MilitaryMod) by **bbProgrammer** and **estplayer**. Source and modifications are available under [GNU AGPLv3](LICENSE).

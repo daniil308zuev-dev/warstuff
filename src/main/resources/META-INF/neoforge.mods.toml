@@ -1,17 +1,19 @@
 modLoader = "javafml"
 loaderVersion = "[4,)"
-license = "All Rights Reserved"
+license = "AGPL-3.0-only"
+issueTrackerURL = "https://github.com/daniil308zuev-dev/warstuff/issues"
 
 [[mods]]
 modId = "warstuff"
 enumExtensions = "META-INF/enumextensions.json"
 version = "3.6.0"
 displayName = "WarStuff"
+displayURL = "https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod"
 logoFile = "warstuff.png"
 credits = "Original 1.7.10 authors: bbProgrammer, estplayer"
 authors = "ginnadezons"
 description = '''
-Палатки, бункеры, камуфляжные блоки, броня и снаряжение.
+Исследуйте заброшенные военные объекты, соберите разведкарту и найдите подземный комплекс по радиосигналу.
 Порт оригинального WarStuff 1.3 с Minecraft 1.7.10 на 1.21.1 NeoForge.
 '''
 

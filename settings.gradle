@@ -6,7 +6,7 @@ pluginManagement {
 }
 
 plugins {
-    // Позволяет Gradle самому скачать JDK 21 для toolchain (на машине его нет).
+    // Позволяет Gradle самому скачать JDK 21 для toolchain.
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
 

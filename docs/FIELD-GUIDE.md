@@ -1,0 +1,58 @@
+# WarStuff 3.6.0 field guide
+
+[Home](../README.en.md) · [Русский](../README.md) · [Files](https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/files/all)
+
+<img src="images/field-radio.png" width="100%" alt="Recon map and field radio facing a distant tower">
+
+## First night
+
+A field flashlight needs a glass pane, a copper ingot and redstone dust. Pick up copper to unlock the recipe. Right-click to switch the beam on or off. The beam reaches up to 12 blocks. Carry torches if you need to stop mobs spawning.
+
+Keep the map in your off hand to see the radio at the same time. With the map in your main hand, you can read it with both hands.
+
+## Follow the paper trail
+
+Read documents with right-click. A lead can appear later as you explore. Reading a document does not generate distant chunks.
+
+| Search | Look for | Leads to |
+| --- | --- | --- |
+| Abandoned camp | Torn order | Checkpoint |
+| Supply post | Signals log | Radio tower |
+| Checkpoint | Patrol route | Helicopter wreck |
+| Helicopter wreck | Flight log | Military base |
+| Base HQ | Classified report | Underground complex |
+
+The field hospital has medical supplies. For a camouflaged bunker seek a bunker locator at a supply post. The field radio tracks the underground complex instead.
+
+## Assemble the map
+
+<img src="images/assembly.png" width="100%" alt="Three unique papers combine to form a recon map">
+
+Bring a terrain sheet from a checkpoint or supply post, recon data from the wreck and an officer’s plan from HQ. Hold any sheet in your main hand and right-click a cartography table. Assembly consumes one of each sheet. Previously read clues carry over.
+
+| Action | Default control |
+| --- | --- |
+| Open the map | Right-click in the air |
+| Zoom in or out | Scroll |
+| Add a personal flag | Left-click the map |
+| Remove a flag | Right-click the flag |
+| See distances, directions and coordinates | Hover over an entry in the legend |
+| Mark a target through binoculars | Press **B** while looking through them with a map in your inventory |
+
+A red circle with a question mark is a search area. Approach the site to confirm it. For the bunker, approach the hatch. For the complex, go to the shaft. Only the first find of each site type counts toward 9/9. Personal flags are separate.
+
+## Find the underground complex
+
+<img src="images/equipment.png" width="100%" alt="Binoculars, radio, flashlight and night vision">
+
+**Survey the horizon.** Look for binoculars in the wreck or at base HQ. Hold right-click, scroll to change magnification and put the reticle on the target. The rangefinder works up to 256 blocks in loaded terrain. A blank reading means there is no target in range.
+
+**Take another bearing.** The radio in the tower’s equipment room samples a signal when you right-click. It tracks a known complex within 512 horizontal blocks in the Overworld. If you hear only static, keep exploring. Five bars mean you are within 16 blocks of the entrance. Check broken fences and slabs for a copper hatch.
+
+**Save your batteries.** The workshop tool case has a 20% chance to contain night vision goggles. Equip them in the helmet slot and use **N**. A full charge lasts 15 minutes in survival. To recharge, remove them and hold them in your main hand, put redstone dust in your off hand and sneak while right-clicking in the air. Each dust restores up to five minutes.
+
+## Need supplies?
+
+<img src="images/resupply.png" width="100%" alt="A flare gun, a supply crate, rations, first aid and a canteen">
+
+The flare gun only turns up in abandoned camp cases. Use it under open sky. Watch the parachute after the red burst and stand clear of the landing spot. A supply drop cannot replace the flare gun you just used.
