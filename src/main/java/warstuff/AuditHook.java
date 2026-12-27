@@ -1580,12 +1580,22 @@ public final class AuditHook {
                 && registries.registryOrThrow(Registries.PLACED_FEATURE).containsKey(id);
         BlockPos origin = landFixture(300, 67);
         forceChunks(origin.offset(-14, 0, -14), origin.offset(14, 0, 14));
+        var rotations = java.util.EnumSet.noneOf(Rotation.class);
+        boolean ok = registered;
+        for (long seed : new long[]{784, 2832, 4880, 6928}) {
+            Rotation rotation = Rotation.getRandom(RandomSource.create(seed));
+            rotations.add(rotation);
+            ok &= checkBaseRotation(origin, seed, rotation);
+        }
+        System.out.println("WARSTUFF-AUDIT smoke military_base " + (ok && rotations.size() == Rotation.values().length)
+                + " (feature=" + registered + ", rotations=" + rotations.size() + ")");
+    }
+
+    private static boolean checkBaseRotation(BlockPos origin, long seed, Rotation rotation) {
         clearBox(origin, -13, 13, 0, 9, -13, 13);
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-13, -1, -13), origin.offset(13, -1, 13))) {
             level.setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
-        long seed = 785;
-        Rotation rotation = Rotation.getRandom(RandomSource.create(seed));
         var feature = WFeatures.MILITARY_BASE.get();
         var generator = level.getChunkSource().getGenerator();
         var context = new FeaturePlaceContext<>(Optional.empty(), level, generator,
@@ -1604,6 +1614,11 @@ public final class AuditHook {
                 && level.getBlockState(headquarters).isAir() && level.getBlockState(gate.below()).is(Blocks.GRASS_BLOCK);
         level.setBlock(gate, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
 
+        // Три полосы въезда с разными уклонами. Слева подъём на блок, в центре спуск на два.
+        for (int y = 0; y < 3; y++) {
+            level.setBlock(origin.offset(new BlockPos(-1, y, 13).rotate(rotation)),
+                    Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
         BlockPos hill = origin.offset(new BlockPos(0, 0, 3).rotate(rotation));
         for (int y = 0; y <= 3; y++) {
             level.setBlock(hill.above(y), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -1620,11 +1635,41 @@ public final class AuditHook {
                 && level.getBlockState(base.offset(new BlockPos(0, 0, -5).rotate(rotation))).isAir()
                 && level.getBlockState(base.offset(new BlockPos(3, 1, -3).rotate(rotation))).isAir()
                 && level.getBlockState(gate.above(2)).isAir() && level.getBlockState(gate.above()).is(Blocks.ANDESITE)
-                && level.getBlockState(base.offset(new BlockPos(0, -2, 11).rotate(rotation))).is(Blocks.ANDESITE_STAIRS)
                 && level.getBlockState(cartography).is(Blocks.CARTOGRAPHY_TABLE)
                 && level.getBlockState(ladder).is(Blocks.LADDER) && level.getBlockState(ladder.above()).isAir()
                 && level.getBlockState(ladder.relative(rotation.rotate(Direction.NORTH))).is(Blocks.STRIPPED_SPRUCE_LOG)
                 && level.getBlockState(hill.above()).is(Blocks.STONE_BRICKS) && level.getBlockState(hill.above(2)).isAir();
+
+        boolean access = true;
+        for (int x = -1; x <= 1; x++) {
+            for (int z = -4; z <= 10; z++) {
+                BlockPos lane = base.offset(new BlockPos(x, 0, z).rotate(rotation));
+                access &= level.getBlockState(lane).isAir() && level.getBlockState(lane.above()).isAir();
+            }
+            for (int step = 1; step <= (x == -1 ? 1 : 2); step++) {
+                BlockPos pos = base.offset(new BlockPos(x, x == -1 ? 0 : -step, 10 + step).rotate(rotation));
+                BlockState stair = level.getBlockState(pos);
+                access &= stair.is(Blocks.ANDESITE_STAIRS)
+                        && stair.getValue(StairBlock.FACING) == rotation.rotate(x == -1 ? Direction.SOUTH : Direction.NORTH)
+                        && level.getBlockState(pos.above()).isAir() && level.getBlockState(pos.above(2)).isAir();
+            }
+        }
+        for (int z = -4; z <= 1; z++) {
+            BlockPos aisle = base.offset(new BlockPos(-6, 0, z).rotate(rotation));
+            access &= level.getBlockState(aisle).isAir() && level.getBlockState(aisle.above()).isAir();
+        }
+        for (int x = 3; x <= 7; x++) {
+            BlockPos aisle = base.offset(new BlockPos(x, 0, -3).rotate(rotation));
+            access &= level.getBlockState(aisle).isAir() && level.getBlockState(aisle.above()).isAir();
+        }
+        boolean details = level.getBlockState(base.offset(new BlockPos(-6, 3, 0).rotate(rotation)))
+                        .is(Blocks.STRIPPED_SPRUCE_LOG)
+                && level.getBlockState(base.offset(new BlockPos(-5, 1, -6).rotate(rotation))).is(Blocks.SPRUCE_TRAPDOOR)
+                && level.getBlockState(base.offset(new BlockPos(5, 1, -6).rotate(rotation))).is(Blocks.IRON_BARS)
+                && level.getBlockState(base.offset(new BlockPos(6, 2, -6).rotate(rotation))).is(Blocks.CHAIN)
+                && level.getBlockState(base.offset(new BlockPos(-1, 1, -8).rotate(rotation))).is(Blocks.REPEATER)
+                && countBlock(base, -11, 11, 0, 7, -10, 10, WBlocks.WSUPPLYCRATE.get()) == 3
+                && countBlock(base, -11, 11, 0, 7, -10, 10, Blocks.BARREL) == 0;
 
         Map<Item, Integer> barracks = baseChestLoot(base.offset(new BlockPos(-6, 0, -5).rotate(rotation)),
                 rotation.rotate(Direction.SOUTH), Style.BARRACKS, MilitaryBaseFeature.BARRACKS_LOOT);
@@ -1655,11 +1700,13 @@ public final class AuditHook {
                 && !command.containsKey(WItems.RECON_MAP.get()) && command.getOrDefault(WItems.PAPERS.get(Sheet.PLAN).get(), 0) == 1
                 && command.getOrDefault(WItems.PAPERS.get(Sheet.REPORT).get(), 0) == 1 && command.getOrDefault(WItems.BINOCULARS.get(), 0) == 1
                 && (command.containsKey(WItems.BIG_MEDKIT.get()) || command.containsKey(WItems.GAS_MASK.get()));
-        System.out.println("WARSTUFF-AUDIT smoke military_base "
-                + (registered && blocked && wet && placed && layout && barracksLoot && armoryLoot && commandLoot)
-                + " (feature=" + registered + ", blocked=" + blocked + ", wet=" + wet + ", placed=" + placed
-                + ", layout=" + layout + ", barracks=" + barracksLoot + ", armory=" + armoryLoot
-                + ", command=" + commandLoot + ")");
+        boolean ok = blocked && wet && placed && layout && access && details && barracksLoot && armoryLoot && commandLoot;
+        if (!ok) {
+            System.out.println("WARSTUFF-AUDIT base " + rotation + " blocked=" + blocked + ", wet=" + wet
+                    + ", placed=" + placed + ", layout=" + layout + ", access=" + access + ", details=" + details
+                    + ", barracks=" + barracksLoot + ", armory=" + armoryLoot + ", command=" + commandLoot);
+        }
+        return ok;
     }
 
     private static void checkRadioTower() {

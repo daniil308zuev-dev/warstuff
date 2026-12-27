@@ -13,17 +13,19 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.WorldGenLevel;
-import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -85,7 +87,10 @@ public final class MilitaryBaseFeature extends SiteFeature {
         BlockPos base = origin.atY(lowest + (highest - lowest) / 2);
         Map<BlockPos, BlockState> floor = new LinkedHashMap<>();
         Map<BlockPos, BlockState> parts = new LinkedHashMap<>();
+        BlockState net = (temperature >= 1.0F ? WBlocks.DCAMONET
+                : temperature <= 0.15F ? WBlocks.SCAMONET : WBlocks.FCAMONET).get().defaultBlockState();
         courtyard(floor, parts, bags);
+        loadingBay(floor, parts, net);
         barracks(floor, parts);
         armory(floor, parts);
         command(floor, parts);
@@ -168,15 +173,16 @@ public final class MilitaryBaseFeature extends SiteFeature {
                 int surface = level.getHeight(Heightmap.Types.OCEAN_FLOOR, pos.getX(), pos.getZ());
                 int y = base.getY() + Integer.signum(delta) * Math.min(Math.abs(delta), step);
                 BlockState paving = step == 3 ? Blocks.COARSE_DIRT.defaultBlockState() : Blocks.GRAVEL.defaultBlockState();
-                if (y != previous) {
-                    paving = Blocks.ANDESITE_STAIRS.defaultBlockState().setValue(StairBlock.FACING,
-                            rotation.rotate(y > previous ? Direction.SOUTH : Direction.NORTH));
-                }
                 if (surface <= level.getMinBuildHeight()
                         || !CampsiteGround.isNaturalBase(level.getBlockState(pos.atY(surface - 1)))
                         || !planColumn(level, lane, pos, surface, y, paving)) {
                     valid = false;
                     break;
+                }
+                // Ступень стоит на нижней стороне перепада, в том числе при спуске от ворот.
+                if (y != previous) {
+                    lane.put(pos.atY(Math.min(y, previous)), Blocks.ANDESITE_STAIRS.defaultBlockState()
+                            .setValue(StairBlock.FACING, rotation.rotate(y > previous ? Direction.SOUTH : Direction.NORTH)));
                 }
                 previous = y;
             }
@@ -196,17 +202,16 @@ public final class MilitaryBaseFeature extends SiteFeature {
         rectangle(floor, -9, 9, 2, 3, -1, gravel);
         for (int z = -4; z <= 10; z++) {
             for (int x = -1; x <= 1; x++) {
-                put(floor, x, -1, z, x == 0 ? paved : gravel);
+                BlockState track = gravel;
+                if (z >= 0 && x != 0 && (z + 2 * x) % 7 != 0) {
+                    track = (z == 2 || z == 6) ? Blocks.COARSE_DIRT.defaultBlockState() : Blocks.TUFF.defaultBlockState();
+                }
+                put(floor, x, -1, z, x == 0 ? paved : track);
             }
         }
         rectangle(floor, -2, -2, -1, 1, -1, gravel);
         rectangle(floor, 2, 2, -3, 2, -1, gravel);
-        // Разгрузочная площадка во дворе с пустой тарой и остатками маскировки.
-        rectangle(floor, -9, -5, 5, 8, -1, Blocks.COARSE_DIRT.defaultBlockState());
-        put(parts, -8, 0, 6, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP));
-        put(parts, -7, 0, 6, Blocks.STRIPPED_SPRUCE_WOOD.defaultBlockState());
-        put(parts, -8, 1, 6, Blocks.SPRUCE_SLAB.defaultBlockState());
-        put(parts, -9, 0, 8, bags);
+        put(parts, -7, 0, 8, bags);
         put(parts, -8, 0, 8, bags);
         put(parts, -6, 0, 7, WBlocks.WBARRICADE.get().defaultBlockState());
 
@@ -235,8 +240,45 @@ public final class MilitaryBaseFeature extends SiteFeature {
         put(parts, -2, 0, 7, WBlocks.WBARRICADEKC.get().defaultBlockState());
         put(parts, 2, 0, 5, WBlocks.WBARRICADEKC.get().defaultBlockState());
         put(parts, -2, 1, 9, Blocks.RED_NETHER_BRICK_SLAB.defaultBlockState());
-        put(parts, -1, 1, 9, Blocks.SMOOTH_QUARTZ_SLAB.defaultBlockState());
+        // Сломанная секция шлагбаума осталась на обочине.
+        put(parts, -2, 0, 8, Blocks.SMOOTH_QUARTZ_SLAB.defaultBlockState());
+        put(parts, 2, 0, 9, bags);
+        for (int x : new int[]{-3, 3}) {
+            put(parts, x, 3, 9, steel);
+            put(parts, x, 2, 10, Blocks.POLISHED_DEEPSLATE_SLAB.defaultBlockState());
+        }
+        rectangle(parts, -2, 2, 9, 9, 3, WBlocks.WCARBONWALLINGGREEN.get().defaultBlockState());
+        put(parts, -2, 3, 9, Blocks.WAXED_EXPOSED_COPPER_GRATE.defaultBlockState());
+        put(parts, 2, 3, 9, Blocks.WAXED_WEATHERED_COPPER_GRATE.defaultBlockState());
+        put(parts, 0, 3, 9, WBlocks.WKEEPCLEAR2.get().defaultBlockState());
+        put(parts, -2, 2, 9, Blocks.CHAIN.defaultBlockState());
         rectangle(floor, -2, 2, 10, 10, -1, Blocks.ANDESITE.defaultBlockState());
+    }
+
+    private static void loadingBay(Map<BlockPos, BlockState> floor, Map<BlockPos, BlockState> parts, BlockState net) {
+        // В углу двора остался разобранный поддон под рваной сетью.
+        rectangle(floor, -9, -5, 5, 8, -1, Blocks.COARSE_DIRT.defaultBlockState());
+        BlockState post = Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState();
+        for (int x : new int[]{-9, -5}) {
+            for (int z : new int[]{5, 8}) {
+                for (int y = 0; y < 3; y++) {
+                    put(parts, x, y, z, post);
+                }
+            }
+            rectangle(parts, x, x, 5, 8, 3, post.setValue(RotatedPillarBlock.AXIS, Direction.Axis.Z));
+        }
+        rectangle(parts, -8, -6, 5, 8, 3, net);
+        parts.remove(new BlockPos(-6, 3, 6));
+        parts.remove(new BlockPos(-6, 3, 7));
+        parts.remove(new BlockPos(-7, 3, 7));
+        put(parts, -7, 2, 6, net);
+        put(parts, -8, 2, 8, net);
+        put(parts, -8, 0, 6, Blocks.STRIPPED_SPRUCE_WOOD.defaultBlockState());
+        put(parts, -8, 1, 6, WBlocks.WCARBONWALLINGGREEN.get().defaultBlockState());
+        put(parts, -8, 0, 7, Blocks.SPRUCE_PLANKS.defaultBlockState());
+        put(parts, -7, 0, 6, Blocks.SPRUCE_SLAB.defaultBlockState());
+        put(parts, -5, 0, 6, Blocks.SPRUCE_SLAB.defaultBlockState());
+        put(parts, -4, 0, 5, Blocks.SPRUCE_SLAB.defaultBlockState());
     }
 
     private static void perimeter(Map<BlockPos, BlockState> parts, int x, int z,
@@ -286,8 +328,30 @@ public final class MilitaryBaseFeature extends SiteFeature {
         }
         put(parts, -4, 0, -4, Blocks.SPRUCE_SLAB.defaultBlockState());
         put(parts, -4, 0, -5, Blocks.SPRUCE_SLAB.defaultBlockState());
-        put(parts, -4, 0, -6, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.WEST));
+        // Пустой шкаф с распахнутой дверцей и остатками формы на лавке.
+        put(parts, -4, 0, -6, Blocks.SPRUCE_PLANKS.defaultBlockState());
+        put(parts, -4, 1, -6, WBlocks.WCARBONWALLINGGREEN.get().defaultBlockState());
+        put(parts, -4, 2, -6, Blocks.SPRUCE_SLAB.defaultBlockState());
+        BlockState door = Blocks.SPRUCE_TRAPDOOR.defaultBlockState().setValue(TrapDoorBlock.OPEN, true)
+                .setValue(TrapDoorBlock.FACING, Direction.NORTH);
+        put(parts, -5, 0, -6, door);
+        put(parts, -5, 1, -6, door);
+        put(parts, -4, 0, -5, Blocks.SPRUCE_PLANKS.defaultBlockState());
+        put(parts, -4, 1, -5, Blocks.GREEN_CARPET.defaultBlockState());
         put(parts, -8, 0, 0, Blocks.LANTERN.defaultBlockState());
+        BlockState beam = Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState()
+                .setValue(RotatedPillarBlock.AXIS, Direction.Axis.X);
+        for (int z : new int[]{-5, -2, 0}) {
+            rectangle(parts, -8, -4, z, z, 3, beam);
+            put(parts, -8, 2, z, Blocks.SPRUCE_STAIRS.defaultBlockState()
+                    .setValue(StairBlock.FACING, Direction.WEST).setValue(StairBlock.HALF, Half.TOP));
+        }
+        put(parts, -4, 2, -2, Blocks.COBWEB.defaultBlockState());
+        put(parts, -8, 0, -4, Blocks.SPRUCE_SLAB.defaultBlockState());
+        put(parts, -8, 0, -2, Blocks.SPRUCE_PLANKS.defaultBlockState());
+        put(parts, -8, 1, -2, Blocks.GRAY_CARPET.defaultBlockState());
+        rectangle(parts, -7, -5, 2, 2, 2, Blocks.SPRUCE_SLAB.defaultBlockState());
+        put(parts, -6, 4, 1, WBlocks.WREINFORCEDGLASS.get().defaultBlockState());
         parts.put(BARRACKS_CHEST, Style.BARRACKS.facing(Direction.SOUTH));
     }
 
@@ -301,13 +365,38 @@ public final class MilitaryBaseFeature extends SiteFeature {
         put(parts, 3, 2, -3, WBlocks.WKEEPCLEAR1.get().defaultBlockState());
         put(parts, 3, 1, -5, WBlocks.WHAZARDGLASS.get().defaultBlockState());
         put(parts, 9, 1, -3, WBlocks.WREINFORCEDGLASS.get().defaultBlockState());
-        // Разгромленные полки и контейнеры: прилегающий к ящику проход свободен.
-        for (int z = -4; z <= -2; z++) {
-            put(parts, 8, 0, z, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.WEST));
-            put(parts, 8, 1, z, Blocks.SPRUCE_SLAB.defaultBlockState());
+        // Заклинившая грузовая дверь. Попасть на склад можно через боковой проход.
+        BlockState rack = WBlocks.WCARBONWALLINGGRAY.get().defaultBlockState();
+        BlockState grate = Blocks.WAXED_EXPOSED_COPPER_GRATE.defaultBlockState();
+        for (int x = 5; x <= 7; x++) {
+            put(parts, x, 0, -1, rack);
+            put(parts, x, 1, -1, rack);
+            put(parts, x, 2, -1, grate);
+            put(parts, x, 3, -1, Blocks.POLISHED_DEEPSLATE_SLAB.defaultBlockState());
         }
+        put(parts, 7, 0, -1, grate);
+        for (int x : new int[]{4, 8}) {
+            put(parts, x, 1, -1, WBlocks.WKEEPCLEAR1.get().defaultBlockState());
+            put(parts, x, 2, -1, WBlocks.WCARBONWALLINGYELLOW.get().defaultBlockState());
+        }
+        // Один пролёт стеллажа пуст, а с балки у задней стены свисает цепь.
+        for (int z = -4; z <= -2; z++) {
+            put(parts, 8, 0, z, rack);
+            put(parts, 8, 2, z, Blocks.POLISHED_DEEPSLATE_SLAB.defaultBlockState());
+        }
+        put(parts, 8, 1, -4, grate);
+        put(parts, 8, 1, -2, steel);
         put(parts, 4, 0, -6, Blocks.STRIPPED_SPRUCE_WOOD.defaultBlockState());
-        put(parts, 5, 0, -6, Blocks.BARREL.defaultBlockState());
+        put(parts, 5, 0, -6, rack);
+        put(parts, 5, 1, -6, Blocks.IRON_BARS.defaultBlockState());
+        put(parts, 5, 2, -6, rack);
+        put(parts, 6, 3, -6, steel);
+        put(parts, 6, 2, -6, Blocks.CHAIN.defaultBlockState());
+        put(parts, 6, 1, -6, Blocks.CHAIN.defaultBlockState());
+        put(parts, 7, 0, -6, Blocks.WAXED_EXPOSED_CUT_COPPER_SLAB.defaultBlockState());
+        put(parts, 7, 1, -7, WBlocks.WCARBONWALLINGYELLOW.get().defaultBlockState());
+        put(parts, 5, 0, -2, Blocks.SPRUCE_SLAB.defaultBlockState());
+        rectangle(floor, 4, 7, -4, -4, -1, Blocks.DEEPSLATE_TILES.defaultBlockState());
         put(parts, 4, 1, -6, Blocks.LANTERN.defaultBlockState());
         put(parts, 8, 0, -5, steel);
         parts.put(ARMORY_CHEST, Style.ARMORY.facing(Direction.WEST));
@@ -330,6 +419,16 @@ public final class MilitaryBaseFeature extends SiteFeature {
         put(parts, 1, 1, -8, WBlocks.WREINFORCEDIRON.get().defaultBlockState());
         put(parts, 1, 0, -7, Blocks.SPRUCE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.EAST)
                 .setValue(StairBlock.HALF, net.minecraft.world.level.block.state.properties.Half.TOP));
+        put(parts, -1, 1, -8, Blocks.REPEATER.defaultBlockState().setValue(
+                net.minecraft.world.level.block.DiodeBlock.FACING, Direction.EAST));
+        put(parts, 1, 2, -8, WBlocks.WCARBONWALLINGGRAY.get().defaultBlockState());
+        put(parts, 0, 1, -9, Blocks.BOOKSHELF.defaultBlockState());
+        put(parts, -1, 2, -9, Blocks.SPRUCE_SLAB.defaultBlockState());
+        put(parts, 1, 1, -9, Blocks.WAXED_EXPOSED_COPPER_GRATE.defaultBlockState());
+        rectangle(parts, -1, 1, -4, -4, 2, Blocks.POLISHED_DEEPSLATE_SLAB.defaultBlockState());
+        put(parts, 0, 3, -5, WBlocks.WCARBONWALLINGYELLOW.get().defaultBlockState());
+        put(parts, -1, 3, -5, WBlocks.WREINFORCEDIRON.get().defaultBlockState());
+        put(parts, 1, 3, -5, WBlocks.WREINFORCEDIRON.get().defaultBlockState());
         put(parts, 0, 3, -7, WBlocks.WREINFORCEDIRON.get().defaultBlockState());
         put(parts, 0, 4, -7, Blocks.IRON_BARS.defaultBlockState());
         put(parts, 0, 5, -7, Blocks.IRON_BARS.defaultBlockState()
@@ -371,6 +470,17 @@ public final class MilitaryBaseFeature extends SiteFeature {
         }
         rectangle(parts, 6, 10, 5, 9, 7, Blocks.DEEPSLATE_TILE_SLAB.defaultBlockState());
         parts.remove(new BlockPos(10, 7, 9));
+        parts.remove(new BlockPos(9, 7, 9));
+        // Заколоченный угол и повреждённый прожектор над въездом.
+        put(parts, 7, 5, 9, WBlocks.WCARBONWALLINGGREEN.get().defaultBlockState());
+        put(parts, 8, 5, 9, steel);
+        put(parts, 8, 5, 10, WBlocks.WCARBONLIGHTOFF.get().defaultBlockState());
+        put(parts, 8, 6, 10, Blocks.POLISHED_DEEPSLATE_SLAB.defaultBlockState());
+        put(parts, 6, 6, 8, Blocks.COBWEB.defaultBlockState());
+        for (int x : new int[]{7, 9}) {
+            put(parts, x, 3, 9, Blocks.SPRUCE_STAIRS.defaultBlockState().setValue(StairBlock.HALF, Half.TOP)
+                    .setValue(StairBlock.FACING, x == 7 ? Direction.WEST : Direction.EAST));
+        }
     }
 
     private static void shell(Map<BlockPos, BlockState> parts, int x0, int x1, int z0, int z1, BlockState panels) {
