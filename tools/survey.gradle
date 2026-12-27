@@ -2,11 +2,17 @@
 allprojects {
     afterEvaluate { p ->
         long seed = p.property("surveySeed").toLong()
-        def dir = p.file("build/surveys/${seed}")
+        int slots = p.findProperty("surveySlots")?.toInteger() ?: 0
+        int limit = p.findProperty("surveyLimit")?.toInteger() ?: slots
+        if (slots < 0 || limit < slots || limit > 100 || (slots == 0 && limit != 0)) {
+            throw new GradleException("Expected 1 <= surveySlots <= surveyLimit <= 100 or both zero")
+        }
+        def dir = p.file(slots ? "build/site-surveys/${seed}" : "build/surveys/${seed}")
         p.sourceSets.main.java.srcDir("tools/survey")
         p.tasks.named("jar") { exclude "warstuff/worldgen/WorldgenSurvey*.class" }
         def run = p.neoForge.runs.server
         run.gameDirectory.set(dir)
+        run.jvmArguments.addAll("-Dwarstuff.slots=${slots}", "-Dwarstuff.limit=${limit}")
         run.jvmArguments.addAll("-Dwarstuff.survey=true", "-Xmx1536m", "-XX:ActiveProcessorCount=8")
         run.programArguments.add("nogui")
         p.tasks.named("runServer") {

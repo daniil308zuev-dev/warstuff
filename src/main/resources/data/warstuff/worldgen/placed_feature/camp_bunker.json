@@ -1,10 +1,6 @@
-﻿{
+{
   "feature": "warstuff:camp_bunker",
   "placement": [
-    {
-      "type": "minecraft:rarity_filter",
-      "chance": 30
-    },
     {
       "type": "minecraft:in_square"
     },

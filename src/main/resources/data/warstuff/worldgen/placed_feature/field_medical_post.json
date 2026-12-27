@@ -2,10 +2,6 @@
   "feature": "warstuff:field_medical_post",
   "placement": [
     {
-      "type": "minecraft:rarity_filter",
-      "chance": 40
-    },
-    {
       "type": "minecraft:in_square"
     },
     {

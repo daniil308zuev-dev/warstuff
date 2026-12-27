@@ -1030,10 +1030,17 @@ public final class AuditHook {
                 RandomSource.create(370), gen, NoneFeatureConfiguration.INSTANCE);
         BlockPos chestPos = gen.offset(-3, 0, -2);
         BlockPos flag = gen.offset(-4, 3, 1);
-        boolean blocked = true;
+        BlockPos edge = gen.offset(-4, -1, -4);
+        level.setBlock(edge, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(edge.below(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        boolean blocked = !feature.place(context) && level.isEmptyBlock(edge) && level.isEmptyBlock(chestPos);
+        level.setBlock(edge.below(), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(edge, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
+        blocked &= !feature.place(context) && level.getBlockState(edge).is(Blocks.WATER);
+        level.setBlock(edge, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         for (BlockPos obstacle : new BlockPos[]{gen.offset(-3, 2, -2), gen.offset(-1, 1, 0), flag, flag.above()}) {
             level.setBlock(obstacle, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
-            blocked &= !feature.place(context) && level.getBlockState(obstacle).is(Blocks.STONE)
+            blocked &= !feature.place(context) && level.isEmptyBlock(edge) && level.getBlockState(obstacle).is(Blocks.STONE)
                     && level.isEmptyBlock(chestPos) && level.getBlockState(chestPos.below()).is(Blocks.GRASS_BLOCK);
             level.removeBlock(obstacle, false);
         }
@@ -1054,7 +1061,7 @@ public final class AuditHook {
         level.setBlock(pathEnd.above(), Blocks.SPRUCE_LEAVES.defaultBlockState(), Block.UPDATE_CLIENTS);
         level.setBlock(tree.below(), Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
         level.setBlock(tree, Blocks.SPRUCE_LOG.defaultBlockState(), Block.UPDATE_CLIENTS);
-        boolean placed = feature.place(context);
+        boolean placed = feature.place(context) && level.getBlockState(edge).is(Blocks.COARSE_DIRT);
         float temperature = level.getBiome(gen).value().getBaseTemperature();
         boolean hot = temperature >= 1.0F;
         boolean cold = temperature <= 0.15F;
@@ -1145,8 +1152,12 @@ public final class AuditHook {
                 RandomSource.create(350), origin, NoneFeatureConfiguration.INSTANCE);
         BlockPos obstruction = origin.offset(-2, 3, 0);
         BlockPos chestPos = origin;
+        BlockPos dip = origin.offset(4, -1, 3);
+        level.setBlock(dip, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(dip.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
         level.setBlock(obstruction, Blocks.RED_WOOL.defaultBlockState(), Block.UPDATE_CLIENTS);
         boolean blocked = !feature.place(context)
+                && level.isEmptyBlock(dip)
                 && level.getBlockState(obstruction).is(Blocks.RED_WOOL)
                 && level.getBlockState(chestPos).isAir()
                 && level.getBlockState(origin.offset(-3, -1, 0)).is(Blocks.GRASS_BLOCK);
@@ -1157,7 +1168,7 @@ public final class AuditHook {
                 && level.isEmptyBlock(chestPos) && level.getBlockState(origin.below()).is(Blocks.GRASS_BLOCK);
         level.setBlock(trail, Blocks.SNOW.defaultBlockState(), Block.UPDATE_CLIENTS);
         level.setBlock(origin.offset(-1, 0, -1), Blocks.SHORT_GRASS.defaultBlockState(), Block.UPDATE_CLIENTS);
-        boolean placed = feature.place(context);
+        boolean placed = feature.place(context) && !level.isEmptyBlock(dip);
         boolean layout = checkMedicalLayout(origin);
         boolean loot = false;
         if (level.getBlockEntity(chestPos) instanceof wSupplyCrateBlockEntity chest

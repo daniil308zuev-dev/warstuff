@@ -50,7 +50,7 @@ public final class FieldMedicalPostFeature extends SiteFeature {
     Result tryPlace(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         WorldGenLevel level = context.level();
         BlockPos origin = context.origin();
-        Result check = CampsiteGround.check(level, origin);
+        Result check = CampsiteGround.prepare(level, origin);
         if (check != Result.OK) {
             return check;
         }
@@ -198,7 +198,7 @@ public final class FieldMedicalPostFeature extends SiteFeature {
         set(level, origin.offset(2, 0, 2), Blocks.WHITE_CARPET.defaultBlockState());
     }
 
-    /** Весь объём уже проверен в CampsiteGround.check до начала строительства. */
+    /** Весь объём уже проверен в CampsiteGround.prepare до начала строительства. */
     private static void clearPlants(WorldGenLevel level, BlockPos pos) {
         for (int y = 1; y >= 0; y--) {
             BlockPos cell = pos.above(y);

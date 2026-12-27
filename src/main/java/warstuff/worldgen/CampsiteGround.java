@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import warstuff.worldgen.SiteFeature.Result;
@@ -12,17 +13,20 @@ public final class CampsiteGround {
     private CampsiteGround() {
     }
 
-    /** Проверяет площадку 9×7 и свободное место для построек высотой до четырёх блоков. */
-    static Result check(WorldGenLevel level, BlockPos origin) {
+    /** Готовит площадку 9×7 только после проверки всех опор и свободного объёма. */
+    static Result prepare(WorldGenLevel level, BlockPos origin) {
         if (origin.getY() <= level.getMinBuildHeight() || origin.getY() + 3 >= level.getMaxBuildHeight()) {
             return Result.HEIGHT;
         }
         if (!isLandBiome(level, origin)) {
             return Result.BIOME;
         }
+        var fill = new java.util.ArrayList<BlockPos>();
         for (BlockPos ground : BlockPos.betweenClosed(origin.offset(-4, -1, -3), origin.offset(4, -1, 3))) {
-            if (!isNaturalBase(level.getBlockState(ground))) {
-                return Result.GROUND;
+            BlockState state = level.getBlockState(ground);
+            if (!isNaturalBase(state)) {
+                if (!canFill(level, ground, state)) return Result.GROUND;
+                fill.add(ground.immutable());
             }
         }
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-4, 0, -3), origin.offset(4, 3, 3))) {
@@ -31,7 +35,21 @@ public final class CampsiteGround {
                 return state.getFluidState().isEmpty() ? Result.BLOCKED : Result.WATER;
             }
         }
+        fill(level, fill);
         return Result.OK;
+    }
+
+    // Подсыпаем только один сухой слой на твёрдом природном основании.
+    static boolean canFill(WorldGenLevel level, BlockPos pos, BlockState state) {
+        return pos.getY() > level.getMinBuildHeight() && !state.hasBlockEntity() && state.getFluidState().isEmpty()
+                && (state.isAir() || state.is(Blocks.SHORT_GRASS) || state.is(Blocks.SNOW))
+                && isNaturalBase(level.getBlockState(pos.below()));
+    }
+
+    static void fill(WorldGenLevel level, java.util.List<BlockPos> fill) {
+        for (BlockPos pos : fill) {
+            level.setBlock(pos, Blocks.COARSE_DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
     }
 
     public static boolean isLandBiome(WorldGenLevel level, BlockPos pos) {

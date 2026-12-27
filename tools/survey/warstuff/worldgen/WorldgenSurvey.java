@@ -5,6 +5,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -19,16 +20,44 @@ import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import warstuff.WarStuff;
 
-/** Only compiled by the survey init script. Load one 7x7 tile at a time, in a snake. */
+/** Development survey. Use contiguous tiles by default or sample the nearest eligible chunks. */
 @EventBusSubscriber(modid = WarStuff.MOD_ID)
 public final class WorldgenSurvey {
     private static final int TILE = 7;
     private static final int TILES = 5;
-    private static final int RADIUS = TILE / 2;
+    private static final int SLOTS = Integer.getInteger("warstuff.slots", 0);
+    private static final int LIMIT = Integer.getInteger("warstuff.limit", SLOTS);
+    private static final int RADIUS = SLOTS == 0 ? TILE / 2 : 1;
+    private static final List<ChunkPos> targets = new ArrayList<>();
     private static final ConcurrentLinkedQueue<String> attempts = new ConcurrentLinkedQueue<>();
     private static final List<String> chunks = new ArrayList<>(List.of("cx\tcz\tbiome"));
     private static ChunkPos tile;
     private static int index;
+
+    // The first SLOTS cover all nearest candidates, regardless of type. Optional extra
+    // loads search for missing types, without forcing placement or changing terrain.
+    private static void plan(long seed, BlockPos spawn) {
+        int sx = spawn.getX() >> 4, sz = spawn.getZ() >> 4;
+        for (int x = sx - 400; x < sx + 400; x++) {
+            for (int z = sz - 400; z < sz + 400; z++) {
+                if (SiteLayout.selectType(seed, x, z) != null) targets.add(new ChunkPos(x, z));
+            }
+        }
+        targets.sort(Comparator.comparingDouble(c -> Math.hypot(c.x - sx, c.z - sz)));
+    }
+
+    private static boolean next(long seed) {
+        if (SLOTS == 0) return index < TILES * TILES;
+        if (index >= LIMIT) return false;
+        while (!targets.isEmpty()) {
+            var p = targets.getFirst();
+            String kind = SiteLayout.selectType(seed, p.x, p.z);
+            if (index < SLOTS || attempts.stream().noneMatch(row ->
+                    row.startsWith(kind + "\t") && row.endsWith("\tok"))) return true;
+            targets.removeFirst();
+        }
+        return false;
+    }
 
     @SubscribeEvent
     public static void start(ServerAboutToStartEvent event) {
@@ -45,10 +74,15 @@ public final class WorldgenSurvey {
         var source = level.getChunkSource();
         BlockPos spawn = level.getSharedSpawnPos();
         if (tile == null) {
-            int row = index / TILES;
-            int col = row % 2 == 0 ? index % TILES : TILES - 1 - index % TILES;
-            tile = new ChunkPos((spawn.getX() >> 4) + (col - TILES / 2) * TILE,
-                    (spawn.getZ() >> 4) + (row - TILES / 2) * TILE);
+            if (SLOTS > 0) {
+                if (index == 0) plan(level.getSeed(), spawn);
+                tile = targets.removeFirst();
+            } else {
+                int row = index / TILES;
+                int col = row % 2 == 0 ? index % TILES : TILES - 1 - index % TILES;
+                tile = new ChunkPos((spawn.getX() >> 4) + (col - TILES / 2) * TILE,
+                        (spawn.getZ() >> 4) + (row - TILES / 2) * TILE);
+            }
             source.addRegionTicket(TicketType.FORCED, tile, RADIUS, tile);
             return;
         }
@@ -65,7 +99,8 @@ public final class WorldgenSurvey {
         source.removeRegionTicket(TicketType.FORCED, tile, RADIUS, tile);
         tile = null;
         WarStuff.LOGGER.info("SURVEY {} chunks, {} attempts including border", chunks.size() - 1, attempts.size());
-        if (++index < TILES * TILES) return;
+        index++;
+        if (next(level.getSeed())) return;
 
         SiteFeature.observer = null;
         try {

@@ -1,0 +1,73 @@
+seed,candidate_rank,sample,site,x,z,result,biome,crates_xyz
+10,1,near,helicopter_wreck,211,-115,slope,minecraft:snowy_taiga,
+10,2,near,military_base,-328,-115,ok,minecraft:snowy_plains,-335 77 -116 | -333 76 -109 | -333 77 -123
+10,3,near,abandoned_camp,224,424,ground,minecraft:snowy_taiga,
+10,4,near,field_medical_post,-307,428,ground,minecraft:snowy_taiga,
+10,5,near,camp_bunker,-85,-670,ok,minecraft:taiga,-84 68 -673
+10,6,near,underground_complex,760,-121,ok,minecraft:snowy_taiga,754 68 -115 | 756 69 -128
+10,7,near,field_medical_post,462,-657,biome,minecraft:frozen_river,
+10,8,near,supply_post,781,421,ground,minecraft:snowy_plains,
+10,9,near,checkpoint,-872,-115,ground,minecraft:taiga,
+10,10,near,supply_post,-640,-667,ground,minecraft:snowy_plains,
+10,11,near,abandoned_camp,-857,424,ok,minecraft:taiga,-860 72 422
+10,12,near,military_base,23,970,ground,minecraft:snowy_taiga,
+10,13,near,helicopter_wreck,-527,964,biome,minecraft:frozen_river,
+10,14,near,checkpoint,569,961,ground,minecraft:snowy_taiga,
+10,15,near,abandoned_camp,993,-672,ground,minecraft:frozen_river,
+10,16,near,helicopter_wreck,139,-1215,ok,minecraft:snowy_plains,140 74 -1217
+10,17,near,radio_tower,-412,-1216,slope,minecraft:windswept_hills,
+10,18,near,checkpoint,1311,-124,biome,minecraft:frozen_ocean,
+10,19,near,abandoned_camp,-1181,-671,ground,minecraft:snowy_plains,
+10,20,near,camp_bunker,1314,420,ground,minecraft:stony_shore,
+10,21,near,military_base,681,-1201,ok,minecraft:plains,682 76 -1208 | 675 75 -1206 | 689 76 -1206
+10,22,near,radio_tower,-1420,-116,ground,minecraft:taiga,
+10,23,near,radio_tower,-1059,972,ground,minecraft:snowy_taiga,
+10,24,near,underground_complex,1111,967,entrance,minecraft:frozen_river,
+10,25,near,supply_post,-1406,427,ok,minecraft:plains,-1404 68 425
+10,27,extra,checkpoint,-957,-1203,biome,minecraft:river,
+10,31,extra,checkpoint,1231,-1210,biome,minecraft:river,
+10,33,extra,field_medical_post,960,1513,blocked,minecraft:snowy_taiga,
+10,34,extra,field_medical_post,416,-1755,ok,minecraft:plains,416 73 -1755
+10,37,extra,checkpoint,-1606,973,biome,minecraft:river,
+10,51,extra,checkpoint,-702,2062,biome,minecraft:frozen_ocean,
+10,53,extra,radio_tower,937,2060,ground,minecraft:snowy_taiga,
+10,68,extra,checkpoint,1025,-2303,ground,minecraft:old_growth_birch_forest,
+10,69,extra,checkpoint,1481,2048,biome,minecraft:frozen_river,
+10,72,extra,checkpoint,-1149,-2291,biome,minecraft:cold_ocean,
+10,84,extra,radio_tower,-1684,-2294,slope,minecraft:plains,
+10,92,extra,checkpoint,2751,966,ground,minecraft:forest,
+10,94,extra,radio_tower,2937,-115,ground,minecraft:old_growth_birch_forest,
+10,99,extra,checkpoint,-3052,-119,ok,minecraft:plains,-3051 70 -115
+10,122,extra,radio_tower,-77,-3380,ground,minecraft:frozen_peaks,
+10,123,extra,radio_tower,3282,965,ground,minecraft:taiga,
+10,133,extra,radio_tower,2656,-2292,biome,minecraft:deep_ocean,
+10,148,extra,radio_tower,-1972,3145,biome,minecraft:cold_ocean,
+10,161,extra,radio_tower,2378,3141,ground,minecraft:plains,
+10,170,extra,radio_tower,-3414,2053,ok,minecraft:snowy_plains,-3416 68 2055
+11,1,near,helicopter_wreck,-83,344,slope,minecraft:jungle,
+11,2,near,abandoned_camp,279,-206,ok,minecraft:wooded_badlands,276 136 -208
+11,3,near,supply_post,-271,-198,ground,minecraft:badlands,
+11,4,near,underground_complex,460,350,ok,minecraft:river,454 53 356 | 456 54 343
+11,5,near,military_base,-640,349,ground,minecraft:forest,
+11,6,near,field_medical_post,820,-208,biome,minecraft:warm_ocean,
+11,7,near,military_base,95,-742,biome,minecraft:warm_ocean,
+11,8,near,camp_bunker,50,881,biome,minecraft:deep_ocean,
+11,9,near,camp_bunker,-814,-206,ground,minecraft:desert,
+341,1,near,military_base,265,-35,ground,minecraft:birch_forest,
+341,2,near,checkpoint,-274,-34,slope,minecraft:plains,
+341,3,near,field_medical_post,84,504,biome,minecraft:river,
+341,4,near,camp_bunker,-261,-577,biome,minecraft:ocean,
+341,5,near,supply_post,278,-590,biome,minecraft:beach,
+341,6,near,camp_bunker,-460,508,biome,minecraft:lukewarm_ocean,
+341,7,near,abandoned_camp,639,511,biome,minecraft:ocean,
+341,8,near,helicopter_wreck,806,-45,biome,minecraft:beach,
+341,9,near,radio_tower,-818,-47,biome,minecraft:lukewarm_ocean,
+350,1,near,underground_complex,-126,-184,ok,minecraft:savanna,-120 57 -190 | -122 58 -177
+350,2,near,field_medical_post,-55,362,ok,minecraft:forest,-55 111 362
+350,3,near,helicopter_wreck,418,-181,ok,minecraft:savanna,419 74 -183
+350,4,near,abandoned_camp,481,352,blocked,minecraft:savanna,
+350,5,near,abandoned_camp,-608,359,ok,minecraft:savanna,-611 95 357
+350,6,near,checkpoint,-661,-180,ground,minecraft:birch_forest,
+350,7,near,supply_post,54,-727,biome,minecraft:deep_ocean,
+350,8,near,checkpoint,209,900,ok,minecraft:plains,205 67 901
+350,9,near,underground_complex,-332,897,entrance,minecraft:river,

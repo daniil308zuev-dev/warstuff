@@ -1,0 +1,67 @@
+package warstuff.worldgen;
+
+/** Один чанк на квадрат 34×34. Ряды сдвинуты независимо и не требуют загрузки соседей. */
+final class SiteLayout {
+    private static final int STEP = 34;
+
+    static int trials(String site) {
+        return switch (site) {
+            case "abandoned_camp", "field_medical_post", "supply_post", "camp_bunker", "military_base" -> 64;
+            default -> 16;
+        };
+    }
+
+    private SiteLayout() {}
+
+    static String selectType(long seed, int chunkX, int chunkZ) {
+        // Фаза по Z общая для мира, по X общая для ряда. Ближайшие края чанков
+        // разделены 34×16−15 = 529 блоками, для одной группы 68×16−15 = 1073.
+        int z = chunkZ - Math.floorMod(mix(seed, 0, 0), 2 * STEP);
+        if (z % STEP != 0) return null;
+        int cellZ = z / STEP;
+        int x = chunkX - Math.floorMod(mix(seed ^ 0x632BE59BD9B4E019L, 0, cellZ), 2 * STEP);
+        if (x % STEP != 0) return null;
+        int cellX = x / STEP;
+        // Внутри каждой группы места вдоль ряда получают чередующиеся
+        // назначения. Начало цикла зависит от сида и ряда, включая отрицательные X.
+        int index = Math.floorDiv(cellX, 2);
+        int phase = Math.floorMod(mix(seed ^ 0xD1B54A32D192ED03L, cellX & 1, cellZ), 12);
+        int slot = index + phase;
+        if ((cellZ & 1) == 0) {
+            if ((cellX & 1) == 0) {
+                return slot % 3 == 0 ? "camp_bunker" : "abandoned_camp";
+            }
+            return (slot & 1) == 0 ? "field_medical_post" : "supply_post";
+        }
+        if ((cellX & 1) == 0) {
+            return (slot & 1) == 0 ? "helicopter_wreck" : "checkpoint";
+        }
+        // База требует сухого участка 23×21, поэтому получает два шанса из четырёх.
+        return switch (slot & 3) {
+            case 0 -> "radio_tower";
+            case 2 -> "underground_complex";
+            default -> "military_base";
+        };
+    }
+
+    // Чётные биты номера пробы задают X, нечётные задают Z. Сначала шаг 8,
+    // затем шаги 4 и 2. Все точки остаются в исходном чанке.
+    static int retryCoord(int start, int step) {
+        int offset = (step & 1) * 8 + (step & 4) + ((step & 16) >> 3);
+        return (start & ~15) + ((start + offset) & 15);
+    }
+
+    private static long mix(long seed, int a, int b) {
+        long h = seed;
+        h ^= a * 0x9E3779B97F4A7C15L;
+        h = Long.rotateLeft(h, 27);
+        h ^= b * 0xC2B2AE3D27D4EB4FL;
+        h = Long.rotateLeft(h, 31);
+        h ^= (h >>> 33);
+        h *= 0xFF51AFD7ED558CCDL;
+        h ^= (h >>> 33);
+        h *= 0xC4CEB9FE1A85EC53L;
+        h ^= (h >>> 33);
+        return h;
+    }
+}

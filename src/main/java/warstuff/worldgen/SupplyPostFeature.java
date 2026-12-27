@@ -44,7 +44,7 @@ public final class SupplyPostFeature extends SiteFeature {
     Result tryPlace(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         WorldGenLevel level = context.level();
         BlockPos origin = context.origin();
-        Result check = CampsiteGround.check(level, origin);
+        Result check = CampsiteGround.prepare(level, origin);
         if (check != Result.OK) {
             return check;
         }

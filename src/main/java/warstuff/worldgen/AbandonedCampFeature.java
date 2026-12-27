@@ -52,10 +52,15 @@ public class AbandonedCampFeature extends SiteFeature {
         if (biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_BEACH) || biome.is(BiomeTags.IS_RIVER)) {
             return Result.BIOME;
         }
+        var fill = new java.util.ArrayList<BlockPos>();
         for (int x = -RADIUS; x <= RADIUS; x++) {
             for (int z = -RADIUS; z <= RADIUS; z++) {
-                BlockState base = level.getBlockState(origin.offset(x, -1, z));
-                if (!isNaturalGround(base) || base.hasBlockEntity() || !base.getFluidState().isEmpty()) {
+                BlockPos foot = origin.offset(x, -1, z);
+                BlockState base = level.getBlockState(foot);
+                if (!isNaturalGround(base)) {
+                    if (!CampsiteGround.canFill(level, foot, base)) return Result.GROUND;
+                    fill.add(foot);
+                } else if (base.hasBlockEntity() || !base.getFluidState().isEmpty()) {
                     return Result.GROUND;
                 }
                 // Проверяем весь объём до первой записи, включая проход, древко и полотно.
@@ -74,6 +79,7 @@ public class AbandonedCampFeature extends SiteFeature {
                 }
             }
         }
+        CampsiteGround.fill(level, fill);
         build(level, origin, colorFor(biome.value()), context.random());
         return Result.OK;
     }
