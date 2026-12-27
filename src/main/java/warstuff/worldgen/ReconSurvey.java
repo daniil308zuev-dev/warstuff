@@ -29,6 +29,7 @@ import warstuff.item.ReconIntel;
 import warstuff.item.ReconNotes;
 import warstuff.item.ReconNotes.Kind;
 import warstuff.network.SurveyPayload;
+import warstuff.registry.WTriggers;
 
 /** По одному образцу на квадрат 2x2. Не загружаем чанки и не распаковываем лут. */
 public final class ReconSurvey extends SavedData {
@@ -150,11 +151,14 @@ public final class ReconSurvey extends SavedData {
                 case BASE -> 24;
                 default -> 16;
             };
-            if (point.closerThan(player.blockPosition(), radius)
-                    && ReconNotes.add(map, kind, point.getX(), point.getZ())) {
-                warstuff.item.ReconIntel.clear(map, kind, point.getX(), point.getZ());
+            if (!point.closerThan(player.blockPosition(), radius)) continue;
+            // Посещение личное, даже если на карте напарника уже есть отметка.
+            String key = kind.name().toLowerCase(java.util.Locale.ROOT);
+            if (!kind.isManual() && kind != Kind.DROP) WTriggers.fire(player, "recon_visit", key);
+            if (ReconNotes.add(map, kind, point.getX(), point.getZ())) {
+                ReconIntel.clear(map, kind, point.getX(), point.getZ());
                 ReconSites.pencil(player);
-                var label = Component.translatable("gui.warstuff.map." + kind.name().toLowerCase(java.util.Locale.ROOT));
+                var label = Component.translatable("gui.warstuff.map." + key);
                 player.displayClientMessage(Component.translatable("message.warstuff.map.found", label), true);
             }
         }

@@ -1,0 +1,84 @@
+{
+  "criteria": {
+    "camp": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "recon_visit",
+        "detail": "camp"
+      }
+    },
+    "bunker": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "recon_visit",
+        "detail": "bunker"
+      }
+    },
+    "medical": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "recon_visit",
+        "detail": "medical"
+      }
+    },
+    "supply": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "recon_visit",
+        "detail": "supply"
+      }
+    },
+    "wreck": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "recon_visit",
+        "detail": "wreck"
+      }
+    },
+    "checkpoint": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "recon_visit",
+        "detail": "checkpoint"
+      }
+    },
+    "base": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "recon_visit",
+        "detail": "base"
+      }
+    },
+    "tower": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "recon_visit",
+        "detail": "tower"
+      }
+    },
+    "complex": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "recon_visit",
+        "detail": "complex"
+      }
+    }
+  },
+  "parent": "warstuff:recon_first",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wofficerplan"
+    },
+    "title": {
+      "translate": "advancements.warstuff.recon_all.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.recon_all.description"
+    },
+    "frame": "challenge"
+  },
+  "rewards": {
+    "experience": 100
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "criteria": {
+    "done": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "recon_intercept"
+      }
+    }
+  },
+  "parent": "warstuff:recon_map",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wfieldradio"
+    },
+    "title": {
+      "translate": "advancements.warstuff.recon_intercept.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.recon_intercept.description"
+    },
+    "frame": "task"
+  },
+  "rewards": {
+    "experience": 10
+  }
+}

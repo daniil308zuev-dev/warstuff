@@ -24,6 +24,7 @@ import warstuff.WarStuff;
 import warstuff.item.MilitaryPaper;
 import warstuff.item.MilitaryPaper.Sheet;
 import warstuff.registry.WItems;
+import warstuff.registry.WTriggers;
 import warstuff.worldgen.ReconSites;
 
 /** Слоты привязаны к инвентарю игрока. При закрытии окна возвращать предметы не требуется. */
@@ -83,6 +84,7 @@ public record AssemblePayload(BlockPos table) implements CustomPacketPayload {
         for (var piece : pieces.values()) piece.shrink(1);
         player.setItemInHand(InteractionHand.MAIN_HAND, map);
         player.getInventory().setChanged();
+        WTriggers.fire(player, "recon_assembled");
         return true;
     }
 }

@@ -1,0 +1,27 @@
+{
+  "criteria": {
+    "done": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "recon_visit"
+      }
+    }
+  },
+  "parent": "warstuff:recon_map",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wbinoculars"
+    },
+    "title": {
+      "translate": "advancements.warstuff.recon_first.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.recon_first.description"
+    },
+    "frame": "task"
+  },
+  "rewards": {
+    "experience": 10
+  }
+}

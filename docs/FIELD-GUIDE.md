@@ -41,6 +41,19 @@ Bring a terrain sheet from a checkpoint or supply post, recon data from the wrec
 
 A red circle with a question mark is a search area. Approach the site to confirm it. For the bunker, approach the hatch. For the complex, go to the shaft. Only the first find of each site type counts toward 9/9. Personal flags are separate.
 
+## Scout advancements
+
+| Advancement | How to earn it | XP |
+| --- | --- | ---: |
+| First Lead | Read your first intelligence document, even before you have a map. | 5 |
+| Case Closed | Read each of the five document types in the paper trail. | 25 |
+| Piece by Piece | Assemble your own map at a cartography table. | 20 |
+| Loud and Clear | Receive a new search area from a repaired radio tower. | 10 |
+| On the Ground | Visit your first military site while carrying a recon map. | 10 |
+| Mission Complete | Visit all nine types of military site while carrying a recon map. | 100 |
+
+The map shows what its owners have marked. Your advancement tracks your own visits across maps. A site already marked by a teammate counts when you go there yourself. Search areas, supply drops and personal flags do not count.
+
 ## Find the underground complex
 
 <img src="images/equipment.png" width="100%" alt="Binoculars, radio, flashlight and night vision">

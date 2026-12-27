@@ -1,0 +1,56 @@
+{
+  "criteria": {
+    "worder": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "recon_read",
+        "detail": "worder"
+      }
+    },
+    "wsignallog": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "recon_read",
+        "detail": "wsignallog"
+      }
+    },
+    "wpatrolroute": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "recon_read",
+        "detail": "wpatrolroute"
+      }
+    },
+    "wflightlog": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "recon_read",
+        "detail": "wflightlog"
+      }
+    },
+    "wclassified": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "recon_read",
+        "detail": "wclassified"
+      }
+    }
+  },
+  "parent": "warstuff:recon_read",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wclassified"
+    },
+    "title": {
+      "translate": "advancements.warstuff.recon_archive.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.recon_archive.description"
+    },
+    "frame": "goal"
+  },
+  "rewards": {
+    "experience": 25
+  }
+}

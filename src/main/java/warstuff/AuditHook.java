@@ -172,8 +172,14 @@ public final class AuditHook {
             "explosive_first", "molotov", "smoke", "flashbang", "pyrotechnician", "explosives_all",
             "survived_blast", "mine_placed", "mine_defused", "mine_triggered",
             "signal_flare", "airdrop",
-            "fortify", "camouflage", "light", "engineer", "carbon");
+            "fortify", "camouflage", "light", "engineer", "carbon",
+            "recon_read", "recon_archive", "recon_map", "recon_intercept", "recon_first", "recon_all");
     private static final List<String> ADVANCEMENT_EVENTS = List.of(
+            "recon_read", "recon_read:worder", "recon_read:wsignallog", "recon_read:wpatrolroute",
+            "recon_read:wflightlog", "recon_read:wclassified", "recon_assembled", "recon_intercept",
+            "recon_visit", "recon_visit:camp", "recon_visit:bunker", "recon_visit:medical",
+            "recon_visit:supply", "recon_visit:wreck", "recon_visit:checkpoint", "recon_visit:base",
+            "recon_visit:tower", "recon_visit:complex",
             "camp_built", "camp_built:big_tent", "camp_folded", "camp_looted",
             "bunker_found", "bunker_looted",
             "medkit_used", "medkit_used:wbigmedkit", "medkit_used:wemergencybandage",
@@ -183,6 +189,7 @@ public final class AuditHook {
             "mine_defused", "mine_triggered", "knife_kill", "knife_thrown", "knife_thrown_kill",
             "signal_flare", "airdrop_opened", "ruins_looted", "light_toggled");
     private static final List<String> FIRED_EVENTS = List.of(
+            "recon_read", "recon_read:worder", "recon_assembled",
             "camp_built", "camp_built:small_tent", "camp_built:big_tent",
             "camp_folded", "camp_looted", "bunker_found", "bunker_looted",
             "medkit_used", "medkit_used:wsmallmedkit", "medkit_used:wbigmedkit",
@@ -285,7 +292,7 @@ public final class AuditHook {
     }
 
     /**
-     * Достижения (2.9): проверяем загруженное дерево (32 записи, родители, иконки, триггеры,
+     * Достижения: проверяем загруженное дерево (состав, родители, иконки, триггеры,
      * известные события) и что игровые хуки реально дослали все события до триггеров.
      * Заодно добиваем события, которые не покрыты прежними проверками: MRE, бомба,
      * динамит, нож и "пережить свой взрыв".
@@ -2193,14 +2200,19 @@ public final class AuditHook {
         try {
             java.util.Collections.fill(inv.items, ItemStack.EMPTY);
             player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+            var order = WItems.PAPERS.get(Sheet.ORDER).get();
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(order));
+            order.use(level, player, InteractionHand.MAIN_HAND);
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(WItems.PAPERS.get(Sheet.PLAN).get()));
             inv.items.set(22, new ItemStack(WItems.PAPERS.get(Sheet.TOPO).get()));
             inv.items.set(23, new ItemStack(WItems.PAPERS.get(Sheet.TOPO).get()));
-            incomplete = !AssemblePayload.assemble(player) && !inv.items.get(22).isEmpty() && !inv.items.get(23).isEmpty();
+            int before = WTriggers.fired("recon_assembled");
+            incomplete = !AssemblePayload.assemble(player) && !inv.items.get(22).isEmpty() && !inv.items.get(23).isEmpty()
+                    && WTriggers.fired("recon_assembled") == before;
             player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(WItems.PAPERS.get(Sheet.INTEL).get()));
             complete = AssemblePayload.assemble(player) && player.getMainHandItem().is(WItems.RECON_MAP.get())
                     && inv.items.get(22).isEmpty() && !inv.items.get(23).isEmpty() && player.getOffhandItem().isEmpty();
-            repeat = !AssemblePayload.assemble(player);
+            repeat = !AssemblePayload.assemble(player) && WTriggers.fired("recon_assembled") == before + 1;
         } finally {
             for (int slot = 0; slot < snapshot.size(); slot++) inv.items.set(slot, snapshot.get(slot));
             player.setItemInHand(InteractionHand.OFF_HAND, offhand);

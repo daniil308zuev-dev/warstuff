@@ -25,6 +25,7 @@ import warstuff.item.ReconIntel;
 import warstuff.item.ReconNotes;
 import warstuff.registry.WItems;
 import warstuff.registry.WSounds;
+import warstuff.registry.WTriggers;
 import warstuff.worldgen.BunkerLocator;
 import warstuff.worldgen.ReconSites;
 
@@ -82,6 +83,7 @@ public final class RadioStationBlock extends Block {
             sp.playNotifySound(WSounds.RADIO_STATIC.get(), SoundSource.BLOCKS, .55F, 1F);
             return tell(sp, "silent");
         }
+        WTriggers.fire(sp, "recon_intercept");
         sp.playNotifySound(SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.BLOCKS, .65F, 1.2F);
         // Указываем только район с карты, даже если цель за краем листа.
         var label = Component.translatable("gui.warstuff.map." + lead.kind().name().toLowerCase(Locale.ROOT));

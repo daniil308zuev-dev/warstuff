@@ -12,6 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import warstuff.item.ReconNotes.Kind;
+import warstuff.registry.WTriggers;
 import warstuff.worldgen.ReconSites;
 
 public final class MilitaryPaper extends Item {
@@ -61,6 +62,7 @@ public final class MilitaryPaper extends Item {
             if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
             player.getCooldowns().addCooldown(this, 10);
             ReconSites.readDocument(server, sheet.target);
+            WTriggers.fire(server, "recon_read", sheet.id);
         }
         player.playSound(SoundEvents.BOOK_PAGE_TURN, .65F, .85F);
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);

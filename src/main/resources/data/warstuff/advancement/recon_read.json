@@ -1,0 +1,27 @@
+{
+  "criteria": {
+    "done": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "recon_read"
+      }
+    }
+  },
+  "parent": "warstuff:root",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:worder"
+    },
+    "title": {
+      "translate": "advancements.warstuff.recon_read.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.recon_read.description"
+    },
+    "frame": "task"
+  },
+  "rewards": {
+    "experience": 5
+  }
+}

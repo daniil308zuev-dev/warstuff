@@ -1,0 +1,27 @@
+{
+  "criteria": {
+    "done": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "recon_assembled"
+      }
+    }
+  },
+  "parent": "warstuff:recon_read",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wreconmap"
+    },
+    "title": {
+      "translate": "advancements.warstuff.recon_map.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.recon_map.description"
+    },
+    "frame": "goal"
+  },
+  "rewards": {
+    "experience": 20
+  }
+}
