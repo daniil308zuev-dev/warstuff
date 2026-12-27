@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import warstuff.WarStuff;
+import warstuff.item.KeycardItem.Tier;
 import warstuff.block.wSupplyCrateBlock;
 import warstuff.block.wSupplyCrateBlockEntity;
 
@@ -31,7 +32,18 @@ public final class SupplyCrateRenderer implements BlockEntityRenderer<wSupplyCra
     private static final EnumMap<wSupplyCrateBlock.Style, ModelResourceLocation> LIDS =
             new EnumMap<>(wSupplyCrateBlock.Style.class);
 
+    private static final EnumMap<Tier, ModelResourceLocation> READERS = new EnumMap<>(Tier.class);
+    private static final ModelResourceLocation BOLT = ModelResourceLocation.standalone(
+            ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "block/card_bolt"));
+    private static final ModelResourceLocation OPEN_READER = reader("open");
+
+    private static ModelResourceLocation reader(String name) {
+        return ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath(
+                WarStuff.MOD_ID, "block/card_reader_" + name));
+    }
+
     static {
+        for (Tier tier : Tier.values()) READERS.put(tier, reader(tier.name));
         for (var style : wSupplyCrateBlock.Style.values()) {
             LIDS.put(style, style == wSupplyCrateBlock.Style.AIRDROP ? LID_MODEL : ModelResourceLocation.standalone(
                     ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "block/" + style.getSerializedName() + "_case_lid")));
@@ -41,6 +53,9 @@ public final class SupplyCrateRenderer implements BlockEntityRenderer<wSupplyCra
     public static void registerModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {
         LIDS.values().forEach(event::register);
         event.register(CLOSED_MODEL);
+        READERS.values().forEach(event::register);
+        event.register(OPEN_READER);
+        event.register(BOLT);
     }
 
     private final BlockRenderDispatcher blockRenderer;
@@ -70,6 +85,19 @@ public final class SupplyCrateRenderer implements BlockEntityRenderer<wSupplyCra
         poses.translate(0.5, 0, 0.5);
         poses.mulPose(Axis.YP.rotationDegrees(turn));
         poses.translate(-0.5, hinge, depth - 0.5);
+        if (crate.tier() != null) {
+            poses.pushPose();
+            poses.translate(0, -hinge, -depth);
+            var reader = crate.locked() ? READERS.get(crate.tier()) : OPEN_READER;
+            renderPart(this.blockRenderer, reader, state, poses, buffer,
+                    net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, overlay);
+            float extension = crate.boltExtension(partialTick);
+            if (extension > 0) {
+                poses.translate(0, (extension - 1F) * 2F / 16F, 0);
+                renderPart(this.blockRenderer, BOLT, state, poses, buffer, light, overlay);
+            }
+            poses.popPose();
+        }
         poses.mulPose(Axis.XP.rotationDegrees(angle));
         poses.translate(0, -hinge, -depth);
         ModelResourceLocation lid = LIDS.get(style);

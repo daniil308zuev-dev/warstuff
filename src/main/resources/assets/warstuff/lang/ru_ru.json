@@ -1,4 +1,13 @@
 {
+  "item.warstuff.wkeycard_green": "Зелёная ключ-карта",
+  "item.warstuff.wkeycard_yellow": "Жёлтая ключ-карта",
+  "item.warstuff.wkeycard_red": "Красная ключ-карта",
+  "tooltip.warstuff.keycard.green": "I  •  Казарма военной базы",
+  "tooltip.warstuff.keycard.yellow": "II  •  Оружейная военной базы",
+  "tooltip.warstuff.keycard.red": "III  •  Мастерская подземного комплекса",
+  "tooltip.warstuff.keycard.use": "ПКМ по кейсу с картой в руке. Одно применение.",
+  "message.warstuff.keycard.required": "Кейс заперт. Нужна %s",
+  "message.warstuff.keycard.unlocked": "Доступ разрешён",
   "item.warstuff.wtopographic": "Топооснова",
   "item.warstuff.wrecondata": "Разведданные",
   "item.warstuff.wofficerplan": "Схема офицера",

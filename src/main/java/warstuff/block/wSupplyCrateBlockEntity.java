@@ -1,11 +1,15 @@
 package warstuff.block;
 
+import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -24,7 +28,12 @@ import net.minecraft.world.level.block.entity.ContainerOpenersCounter;
 import net.minecraft.world.level.block.entity.LidBlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.loot.LootTable;
+import warstuff.item.KeycardItem.Tier;
 import warstuff.registry.WBlockEntities;
+import warstuff.registry.WItems;
+import warstuff.worldgen.MilitaryBaseFeature;
+import warstuff.worldgen.UndergroundComplexFeature;
 
 /**
  * Содержимое военного ящика снабжения (3.1): 27 слотов, открывается как сундук, лут
@@ -32,6 +41,115 @@ import warstuff.registry.WBlockEntities;
  * persistent data позволяет достижению отличить ящик сброса от обычных контейнеров.
  */
 public class wSupplyCrateBlockEntity extends RandomizableContainerBlockEntity implements LidBlockEntity {
+    // Только новые объекты получают пломбу. В запертом кейсе нет доступной
+    // таблицы лута, даже если воронка или компаратор запросит содержимое.
+    @Nullable private Tier tier;
+    private boolean locked;
+    private long sealedSeed;
+    private int retractTicks;
+
+    public void setSiteLoot(ResourceKey<LootTable> loot, long seed) {
+        if (loot.equals(MilitaryBaseFeature.BARRACKS_LOOT)) tier = Tier.GREEN;
+        else if (loot.equals(MilitaryBaseFeature.ARMORY_LOOT)) tier = Tier.YELLOW;
+        else if (loot.equals(UndergroundComplexFeature.WORKSHOP_LOOT)) tier = Tier.RED;
+        else {
+            setLootTable(loot, seed);
+            return;
+        }
+        locked = true;
+        sealedSeed = seed;
+        setChanged();
+    }
+
+    @Nullable
+    public Tier tier() {
+        return tier;
+    }
+
+    public boolean locked() {
+        return locked;
+    }
+
+    public boolean tryUnlock(Player player) {
+        if (!locked || !(level instanceof ServerLevel server) || player.isSpectator()) return false;
+        ItemStack card = player.getMainHandItem();
+        var required = WItems.CARDS.get(tier).get();
+        if (!card.is(required)) card = player.getOffhandItem();
+        if (!card.is(required)) {
+            player.displayClientMessage(Component.translatable("message.warstuff.keycard.required",
+                    Component.translatable(required.getDescriptionId()).withStyle(tier.color)), true);
+            playSound(getBlockState(), SoundEvents.IRON_DOOR_CLOSE);
+            return false;
+        }
+        ResourceKey<LootTable> loot = switch (tier) {
+            case GREEN -> MilitaryBaseFeature.BARRACKS_LOOT;
+            case YELLOW -> MilitaryBaseFeature.ARMORY_LOOT;
+            case RED -> UndergroundComplexFeature.WORKSHOP_LOOT;
+        };
+        locked = false;
+        setLootTable(loot, sealedSeed);
+        sealedSeed = 0;
+        card.consume(1, player);
+        setChanged();
+        server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        playSound(getBlockState(), SoundEvents.IRON_TRAPDOOR_OPEN);
+        player.displayClientMessage(Component.translatable("message.warstuff.keycard.unlocked").withStyle(
+                ChatFormatting.GREEN), true);
+        return true;
+    }
+
+    @Override
+    public boolean canOpen(Player player) {
+        return !locked && super.canOpen(player);
+    }
+
+    @Override
+    public boolean canPlaceItem(int slot, ItemStack stack) {
+        return !locked && super.canPlaceItem(slot, stack);
+    }
+
+    @Override
+    public boolean canTakeItem(Container target, int slot, ItemStack stack) {
+        return !locked && super.canTakeItem(target, slot, stack);
+    }
+
+    private void writeReader(CompoundTag tag) {
+        if (tier != null) {
+            tag.putString("CardTier", tier.name);
+            tag.putBoolean("Sealed", locked);
+        }
+    }
+
+    private void readReader(CompoundTag tag) {
+        boolean wasLocked = locked;
+        tier = null;
+        String id = tag.getString("CardTier");
+        for (Tier t : Tier.values()) if (id.equals(t.name)) tier = t;
+        locked = tier != null && tag.getBoolean("Sealed");
+        if (wasLocked && !locked && tier != null && level != null && level.isClientSide) retractTicks = 5;
+    }
+
+    public float boltExtension(float partialTick) {
+        return locked ? 1F : Math.max(0F, (retractTicks - partialTick) / 5F);
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        writeReader(tag);
+        return tag;
+    }
+
+    @Override
+    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
+        readReader(tag);
+    }
+
+    @Override
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
     private NonNullList<ItemStack> items = NonNullList.withSize(27, ItemStack.EMPTY);
     private final ChestLidController lid = new ChestLidController();
     private final ContainerOpenersCounter openersCounter = new ContainerOpenersCounter() {
@@ -78,6 +196,7 @@ public class wSupplyCrateBlockEntity extends RandomizableContainerBlockEntity im
     }
 
     static void animateLid(Level level, BlockPos pos, BlockState state, wSupplyCrateBlockEntity crate) {
+        if (crate.retractTicks > 0) crate.retractTicks--;
         crate.lid.shouldBeOpen(state.getValue(wSupplyCrateBlock.OPEN));
         crate.lid.tickLid();
     }
@@ -90,6 +209,8 @@ public class wSupplyCrateBlockEntity extends RandomizableContainerBlockEntity im
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        writeReader(tag);
+        if (locked) tag.putLong("SealedSeed", sealedSeed);
         if (!this.trySaveLootTable(tag)) {
             ContainerHelper.saveAllItems(tag, this.items, registries);
         }
@@ -98,6 +219,8 @@ public class wSupplyCrateBlockEntity extends RandomizableContainerBlockEntity im
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        readReader(tag);
+        sealedSeed = tag.getLong("SealedSeed");
         this.items = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
         if (!this.tryLoadLootTable(tag)) {
             ContainerHelper.loadAllItems(tag, this.items, registries);

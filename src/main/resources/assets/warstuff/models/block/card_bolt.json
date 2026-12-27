@@ -1,0 +1,77 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "panel": "warstuff:block/card_reader_open",
+    "particle": "#panel"
+  },
+  "elements": [
+    {
+      "from": [
+        6.5,
+        7.25,
+        0.35
+      ],
+      "to": [
+        9.5,
+        9.25,
+        1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#panel",
+          "uv": [
+            1,
+            0,
+            2,
+            1
+          ]
+        },
+        "south": {
+          "texture": "#panel",
+          "uv": [
+            1,
+            0,
+            2,
+            1
+          ]
+        },
+        "west": {
+          "texture": "#panel",
+          "uv": [
+            1,
+            0,
+            2,
+            1
+          ]
+        },
+        "east": {
+          "texture": "#panel",
+          "uv": [
+            1,
+            0,
+            2,
+            1
+          ]
+        },
+        "up": {
+          "texture": "#panel",
+          "uv": [
+            1,
+            0,
+            2,
+            1
+          ]
+        },
+        "down": {
+          "texture": "#panel",
+          "uv": [
+            1,
+            0,
+            2,
+            1
+          ]
+        }
+      }
+    }
+  ]
+}

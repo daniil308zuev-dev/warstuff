@@ -1,4 +1,13 @@
 {
+  "item.warstuff.wkeycard_green": "Green Keycard",
+  "item.warstuff.wkeycard_yellow": "Yellow Keycard",
+  "item.warstuff.wkeycard_red": "Red Keycard",
+  "tooltip.warstuff.keycard.green": "I  •  Military base barracks",
+  "tooltip.warstuff.keycard.yellow": "II  •  Military base armory",
+  "tooltip.warstuff.keycard.red": "III  •  Underground workshop",
+  "tooltip.warstuff.keycard.use": "Right-click the case with this card. Single use.",
+  "message.warstuff.keycard.required": "Case locked. Requires a %s",
+  "message.warstuff.keycard.unlocked": "Access granted",
   "item.warstuff.wtopographic": "Terrain sheet",
   "item.warstuff.wrecondata": "Recon data",
   "item.warstuff.wofficerplan": "Officer’s plan",

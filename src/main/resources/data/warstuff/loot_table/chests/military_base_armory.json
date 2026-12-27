@@ -29,6 +29,7 @@
         { "type": "minecraft:item", "name": "warstuff:wgrenade", "weight": 2 },
         { "type": "minecraft:item", "name": "warstuff:wmine", "weight": 1 }
       ]
-    }
+    },
+    { "rolls": 1, "entries": [{ "type": "minecraft:item", "name": "warstuff:wkeycard_red" }] }
   ]
 }

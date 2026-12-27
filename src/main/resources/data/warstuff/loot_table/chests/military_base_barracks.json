@@ -23,6 +23,7 @@
           "functions": [{ "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 1, "max": 2 } }] },
         { "type": "minecraft:item", "name": "warstuff:wsmallmedkit", "weight": 1 }
       ]
-    }
+    },
+    { "rolls": 1, "entries": [{ "type": "minecraft:item", "name": "warstuff:wkeycard_yellow" }] }
   ]
 }

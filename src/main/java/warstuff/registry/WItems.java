@@ -35,6 +35,7 @@ import warstuff.item.wHintBlockItem;
 import warstuff.item.BunkerLocatorItem;
 import warstuff.item.FlashlightItem;
 import warstuff.item.ReconMapItem;
+import warstuff.item.KeycardItem;
 import warstuff.item.MilitaryPaper;
 import warstuff.item.MilitaryPaper.Sheet;
 import warstuff.item.FieldRadioItem;
@@ -98,6 +99,8 @@ public final class WItems {
     public static DeferredItem<Item> FIELD_RADIO;
     public static DeferredItem<Item> BINOCULARS;
     public static DeferredItem<Item> RECON_MAP;
+    public static final java.util.Map<KeycardItem.Tier, DeferredItem<KeycardItem>> CARDS =
+            new java.util.EnumMap<>(KeycardItem.Tier.class);
     public static final java.util.Map<Sheet, DeferredItem<MilitaryPaper>> PAPERS = new java.util.EnumMap<>(Sheet.class);
 
     public static DeferredItem<Item> MRE;
@@ -158,6 +161,9 @@ public final class WItems {
         FLASHLIGHT = item("wflashlight", props -> new FlashlightItem(props.stacksTo(1)));
         FIELD_RADIO = item("wfieldradio", props -> new FieldRadioItem(props.stacksTo(1)));
         BINOCULARS = item("wbinoculars", props -> new BinocularsItem(props.stacksTo(1)));
+        for (var tier : KeycardItem.Tier.values()) {
+            CARDS.put(tier, item(tier.id(), props -> new KeycardItem(props, tier)));
+        }
         RECON_MAP = item("wreconmap", ReconMapItem::new);
         for (Sheet sheet : Sheet.values()) {
             PAPERS.put(sheet, item(sheet.id, props -> new MilitaryPaper(props, sheet)));

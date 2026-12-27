@@ -506,7 +506,7 @@ public final class MilitaryBaseFeature extends SiteFeature {
 
     private static void supplyChest(WorldGenLevel level, BlockPos pos, ResourceKey<LootTable> loot, String name, long seed) {
         if (level.getBlockEntity(pos) instanceof wSupplyCrateBlockEntity chest) {
-            chest.setLootTable(loot, seed);
+            chest.setSiteLoot(loot, seed);
             chest.applyComponents(DataComponentMap.EMPTY, DataComponentPatch.builder()
                     .set(DataComponents.CUSTOM_NAME, Component.translatable("container.warstuff." + name)).build());
         }

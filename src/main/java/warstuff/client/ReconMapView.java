@@ -167,6 +167,11 @@ public final class ReconMapView {
                 pose.popPose();
             }
         }
+        if (two) {
+            // Сохраняем размер листа на экране, но выводим его перед обеими руками.
+            // При хвате одной рукой кисть по-прежнему накрывает угол карты.
+            pose.last().pose().scaleLocal(.68F, .68F, .68F);
+        }
         float s = .00355F * (two ? 1F : .51F);
         pose.scale(s, -s, -s);
         pose.translate(-ReconPaper.CX, -ReconPaper.CZ, 0);

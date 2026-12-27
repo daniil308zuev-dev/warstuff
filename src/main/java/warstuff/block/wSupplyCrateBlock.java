@@ -118,11 +118,19 @@ public class wSupplyCrateBlock extends BaseEntityBlock {
         }
         BlockEntity blockEntity = level.getBlockEntity(pos);
         if (blockEntity instanceof wSupplyCrateBlockEntity crate) {
+            if (crate.locked() && !crate.tryUnlock(player)) return InteractionResult.CONSUME;
             player.openMenu(crate);
             player.awardStat(Stats.OPEN_BARREL);
             PiglinAi.angerNearbyPiglins(player, true);
         }
         return InteractionResult.CONSUME;
+    }
+
+    @Override
+    protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
+        if (!player.isCreative() && level.getBlockEntity(pos) instanceof wSupplyCrateBlockEntity crate
+                && crate.locked()) return 0;
+        return super.getDestroyProgress(state, player, level, pos);
     }
 
     @Override
@@ -195,6 +203,8 @@ public class wSupplyCrateBlock extends BaseEntityBlock {
 
     @Override
     protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+        if (params.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY)
+                instanceof wSupplyCrateBlockEntity crate && crate.locked()) return List.of();
         ItemStack stack = new ItemStack(WItems.WSUPPLYCRATE.get());
         Style style = state.getValue(STYLE);
         if (style != Style.AIRDROP) {

@@ -116,6 +116,7 @@ import warstuff.item.wMineItem;
 import warstuff.item.wKnifeItem;
 import warstuff.item.wFlareGunItem;
 import warstuff.block.wSupplyCrateBlockEntity;
+import warstuff.item.KeycardItem.Tier;
 import warstuff.block.wSupplyCrateBlock;
 import warstuff.block.wSupplyCrateBlock.Style;
 import warstuff.airdrop.AirdropLoot;
@@ -1282,7 +1283,8 @@ public final class AuditHook {
             int stone = counts.getOrDefault(WBlocks.WREINFORCEDSTONE.get().asItem(), 0);
             int iron = counts.getOrDefault(Items.IRON_INGOT, 0);
             int mre = counts.getOrDefault(WItems.MRE.get(), 0);
-            loot = counts.size() == 7 && counts.getOrDefault(WItems.PAPERS.get(Sheet.TOPO).get(), 0) == 1
+            loot = counts.size() == 8 && counts.getOrDefault(WItems.CARDS.get(Tier.GREEN).get(), 0) == 1
+                    && counts.getOrDefault(WItems.PAPERS.get(Sheet.TOPO).get(), 0) == 1
                     && counts.getOrDefault(WItems.PAPERS.get(Sheet.LOG).get(), 0) == 1
                     && counts.getOrDefault(WItems.BUNKER_LOCATOR.get(), 0) == 1 && stone >= 4 && stone <= 8 && iron >= 2 && iron <= 4 && mre >= 1 && mre <= 2
                     && (counts.containsKey(Items.COAL) || counts.containsKey(WBlocks.WREINFORCEDGLASS.get().asItem())
@@ -1519,7 +1521,8 @@ public final class AuditHook {
             Map<Item, Integer> counts = chestContents(chestPos);
             int smoke = counts.getOrDefault(WItems.SMOKE_GRENADE.get(), 0);
             int mre = counts.getOrDefault(WItems.MRE.get(), 0);
-            loot = counts.size() == 6 && counts.getOrDefault(WItems.PAPERS.get(Sheet.TOPO).get(), 0) == 1
+            loot = counts.size() == 7 && counts.getOrDefault(WItems.CARDS.get(Tier.GREEN).get(), 0) == 1
+                    && counts.getOrDefault(WItems.PAPERS.get(Sheet.TOPO).get(), 0) == 1
                     && counts.getOrDefault(WItems.PAPERS.get(Sheet.ROUTE).get(), 0) == 1 && smoke >= 1 && smoke <= 2 && mre >= 1 && mre <= 2
                     && counts.getOrDefault(WItems.FLASHBANG.get(), 0) == 1
                     && (counts.containsKey(WItems.KNIFE2.get()) || counts.containsKey(WItems.GRENADE.get())
@@ -1686,12 +1689,13 @@ public final class AuditHook {
                 rotation.rotate(Direction.SOUTH), Style.BARRACKS, MilitaryBaseFeature.BARRACKS_LOOT);
         int rations = barracks.getOrDefault(WItems.MRE.get(), 0);
         int bandages = barracks.getOrDefault(WItems.EMERGENCY_BANDAGE.get(), 0);
-        boolean barracksLoot = barracks.size() == 4 && rations >= 2 && rations <= 4 && bandages >= 2 && bandages <= 3
+        boolean barracksLoot = barracks.size() == 5 && barracks.getOrDefault(WItems.CARDS.get(Tier.YELLOW).get(), 0) == 1
+                && rations >= 2 && rations <= 4 && bandages >= 2 && bandages <= 3
                 && barracks.getOrDefault(WItems.WATER_CANTEEN_FULL.get(), 0) == 1
                 && (barracks.containsKey(WItems.PAINKILLER.get()) || barracks.containsKey(WItems.SMALL_MEDKIT.get()));
         Map<Item, Integer> armory = baseChestLoot(base.offset(new BlockPos(8, 1, -5).rotate(rotation)),
                 rotation.rotate(Direction.WEST), Style.ARMORY, MilitaryBaseFeature.ARMORY_LOOT);
-        boolean armoryLoot = armory.size() == 4
+        boolean armoryLoot = armory.size() == 5 && armory.getOrDefault(WItems.CARDS.get(Tier.RED).get(), 0) == 1
                 && List.of(WItems.GRENADE_M67.get(), WItems.SMOKE_GRENADE.get(), WItems.FLASHBANG.get()).stream()
                         .allMatch(item -> armory.getOrDefault(item, 0) >= 1 && armory.get(item) <= 2)
                 && (armory.containsKey(WItems.KNIFE3.get()) || armory.containsKey(WItems.GRENADE.get())
@@ -1980,7 +1984,7 @@ public final class AuditHook {
                 && storage.getOrDefault(WItems.MRE.get(), 0) + storage.getOrDefault(WItems.SMALL_MEDKIT.get(), 0) == 1;
         Map<Item, Integer> parts = baseChestLoot(workshop, rotation.rotate(Direction.WEST), Style.WORKSHOP, UndergroundComplexFeature.WORKSHOP_LOOT);
         int goggles = parts.getOrDefault(WItems.NIGHT_VISION.get(), 0);
-        boolean workshopLoot = goggles <= 1 && parts.size() == 4 + goggles
+        boolean workshopLoot = goggles <= 1 && parts.size() == 5 + goggles && countBetween(parts, Items.DIAMOND, 1, 2)
                 && countBetween(parts, Items.COPPER_INGOT, 4, 7)
                 && countBetween(parts, Items.AMETHYST_SHARD, 2, 4) && parts.getOrDefault(Items.COMPARATOR, 0) == 1
                 && parts.getOrDefault(Items.REPEATER, 0) + parts.getOrDefault(Items.DAYLIGHT_DETECTOR, 0) == 1;
@@ -2382,12 +2386,54 @@ public final class AuditHook {
 
     private static Map<Item, Integer> baseChestLoot(BlockPos pos, Direction facing, Style style,
             ResourceKey<net.minecraft.world.level.storage.loot.LootTable> loot) {
-        if (caseAt(pos, facing, style) && level.getBlockEntity(pos) instanceof wSupplyCrateBlockEntity chest
-                && loot.equals(chest.getLootTable())) {
+        if (!caseAt(pos, facing, style) || !(level.getBlockEntity(pos) instanceof wSupplyCrateBlockEntity chest)) return Map.of();
+        Tier tier = switch (style) {
+            case BARRACKS -> Tier.GREEN;
+            case ARMORY -> Tier.YELLOW;
+            case WORKSHOP -> Tier.RED;
+            default -> null;
+        };
+        if (tier != chest.tier() || (tier != null && !checkKeycard(chest, tier))) return Map.of();
+        if (loot.equals(chest.getLootTable())) {
             chest.unpackLootTable(null);
             return chestContents(pos);
         }
         return Map.of();
+    }
+
+    private static boolean checkKeycard(wSupplyCrateBlockEntity chest, Tier tier) {
+        FakePlayer player = fakePlayer();
+        ItemStack main = player.getMainHandItem(), off = player.getOffhandItem();
+        boolean creative = player.getAbilities().instabuild;
+        try {
+            player.getAbilities().instabuild = false;
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+            var registry = level.registryAccess();
+            var saved = chest.saveWithoutMetadata(registry);
+            var copy = new wSupplyCrateBlockEntity(chest.getBlockPos(), chest.getBlockState());
+            if (copy.locked() || copy.tier() != null) return false;
+            copy.loadWithComponents(saved, registry);
+            if (chest.getBlockState().getDestroyProgress(player, level, chest.getBlockPos()) != 0) return false;
+            if (!copy.locked() || copy.tier() != tier || chest.canOpen(player) || chest.tryUnlock(player)
+                    || chest.getUpdateTag(registry).contains("SealedSeed")) return false;
+            var wrong = new ItemStack(WItems.CARDS.get(tier == Tier.RED ? Tier.YELLOW : Tier.RED).get());
+            player.setItemInHand(InteractionHand.MAIN_HAND, wrong);
+            chest.unpackLootTable(null);
+            if (chest.canPlaceItem(0, wrong) || chest.canTakeItem(copy, 0, wrong)
+                    || chest.getLootTable() != null || !chest.isEmpty()
+                    || chest.tryUnlock(player) || wrong.isEmpty()) return false;
+            var key = new ItemStack(WItems.CARDS.get(tier).get(), 2);
+            player.setItemInHand(InteractionHand.OFF_HAND, key);
+            if (!chest.tryUnlock(player) || chest.locked() || chest.tryUnlock(player)
+                    || key.getCount() != 1 || wrong.getCount() != 1) return false;
+            copy.loadWithComponents(chest.saveWithoutMetadata(registry), registry);
+            return !copy.locked() && copy.tier() == tier && copy.getLootTable() == chest.getLootTable();
+        } finally {
+            player.setItemInHand(InteractionHand.MAIN_HAND, main);
+            player.setItemInHand(InteractionHand.OFF_HAND, off);
+            player.getAbilities().instabuild = creative;
+        }
     }
 
     private static void checkFortificationShapes() {

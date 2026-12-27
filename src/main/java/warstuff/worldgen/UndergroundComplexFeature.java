@@ -491,7 +491,7 @@ public final class UndergroundComplexFeature extends SiteFeature {
 
     private static void fillChest(WorldGenLevel level, BlockPos pos, ResourceKey<LootTable> loot, String name, RandomSource random) {
         if (level.getBlockEntity(pos) instanceof wSupplyCrateBlockEntity chest) {
-            chest.setLootTable(loot, random.nextLong());
+            chest.setSiteLoot(loot, random.nextLong());
             chest.applyComponents(DataComponentMap.EMPTY, DataComponentPatch.builder()
                     .set(DataComponents.CUSTOM_NAME, Component.translatable("container.warstuff." + name)).build());
         }
