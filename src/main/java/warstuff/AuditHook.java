@@ -1825,14 +1825,24 @@ public final class AuditHook {
                 && registries.registryOrThrow(Registries.PLACED_FEATURE).containsKey(id);
         BlockPos origin = nearSpawn(387, 67).atY(81);
         forceChunks(origin.offset(-15, 0, -15), origin.offset(15, 0, 15));
+        var rotations = java.util.EnumSet.noneOf(Rotation.class);
+        boolean ok = registered;
+        for (long seed : new long[]{784, 2832, 4880, 6928}) {
+            Rotation rotation = Rotation.getRandom(RandomSource.create(seed));
+            ok &= checkComplexRotation(origin, seed, rotation, rotations.isEmpty());
+            rotations.add(rotation);
+        }
+        System.out.println("WARSTUFF-AUDIT smoke underground_complex " + (ok && rotations.size() == Rotation.values().length)
+                + " (feature=" + registered + ", rotations=" + rotations.size() + ")");
+    }
+
+    private static boolean checkComplexRotation(BlockPos origin, long seed, Rotation rotation, boolean testRadio) {
         clearBox(origin, -14, 14, 0, 4, -14, 14);
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-14, -12, -14), origin.offset(14, -1, 14))) {
             level.setBlock(pos, (pos.getY() == origin.getY() - 1 ? Blocks.GRASS_BLOCK : Blocks.STONE)
                     .defaultBlockState(), Block.UPDATE_CLIENTS);
         }
 
-        long seed = 3341;
-        Rotation rotation = Rotation.getRandom(RandomSource.create(seed));
         Direction facing = rotation.rotate(Direction.SOUTH);
         var feature = WFeatures.UNDERGROUND_COMPLEX.get();
         var generator = level.getChunkSource().getGenerator();
@@ -1859,6 +1869,20 @@ public final class AuditHook {
                 && level.getBlockState(roofCover).isAir() && level.getBlockState(warehouse).is(Blocks.STONE);
         level.setBlock(roofCover, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
 
+        // Препятствие прямо над люком меняет высоту грунта в проверяемом квадрате 3×3.
+        BlockPos awning = origin.offset(new BlockPos(1, 2, 12).rotate(rotation));
+        level.setBlock(awning, Blocks.RED_WOOL.defaultBlockState(), Block.UPDATE_CLIENTS);
+        blocked &= !feature.place(new FeaturePlaceContext<>(Optional.empty(), level, generator,
+                RandomSource.create(seed), origin, NoneFeatureConfiguration.INSTANCE))
+                && level.getBlockState(awning).is(Blocks.RED_WOOL) && level.getBlockState(warehouse).is(Blocks.STONE);
+        level.setBlock(awning, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+
+        // Над угловой стойкой за пределами шахты помеха отменяет только козырёк.
+        BlockPos corner = origin.offset(new BlockPos(2, 2, 10).rotate(rotation));
+        boolean covered = rotation == Rotation.CLOCKWISE_90;
+        if (covered) {
+            level.setBlock(corner, Blocks.RED_WOOL.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
         boolean placed = feature.place(new FeaturePlaceContext<>(Optional.empty(), level, generator,
                 RandomSource.create(seed), origin, NoneFeatureConfiguration.INSTANCE));
         BlockPos ledge = origin.offset(new BlockPos(2, 0, 12).rotate(rotation));
@@ -1888,7 +1912,9 @@ public final class AuditHook {
                 && accessRung.is(Blocks.LADDER) && accessRung.getValue(LadderBlock.FACING) == backing
                 && level.getBlockState(hatchPos.above()).isAir() && level.getBlockState(hatchPos.above(2)).isAir();
         BlockPos path = origin.offset(new BlockPos(3, 0, 12).rotate(rotation));
-        boolean exterior = level.getBlockState(origin.offset(new BlockPos(2, 1, 10).rotate(rotation)))
+        boolean exterior = level.getBlockState(awning).is(covered ? Blocks.AIR : Blocks.DEEPSLATE_TILE_SLAB)
+                && level.getBlockState(corner).is(covered ? Blocks.RED_WOOL : WBlocks.WREINFORCEDIRON.get())
+                && level.getBlockState(origin.offset(new BlockPos(2, 1, 10).rotate(rotation)))
                         .is(WBlocks.WREINFORCEDIRON.get())
                 && level.getBlockState(origin.offset(new BlockPos(1, 1, 10).rotate(rotation))).is(Blocks.IRON_BARS)
                 && level.getBlockState(origin.offset(new BlockPos(2, 0, 14).rotate(rotation)))
@@ -1904,14 +1930,28 @@ public final class AuditHook {
             }
         }
         boolean access = level.getBlockState(roofCover).is(Blocks.STONE);
-        for (int z = 6; z <= 10; z++) {
+        for (int z = -4; z <= 12; z++) {
             BlockPos tunnel = origin.offset(new BlockPos(0, -11, z).rotate(rotation));
             access &= level.getBlockState(tunnel).isAir() && level.getBlockState(tunnel.above()).isAir();
         }
+        for (int x = -6; x <= 6; x++) {
+            BlockPos step = origin.offset(new BlockPos(x, -11, -4).rotate(rotation));
+            access &= level.getBlockState(step).isAir() && level.getBlockState(step.above()).isAir()
+                    && level.getBlockState(step.below()).isFaceSturdy(level, step.below(), Direction.UP);
+        }
+        BlockPos shelf = warehouse.relative(facing);
+        access &= level.getBlockState(shelf).isAir() && level.getBlockState(shelf.above()).isAir()
+                && level.getBlockState(warehouse.above()).isAir() && level.getBlockState(workshop.above()).isAir();
+        boolean decor = level.getBlockState(origin.offset(new BlockPos(-1, -11, 13).rotate(rotation))).is(Blocks.MOSSY_COBBLESTONE)
+                && level.getBlockState(origin.offset(new BlockPos(1, -10, 2).rotate(rotation))).is(Blocks.CHAIN)
+                && level.getBlockState(origin.offset(new BlockPos(1, -9, 1).rotate(rotation))).isAir()
+                && level.getBlockState(origin.offset(new BlockPos(-7, -10, 4).rotate(rotation))).is(Blocks.STRIPPED_SPRUCE_LOG)
+                && level.getBlockState(origin.offset(new BlockPos(7, -10, 1).rotate(rotation))).is(Blocks.GRINDSTONE);
         int lights = 0;
         boolean unlitShaft = true;
         for (BlockPos local : BlockPos.betweenClosed(-8, -12, -8, 8, 1, 14)) {
             BlockPos pos = origin.offset(local.rotate(rotation));
+            decor &= !level.getBlockState(pos).is(Blocks.BARREL);
             if (level.getBlockState(pos).getLightEmission(level, pos) > 0) {
                 lights++;
                 unlitShaft &= local.getZ() < 6 && Math.abs(local.getX()) > 2;
@@ -1933,14 +1973,14 @@ public final class AuditHook {
                 && countBetween(parts, Items.COPPER_INGOT, 4, 7)
                 && countBetween(parts, Items.AMETHYST_SHARD, 2, 4) && parts.getOrDefault(Items.COMPARATOR, 0) == 1
                 && parts.getOrDefault(Items.REPEATER, 0) + parts.getOrDefault(Items.DAYLIGHT_DETECTOR, 0) == 1;
-        System.out.println("WARSTUFF-AUDIT smoke underground_complex "
-                + (registered && blocked && wet && buried && placed && access && climbable && ruin
-                        && hiddenEntrance && exterior && lighting && storageLoot && workshopLoot)
-                + " (feature=" + registered + ", blocked=" + blocked + ", wet=" + wet + ", buried=" + buried
-                + ", placed=" + placed + ", access=" + access + ", climbable=" + climbable + ", ruin=" + ruin
+        System.out.println("WARSTUFF-AUDIT complex " + rotation
+                + " (blocked=" + blocked + ", wet=" + wet + ", buried=" + buried + ", placed=" + placed
+                + ", access=" + access + ", climbable=" + climbable + ", ruin=" + ruin + ", decor=" + decor
                 + ", hiddenEntrance=" + hiddenEntrance + ", exterior=" + exterior + ", lighting=" + lighting
                 + ", storage=" + storageLoot + ", workshop=" + workshopLoot + ")");
-        checkFieldRadio(hatchPos);
+        if (testRadio) checkFieldRadio(hatchPos);
+        return blocked && wet && buried && placed && access && climbable && ruin && decor
+                && hiddenEntrance && exterior && lighting && storageLoot && workshopLoot;
     }
 
     private static void checkFieldRadio(BlockPos hatch) {

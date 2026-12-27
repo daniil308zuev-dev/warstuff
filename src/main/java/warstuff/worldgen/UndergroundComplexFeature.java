@@ -25,6 +25,7 @@ import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -82,6 +83,7 @@ public final class UndergroundComplexFeature extends SiteFeature {
         workshop(plan);
         access(plan);
         ruinedPerimeter(plan);
+        shelterHatch(level, base, rotation, plan);
         wornApproach(level, base, rotation, plan);
         for (BlockPos local : plan.keySet()) {
             BlockState state = level.getBlockState(worldPos(base, rotation, local));
@@ -199,11 +201,15 @@ public final class UndergroundComplexFeature extends SiteFeature {
         put(plan, 1, FLOOR, 0, Blocks.CRACKED_DEEPSLATE_TILES);
         put(plan, -1, FLOOR + 1, -7, Blocks.COBBLED_DEEPSLATE_SLAB);
         put(plan, 1, CEILING - 1, -7, Blocks.COBWEB);
+        for (int z : new int[]{-4, -3}) {
+            put(plan, -2, CEILING - 1, z, WBlocks.WCARBONWALLINGGREEN.get());
+            put(plan, 2, CEILING - 1, z, WBlocks.WCARBONWALLINGYELLOW.get());
+        }
     }
 
     private static void storage(Map<BlockPos, BlockState> plan) {
         for (int z = -5; z <= 1; z++) {
-            put(plan, -7, FLOOR + 1, z, z % 3 == 0 ? Blocks.BARREL : Blocks.SPRUCE_PLANKS);
+            put(plan, -7, FLOOR + 1, z, z % 3 == 0 ? Blocks.STRIPPED_SPRUCE_WOOD : Blocks.SPRUCE_PLANKS);
             if (z < -3 || z == 1) {
                 put(plan, -7, FLOOR + 2, z, Blocks.SPRUCE_SLAB);
             }
@@ -212,12 +218,25 @@ public final class UndergroundComplexFeature extends SiteFeature {
         put(plan, -7, FLOOR + 1, -1, Blocks.SPRUCE_SLAB);
         put(plan, -7, FLOOR + 2, -4, Blocks.COBWEB);
         put(plan, -6, FLOOR, -2, Blocks.COBBLED_DEEPSLATE);
-        put(plan, -5, FLOOR + 1, -7, Blocks.BARREL);
-        put(plan, -4, FLOOR + 1, -7, Blocks.BARREL);
+        put(plan, -5, FLOOR + 1, -7, Blocks.SPRUCE_PLANKS);
+        put(plan, -4, FLOOR + 1, -7, Blocks.STRIPPED_SPRUCE_WOOD);
         put(plan, -4, FLOOR + 2, -7, Blocks.COBWEB);
-        put(plan, -5, FLOOR + 1, 4, Blocks.SPRUCE_PLANKS);
-        put(plan, -6, FLOOR + 1, 4, Blocks.BARREL);
-        put(plan, -6, FLOOR + 2, 4, Blocks.SPRUCE_SLAB);
+        // Стеллаж за проходом. На нижней полке уцелела часть настила.
+        for (int x : new int[]{-7, -4}) {
+            for (int y = FLOOR + 1; y < CEILING; y++) {
+                put(plan, x, y, 4, Blocks.STRIPPED_SPRUCE_LOG);
+            }
+        }
+        for (int x = -6; x <= -5; x++) {
+            put(plan, x, FLOOR + 1, 4, Blocks.SPRUCE_SLAB);
+            put(plan, x, FLOOR + 2, 4, Blocks.DARK_OAK_SLAB);
+        }
+        put(plan, -6, FLOOR + 2, 3, Blocks.COBWEB);
+        put(plan, -6, FLOOR + 1, 3, Blocks.WAXED_WEATHERED_COPPER_GRATE);
+        put(plan, -5, FLOOR + 1, 2, Blocks.SPRUCE_SLAB);
+        put(plan, -3, CEILING - 1, 3, Blocks.HANGING_ROOTS);
+        put(plan, -3, FLOOR, 3, Blocks.MOSSY_COBBLESTONE);
+        put(plan, -3, FLOOR + 1, 3, Blocks.MOSS_CARPET);
         put(plan, -6, FLOOR, 2, Blocks.MOSSY_STONE_BRICKS);
         put(plan, -7, FLOOR, 3, Blocks.MOSSY_STONE_BRICKS);
         put(plan, -7, FLOOR + 1, 3, Blocks.MOSS_CARPET);
@@ -252,7 +271,23 @@ public final class UndergroundComplexFeature extends SiteFeature {
         put(plan, 7, FLOOR + 2, -2, Blocks.COBWEB);
         put(plan, 3, FLOOR + 1, -7, Blocks.COBBLED_DEEPSLATE_SLAB);
         put(plan, 4, FLOOR + 1, 4, oxidized);
-        put(plan, 3, FLOOR + 1, 4, Blocks.BARREL);
+        // Остатки насоса и подвеса над дренажным каналом.
+        put(plan, 3, FLOOR + 1, 4, Blocks.COBBLED_DEEPSLATE_SLAB);
+        put(plan, 4, FLOOR + 2, 4, Blocks.WAXED_WEATHERED_COPPER_GRATE);
+        put(plan, 4, CEILING - 1, 4, oxidized);
+        for (int x = 5; x <= 7; x++) {
+            put(plan, x, CEILING - 1, 4, x == 6 ? steel : Blocks.WAXED_OXIDIZED_CUT_COPPER);
+        }
+        put(plan, 6, FLOOR + 2, 4, Blocks.CHAIN);
+        put(plan, 6, FLOOR + 1, 4, Blocks.WAXED_WEATHERED_COPPER_GRATE);
+        put(plan, 7, FLOOR + 1, 4, steel);
+        put(plan, 7, FLOOR + 2, 4, oxidized);
+        for (int z = 0; z <= 2; z++) {
+            put(plan, 7, FLOOR + 1, z, z == 1 ? Blocks.WAXED_EXPOSED_COPPER_GRATE : steel);
+        }
+        put(plan, 7, FLOOR + 2, 1, Blocks.GRINDSTONE);
+        put(plan, 7, CEILING - 1, 2, Blocks.CHAIN);
+        put(plan, 6, FLOOR, 3, Blocks.MOSSY_STONE_BRICKS);
         put(plan, 3, FLOOR + 2, 4, Blocks.COBWEB);
         plan.put(WORKSHOP_CHEST, Style.WORKSHOP.facing(Direction.WEST));
     }
@@ -311,6 +346,37 @@ public final class UndergroundComplexFeature extends SiteFeature {
         }
         put(plan, -1, FLOOR + 1, 8, Blocks.COBBLED_DEEPSLATE_SLAB);
         put(plan, 1, CEILING - 1, 9, Blocks.COBWEB);
+
+        // Завал только у западной стенки. Между лианами и тоннелем оставлен проход.
+        put(plan, -1, FLOOR + 1, ENTRANCE + 1, Blocks.MOSSY_COBBLESTONE);
+        put(plan, -1, FLOOR + 2, ENTRANCE + 1, Blocks.SPRUCE_SLAB);
+        put(plan, -1, FLOOR + 1, ENTRANCE, Blocks.COBBLED_DEEPSLATE_SLAB);
+        put(plan, -1, FLOOR + 1, ENTRANCE - 1, Blocks.CRACKED_STONE_BRICKS);
+        put(plan, 0, FLOOR + 1, ENTRANCE + 1, Blocks.MOSSY_COBBLESTONE_SLAB);
+        put(plan, -1, -6, ENTRANCE - 1, Blocks.CHAIN);
+        put(plan, -1, -7, ENTRANCE - 1, Blocks.CHAIN);
+
+        // Короб под потолком оборван над проржавевшим сливом.
+        BlockState duct = Blocks.WAXED_WEATHERED_CUT_COPPER_SLAB.defaultBlockState()
+                .setValue(BlockStateProperties.SLAB_TYPE, SlabType.TOP);
+        for (int z = -2; z <= 8; z++) {
+            if (z == 1 || z == 0) continue;
+            if (z == 2 || z == 6 || z == -2) {
+                put(plan, 1, CEILING - 1, z, Blocks.WAXED_EXPOSED_COPPER_GRATE);
+            } else {
+                plan.put(new BlockPos(1, CEILING - 1, z), duct);
+            }
+        }
+        put(plan, 1, FLOOR + 2, 2, Blocks.CHAIN);
+        put(plan, 1, FLOOR, 2, Blocks.WAXED_OXIDIZED_COPPER_GRATE);
+        put(plan, 1, FLOOR, 1, Blocks.MOSSY_STONE_BRICKS);
+        put(plan, 1, FLOOR + 1, 1, Blocks.MOSS_CARPET);
+        put(plan, -1, CEILING - 1, 5, Blocks.HANGING_ROOTS);
+        put(plan, -1, CEILING, 5, Blocks.MOSSY_STONE_BRICKS);
+        put(plan, -1, FLOOR, 5, Blocks.MOSSY_COBBLESTONE);
+        put(plan, -1, FLOOR + 1, 5, Blocks.MOSS_CARPET);
+        put(plan, -1, FLOOR, 4, Blocks.MOSSY_STONE_BRICKS);
+        put(plan, -1, FLOOR + 1, 6, Blocks.STONE_BRICK_SLAB);
     }
 
     private static void coverEntrance(Map<BlockPos, BlockState> plan) {
@@ -321,7 +387,8 @@ public final class UndergroundComplexFeature extends SiteFeature {
                 put(plan, x, -1, z, cover);
             }
         }
-        put(plan, -1, 0, ENTRANCE - 1, Blocks.MOSS_CARPET);
+        put(plan, -1, 0, ENTRANCE - 1, Blocks.WAXED_WEATHERED_COPPER_GRATE);
+        put(plan, -1, 0, ENTRANCE, Blocks.MOSSY_STONE_BRICK_SLAB);
         put(plan, 0, 0, ENTRANCE + 1, Blocks.MOSS_CARPET);
         put(plan, -2, 0, ENTRANCE, Blocks.MOSSY_COBBLESTONE);
         put(plan, -2, 0, ENTRANCE + 1, Blocks.MOSSY_COBBLESTONE_SLAB);
@@ -353,6 +420,25 @@ public final class UndergroundComplexFeature extends SiteFeature {
         plan.put(new BlockPos(1, 1, ENTRANCE - 2), fenceEnd.setValue(IronBarsBlock.WEST, true));
         put(plan, 2, 0, ENTRANCE + 2, reinforced);
         put(plan, 1, 0, ENTRANCE + 2, Blocks.MOSSY_COBBLESTONE_SLAB);
+    }
+
+    // Остаток козырька на угловой стойке не даёт снегу закрыть люк.
+    // Если сверху дерево или чужая постройка, оставляем их и пропускаем только козырёк.
+    private static void shelterHatch(WorldGenLevel level, BlockPos base, Rotation rotation,
+            Map<BlockPos, BlockState> plan) {
+        for (int x = 1; x <= 2; x++) {
+            int end = x == 1 ? ENTRANCE : ENTRANCE - 1;
+            for (int z = ENTRANCE - 2; z <= end; z++) {
+                if (!isFree(level.getBlockState(worldPos(base, rotation, new BlockPos(x, 2, z))))) {
+                    return;
+                }
+            }
+        }
+        put(plan, 2, 2, ENTRANCE - 2, WBlocks.WREINFORCEDIRON.get());
+        put(plan, 1, 2, ENTRANCE - 2, Blocks.DEEPSLATE_TILE_SLAB);
+        put(plan, 2, 2, ENTRANCE - 1, Blocks.WAXED_WEATHERED_COPPER_GRATE);
+        put(plan, 1, 2, ENTRANCE - 1, Blocks.DEEPSLATE_TILE_SLAB);
+        put(plan, 1, 2, ENTRANCE, Blocks.DEEPSLATE_TILE_SLAB);
     }
 
     private static void wornApproach(WorldGenLevel level, BlockPos base, Rotation rotation, Map<BlockPos, BlockState> plan) {
