@@ -35,6 +35,7 @@ import warstuff.item.wHintBlockItem;
 import warstuff.item.BunkerLocatorItem;
 import warstuff.item.FlashlightItem;
 import warstuff.item.ReconMapItem;
+import warstuff.item.BackpackItem;
 import warstuff.item.KeycardItem;
 import warstuff.item.MilitaryPaper;
 import warstuff.item.MilitaryPaper.Sheet;
@@ -157,6 +158,9 @@ public final class WItems {
         blockItem(WBlocks.WDBUNKER, "tooltip.warstuff.bunker_hatch", "tooltip.warstuff.bunker_world_only");
         blockItem(WBlocks.WSBUNKER, "tooltip.warstuff.bunker_hatch", "tooltip.warstuff.bunker_world_only");
         // В выживании детектор даёт район поиска. Перенос доступен в творческом режиме.
+        for (var pack : List.of(WBlocks.FOREST_PACK, WBlocks.DESERT_PACK, WBlocks.SNOW_PACK)) {
+            item(pack.getId().getPath(), props -> new BackpackItem(pack.get(), props));
+        }
         BUNKER_LOCATOR = item("wbunkerlocator", props -> new BunkerLocatorItem(props.stacksTo(1)));
         FLASHLIGHT = item("wflashlight", props -> new FlashlightItem(props.stacksTo(1)));
         FIELD_RADIO = item("wfieldradio", props -> new FieldRadioItem(props.stacksTo(1)));

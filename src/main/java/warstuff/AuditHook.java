@@ -116,6 +116,7 @@ import warstuff.item.wMineItem;
 import warstuff.item.wKnifeItem;
 import warstuff.item.wFlareGunItem;
 import warstuff.block.wSupplyCrateBlockEntity;
+import warstuff.block.BackpackMenu;
 import warstuff.item.KeycardItem.Tier;
 import warstuff.block.wSupplyCrateBlock;
 import warstuff.block.wSupplyCrateBlock.Style;
@@ -271,6 +272,7 @@ public final class AuditHook {
         checkReconIntel();
         checkAssembly();
         checkCaseStyles();
+        checkBackpacks();
         checkFortificationShapes();
         prepareExplosions();
         checkMolotov();
@@ -2354,6 +2356,35 @@ public final class AuditHook {
             player.setItemInHand(InteractionHand.MAIN_HAND, savedMain);
             player.setItemInHand(InteractionHand.OFF_HAND, savedOff);
         }
+    }
+
+    private static void checkBackpacks() {
+        var player = fakePlayer();
+        var pos = nearSpawn(-90, -45).above(4);
+        boolean ok = true;
+        for (var block : List.of(WBlocks.FOREST_PACK, WBlocks.DESERT_PACK, WBlocks.SNOW_PACK)) {
+            var state = block.get().defaultBlockState();
+            var pack = block.get().newBlockEntity(pos, state);
+            var item = new ItemStack(block.get());
+            var shulker = new ItemStack(Blocks.SHULKER_BOX);
+            var cargo = new ItemStack(Items.DIAMOND, 13);
+            var menu = new BackpackMenu(1, player.getInventory(), pack);
+            ok &= player.getEquipmentSlotForItem(item) == EquipmentSlot.CHEST && item.getMaxStackSize() == 1
+                    && pack.getContainerSize() == 18 && menu.getRowCount() == 2
+                    && !menu.getSlot(0).mayPlace(item) && !menu.getSlot(0).mayPlace(shulker)
+                    && !pack.canPlaceItem(0, item) && !pack.canPlaceItem(0, shulker)
+                    && menu.getSlot(17).mayPlace(cargo);
+            pack.setItem(17, cargo);
+            var restored = block.get().newBlockEntity(pos, state);
+            restored.loadWithComponents(pack.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+            var loot = Block.getDrops(state, level, pos, restored);
+            ok &= loot.size() == 1 && loot.getFirst().is(item.getItem());
+            if (loot.isEmpty()) continue;
+            var placed = block.get().newBlockEntity(pos, state);
+            placed.applyComponentsFromItemStack(loot.getFirst());
+            ok &= placed.getItem(0).isEmpty() && ItemStack.matches(placed.getItem(17), cargo);
+        }
+        System.out.println("WARSTUFF-AUDIT smoke backpacks " + ok);
     }
 
     private static void checkCaseStyles() {

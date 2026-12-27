@@ -29,8 +29,24 @@ public class WRecipeProvider extends RecipeProvider {
         super(output, registries);
     }
 
+    private static void backpack(RecipeOutput output, String name, String fabric) {
+        ItemLike cloth = item("warstuff:" + fabric);
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, item("warstuff:" + name))
+                .pattern("SLS")
+                .pattern("C C")
+                .pattern("CCC")
+                .define('S', Items.STRING)
+                .define('L', Items.LEATHER)
+                .define('C', cloth)
+                .unlockedBy("has_cloth", has(cloth))
+                .save(output, ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, name));
+    }
+
     @Override
     protected void buildRecipes(RecipeOutput recipeOutput) {
+        backpack(recipeOutput, "forest_backpack", "wfcamocloth");
+        backpack(recipeOutput, "desert_backpack", "wdcamocloth");
+        backpack(recipeOutput, "snow_backpack", "wscamocloth");
         ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, item("warstuff:wflashlight"))
                 .pattern("G")
                 .pattern("C")

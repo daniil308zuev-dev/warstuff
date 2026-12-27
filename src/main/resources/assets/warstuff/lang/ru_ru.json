@@ -1,4 +1,11 @@
 {
+  "block.warstuff.forest_backpack": "Лесной военный рюкзак",
+  "block.warstuff.desert_backpack": "Пустынный военный рюкзак",
+  "block.warstuff.snow_backpack": "Зимний военный рюкзак",
+  "key.warstuff.backpack": "Открыть надетый рюкзак",
+  "tooltip.warstuff.pack.count": "Занято ячеек  %s/%s",
+  "tooltip.warstuff.pack.wear": "ПКМ — надеть вместо нагрудника. Открыть — %s",
+  "tooltip.warstuff.pack.place": "Shift + ПКМ — поставить, пустой рукой — забрать",
   "item.warstuff.wkeycard_green": "Зелёная ключ-карта",
   "item.warstuff.wkeycard_yellow": "Жёлтая ключ-карта",
   "item.warstuff.wkeycard_red": "Красная ключ-карта",

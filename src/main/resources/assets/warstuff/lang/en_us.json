@@ -1,4 +1,11 @@
 {
+  "block.warstuff.forest_backpack": "Forest Field Pack",
+  "block.warstuff.desert_backpack": "Desert Field Pack",
+  "block.warstuff.snow_backpack": "Snow Field Pack",
+  "key.warstuff.backpack": "Open equipped field pack",
+  "tooltip.warstuff.pack.count": "Slots used  %s/%s",
+  "tooltip.warstuff.pack.wear": "Right-click to equip in the chest slot. Press %s to open",
+  "tooltip.warstuff.pack.place": "Sneak and right-click to place. Use an empty hand to pick up",
   "block.warstuff.radio_station": "Radio Tower Console",
   "message.warstuff.station.copper": "Broken cable. Hold 2 copper ingots",
   "message.warstuff.station.redstone": "No power. Hold redstone dust",

@@ -1,4 +1,4 @@
-# WarStuff 3.6.0 field guide
+# WarStuff field guide
 
 [Home](../README.md) · [Русский](../README.ru.md) · [Files](https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/files/all)
 
@@ -58,6 +58,20 @@ A red circle with a question mark is a search area. Approach the site to confirm
 **Take another bearing.** Right-click with the radio away from the console to track a known underground complex within 512 horizontal blocks in the Overworld. If you hear only static, keep exploring. Five bars mean you are within 16 blocks of the entrance. Check broken fences and slabs for a copper hatch.
 
 **Save your batteries.** The workshop tool case has a 20% chance to contain night vision goggles. Equip them in the helmet slot and use **N**. A full charge lasts 15 minutes in survival. To recharge, remove them and hold them in your main hand, put redstone dust in your off hand and sneak while right-clicking in the air. Each dust restores up to five minutes.
+
+## Carry a military backpack
+
+Choose five pieces of the same camouflage cloth (forest, desert or snow). The cloth sets the colour. Arrange the materials on a crafting table like this.
+
+| Left | Centre | Right |
+| --- | --- | --- |
+| String | Leather | String |
+| Cloth | Empty | Cloth |
+| Cloth | Cloth | Cloth |
+
+Right-click in the air to equip the pack in your chest armour slot. Press **V** to open its 18 slots while wearing it. You can rebind the key in Controls. Backpacks and shulker boxes cannot go inside.
+
+To share supplies, hold the pack and sneak while right-clicking the ground. Anyone can right-click the placed pack to open it. Sneak and right-click with empty hands to pick it up with its contents.
 
 ## Need supplies?
 

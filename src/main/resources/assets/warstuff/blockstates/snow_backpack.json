@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"warstuff:block/snow_backpack","y":0},"facing=east":{"model":"warstuff:block/snow_backpack","y":90},"facing=south":{"model":"warstuff:block/snow_backpack","y":180},"facing=west":{"model":"warstuff:block/snow_backpack","y":270}}}

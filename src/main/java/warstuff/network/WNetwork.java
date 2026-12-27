@@ -13,6 +13,7 @@ public final class WNetwork {
 
     @SubscribeEvent
     public static void register(RegisterPayloadHandlersEvent event) {
+        event.registrar("1").playToServer(BackpackPayload.TYPE, BackpackPayload.STREAM_CODEC, BackpackPayload::handle);
         event.registrar("1").playToServer(NightVisionPayload.TYPE, NightVisionPayload.STREAM_CODEC, NightVisionPayload::handle);
         event.registrar("1").playToClient(FlashPayload.TYPE, FlashPayload.STREAM_CODEC, FlashPayload::handle);
         event.registrar("1").playToServer(AssemblePayload.TYPE, AssemblePayload.STREAM_CODEC, AssemblePayload::handle);
