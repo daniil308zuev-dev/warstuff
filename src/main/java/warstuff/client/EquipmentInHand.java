@@ -142,6 +142,10 @@ public final class EquipmentInHand {
         boolean forwardGrip = knife || flashlight || item instanceof wFlareGunItem || item instanceof FieldRadioItem;
         if (forwardGrip) {
             float swing = Mth.sin(Mth.sqrt(event.getSwingProgress()) * Mth.PI);
+            if (item instanceof FieldRadioItem) {
+                // Отдаляем приёмник вместе с рукой и экраном, сохраняя угол хвата.
+                stack.translate(side * .128F, -.10F, -.15F);
+            }
             grip(stack, side, swing, event.getEquipProgress(), flashlight);
             if (knife) stack.mulPose(Axis.ZP.rotationDegrees(side * 54F * swing));
         } else {
