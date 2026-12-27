@@ -25,6 +25,7 @@ import warstuff.airdrop.RuinsLoot;
 import warstuff.block.CampHatchBlock;
 import warstuff.block.wSupplyCrateBlock;
 import warstuff.block.wSupplyCrateBlockEntity;
+import warstuff.item.ReconIntel;
 import warstuff.item.ReconNotes;
 import warstuff.item.ReconNotes.Kind;
 import warstuff.network.SurveyPayload;
@@ -65,6 +66,7 @@ public final class ReconSurvey extends SavedData {
 
     public static void visit(ServerPlayer player, ItemStack map, UUID id, boolean held) {
         ServerLevel level = player.serverLevel();
+        ReconSites.approachDrop(player, map);
         if (player.tickCount % 40 == 0) ReconSites.transfer(player, map);
         var survey = level.getDataStorage().computeIfAbsent(FACTORY, "warstuff_survey_" + id);
         int cx = player.getBlockX() >> 4, cz = player.getBlockZ() >> 4;
@@ -139,6 +141,8 @@ public final class ReconSurvey extends SavedData {
         for (var site : ReconSites.inChunk(player.serverLevel(), chunk.getPos())) {
             Kind kind = site.kind();
             BlockPos point = site.pos();
+            if (kind == Kind.DROP && !ReconIntel.read(map).contains(new ReconIntel.Lead(kind,
+                    ReconIntel.center(point.getX()), ReconIntel.center(point.getZ())))) continue;
             if (kind == Kind.BUNKER && !(chunk.getBlockState(point).getBlock() instanceof CampHatchBlock)) continue;
             int radius = switch (kind) {
                 case BUNKER -> 5;

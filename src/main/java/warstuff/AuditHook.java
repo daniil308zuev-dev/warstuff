@@ -1803,8 +1803,10 @@ public final class AuditHook {
             cable &= link.is(Blocks.CHAIN)
                     && link.getValue(RotatedPillarBlock.AXIS) == rotation.rotate(Direction.EAST).getAxis();
         }
-        boolean rack = level.getBlockState(base.offset(new BlockPos(4, 1, 0).rotate(rotation)))
-                .is(WBlocks.WCARBONWALLINGGRAY.get())
+        var station = level.getBlockState(base.offset(new BlockPos(4, 1, 0).rotate(rotation)));
+        boolean rack = station.is(WBlocks.RADIO_STATION.get())
+                && station.getValue(warstuff.block.RadioStationBlock.FACING) == rotation.rotate(Direction.WEST)
+                && station.getValue(warstuff.block.RadioStationBlock.STAGE) == 0
                 && level.getBlockState(base.offset(new BlockPos(4, 2, -1).rotate(rotation))).is(Blocks.CHAIN);
         boolean passage = true;
         for (int z = -1; z <= 4; z++) {
@@ -1824,21 +1826,58 @@ public final class AuditHook {
                 && contents.getOrDefault(Items.COMPASS, 0) == 1
                 && copper >= 3 && copper <= 6 && redstone >= 2 && redstone <= 4
                 && contents.getOrDefault(Items.CLOCK, 0) + contents.getOrDefault(Items.LIGHTNING_ROD, 0) == 1;
-        boolean ok = blocked && wet && placed && climbable && layout && cable && rack && passage && loot;
+        boolean repair = rack && checkStation(base.offset(new BlockPos(4, 1, 0).rotate(rotation)));
+        boolean ok = blocked && wet && placed && climbable && layout && cable && rack && passage && loot && repair;
         if (!ok) {
             System.out.println("WARSTUFF-AUDIT tower " + rotation + " blocked=" + blocked + ", wet=" + wet
                     + ", placed=" + placed + ", climbable=" + climbable + ", layout=" + layout + ", cable=" + cable
-                    + ", rack=" + rack + ", passage=" + passage + ", loot=" + loot);
+                    + ", rack=" + rack + ", passage=" + passage + ", loot=" + loot + ", repair=" + repair);
         }
         return ok;
     }
+    private static boolean checkStation(BlockPos pos) {
+        var stage = warstuff.block.RadioStationBlock.STAGE;
+        var player = fakePlayer();
+        var main = player.getMainHandItem();
+        var off = player.getOffhandItem();
+        boolean creative = player.getAbilities().instabuild;
+        try {
+            player.getAbilities().instabuild = false;
+            var copper = new ItemStack(Items.COPPER_INGOT, 1);
+            var dust = new ItemStack(Items.REDSTONE, 2);
+            player.setItemInHand(InteractionHand.MAIN_HAND, dust);
+            player.setItemInHand(InteractionHand.OFF_HAND, copper);
+            rightClick(pos, player);
+            boolean ok = level.getBlockState(pos).getValue(stage) == 0 && copper.getCount() == 1 && dust.getCount() == 2;
+            copper.grow(2);
+            rightClick(pos, player);
+            ok &= level.getBlockState(pos).getValue(stage) == 1 && copper.getCount() == 1 && dust.getCount() == 2;
+            rightClick(pos, player);
+            rightClick(pos, player);
+            ok &= level.getBlockState(pos).getValue(stage) == 2 && dust.getCount() == 1;
+            ItemStack map = new ItemStack(WItems.RECON_MAP.get());
+            var signal = new ReconIntel.Lead(ReconNotes.Kind.BASE, 160, 288);
+            ok &= ReconIntel.intercept(map, pos, signal) && !ReconIntel.intercept(map, pos.east(), signal)
+                    && !ReconIntel.received(map, pos.east()) && ReconIntel.received(map.copy(), pos)
+                    && !ReconIntel.intercept(map, pos, new ReconIntel.Lead(ReconNotes.Kind.CAMP, 96, 32))
+                    && ReconIntel.read(map).equals(List.of(signal)) && ReconIntel.progress(map) == 0;
+            return ok;
+        } finally {
+            player.setItemInHand(InteractionHand.MAIN_HAND, main);
+            player.setItemInHand(InteractionHand.OFF_HAND, off);
+            player.getAbilities().instabuild = creative;
+        }
+    }
+
     private static void checkUndergroundComplex() {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "underground_complex");
         var registries = level.registryAccess();
         boolean registered = BuiltInRegistries.FEATURE.containsKey(id)
                 && registries.registryOrThrow(Registries.CONFIGURED_FEATURE).containsKey(id)
                 && registries.registryOrThrow(Registries.PLACED_FEATURE).containsKey(id);
-        BlockPos origin = nearSpawn(387, 67).atY(81);
+        // Проверка приёмника требует реального входа. Все четыре варианта люка
+        // должны быть на суше, а тестовая площадка — выше местного рельефа.
+        BlockPos origin = complexFixture();
         forceChunks(origin.offset(-15, 0, -15), origin.offset(15, 0, 15));
         var rotations = java.util.EnumSet.noneOf(Rotation.class);
         boolean ok = registered;
@@ -1849,6 +1888,25 @@ public final class AuditHook {
         }
         System.out.println("WARSTUFF-AUDIT smoke underground_complex " + (ok && rotations.size() == Rotation.values().length)
                 + " (feature=" + registered + ", rotations=" + rotations.size() + ")");
+    }
+
+    private static BlockPos complexFixture() {
+        BlockPos spawn = level.getSharedSpawnPos();
+        for (int step = 0; step <= 512; step += 16) {
+            BlockPos pos = new BlockPos(spawn.getX() + 387, TEST_Y, spawn.getZ() + 67 + step);
+            boolean land = true;
+            for (var side : Direction.Plane.HORIZONTAL) {
+                BlockPos entrance = pos.relative(side, 12);
+                if (!CampsiteGround.isLandBiome(level, entrance)
+                        || level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR,
+                                entrance.getX(), entrance.getZ()) > TEST_Y) {
+                    land = false;
+                    break;
+                }
+            }
+            if (land) return nearSpawn(387, 67 + step);
+        }
+        throw new IllegalStateException("No land for the four underground complex entrances");
     }
 
     private static boolean checkComplexRotation(BlockPos origin, long seed, Rotation rotation, boolean testRadio) {
@@ -2076,6 +2134,14 @@ public final class AuditHook {
             ReconIntel.hint(small, ReconNotes.Kind.SUPPLY, i * 200, i * 200);
         }
         ok &= ReconIntel.read(small).size() == 32;
+        var dropMap = small.copy();
+        var zone = new ReconIntel.Lead(ReconNotes.Kind.DROP, -224, 352);
+        ok &= ReconIntel.intercept(dropMap, BlockPos.ZERO, zone)
+                && !ReconIntel.intercept(dropMap, BlockPos.ZERO, zone)
+                && ReconIntel.read(dropMap.copy()).size() == 33
+                && ReconIntel.clear(dropMap, zone.kind(), -220, 350)
+                && ReconNotes.add(dropMap, zone.kind(), -220, 350)
+                && ReconIntel.progress(dropMap) == 0 && ReconIntel.read(dropMap).equals(ReconIntel.read(small));
 
         ItemStack untagged = new ItemStack(WItems.RECON_MAP.get());
         net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA, untagged, t -> t.putString("ws_unrelated", "keepme"));

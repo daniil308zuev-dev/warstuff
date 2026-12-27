@@ -47,7 +47,15 @@ A red circle with a question mark is a search area. Approach the site to confirm
 
 **Survey the horizon.** Look for binoculars in the wreck or at base HQ. Hold right-click, scroll to change magnification and put the reticle on the target. The rangefinder works up to 256 blocks in loaded terrain. A blank reading means there is no target in range.
 
-**Take another bearing.** The radio in the tower’s equipment room samples a signal when you right-click. It tracks a known complex within 512 horizontal blocks in the Overworld. If you hear only static, keep exploring. Five bars mean you are within 16 blocks of the entrance. Check broken fences and slabs for a copper hatch.
+**Restore a radio tower.** Newly generated towers have a console in the equipment room. Open the case first. You can take the field radio even if the console has no power. Right-click the console with two copper ingots to repair the cable, then with one redstone dust to restore power. The green display stays on for everyone.
+
+**Intercept a transmission.** Carry a reconnaissance map and right-click the powered console with your field radio. Each tower can add one search area to each map. It looks for the closest unmarked site within 2,048 blocks, excluding other towers. If no eligible site has been registered yet, the tower marks a supply drop zone instead.
+
+**Meet the supply drop.** Bring the marked map within 36 blocks of the center of the search area. Watch for a parachute and approach the landing site to confirm it. Players tracking the same drop share a single crate. The parachute marker does not count toward the nine site types.
+
+**Follow the signal.** If the search area is off the edge of the map, follow the compass direction shown when you intercept the signal. The distance is measured from the tower to the center of the search area and rounded to the nearest 50 meters. Visit the site to confirm it on your map.
+
+**Take another bearing.** Right-click with the radio away from the console to track a known underground complex within 512 horizontal blocks in the Overworld. If you hear only static, keep exploring. Five bars mean you are within 16 blocks of the entrance. Check broken fences and slabs for a copper hatch.
 
 **Save your batteries.** The workshop tool case has a 20% chance to contain night vision goggles. Equip them in the helmet slot and use **N**. A full charge lasts 15 minutes in survival. To recharge, remove them and hold them in your main hand, put redstone dust in your off hand and sneak while right-clicking in the air. Each dust restores up to five minutes.
 

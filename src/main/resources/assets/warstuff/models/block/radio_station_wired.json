@@ -1,0 +1,7 @@
+{
+  "parent": "warstuff:block/radio_station",
+  "textures": {
+    "bridge": "#cable",
+    "lamp": "minecraft:block/orange_concrete"
+  }
+}

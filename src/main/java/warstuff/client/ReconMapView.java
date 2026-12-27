@@ -53,6 +53,8 @@ import warstuff.registry.WItems;
 public final class ReconMapView {
     private static final KeyMapping SIGHT = new KeyMapping("key.warstuff.sight", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, "key.categories.warstuff");
+    private static final int SIGN_COUNT = Kind.values().length;
+    private static final int LEGEND_STEP = 15;
     private static final ResourceLocation SIGNS = ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "textures/gui/recon_signs.png");
     private static SurveyPayload last;
     private static final ResourceLocation STAMP = ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "textures/gui/recon_stamp.png");
@@ -390,7 +392,7 @@ public final class ReconMapView {
     }
 
     private static void sign(PoseStack pose, MultiBufferSource buffers, Kind kind, int x, int y, int size, int light) {
-        float count = Kind.values().length;
+        float count = SIGN_COUNT;
         quad(pose, buffers, SIGNS, x, y, size, size, kind.ordinal()/count, (kind.ordinal()+1)/count, light, -1);
     }
 
@@ -399,7 +401,7 @@ public final class ReconMapView {
         var m = pose.last().pose();
         for (int i = 0; i < 4; i++) {
             v.addVertex(m, x + (i > 0 && i < 3 ? width : 0), y + (i < 2 ? 1 : 0), 0)
-                    .setColor(color).setUv(.469F, 39.5F / 176).setLight(light);
+                    .setColor(color).setUv(.469F, 39.5F / (16 * SIGN_COUNT)).setLight(light);
         }
     }
 
@@ -472,14 +474,14 @@ public final class ReconMapView {
                 pose.scale(fit, fit, 1);
                 g.drawString(font, label(kind), 0, 0, clue ? 0xffff996d : seen || kind.isManual() ? 0xffffecc6 : 0xffabb8aa, false);
                 pose.popPose();
-                y += 16;
+                y += LEGEND_STEP;
             }
             g.drawString(font, tr("pin_help"), 10, 222, 0xfff8ecd0, false);
             g.drawString(font, tr("erase_help"), 151, 222, 0xfff8ecd0, false);
             g.drawString(font, tr("zoom_help"), 297, 222, 0xfff8ecd0, false);
             g.flush();
             pose.popPose();
-            int line = (localY(mouseY) - 23) / 16;
+            int line = (localY(mouseY) - 23) / LEGEND_STEP;
             if (localX(mouseX) >= 326 && localX(mouseX) < 444 && localY(mouseY) >= 23 && line < Kind.values().length) {
                 var kind = Kind.values()[line];
                 var locations = notes.stream().filter(m -> m.kind() == kind)

@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -25,7 +25,7 @@ final class RadioScreen {
 
     private RadioScreen() {}
 
-    static void draw(PoseStack stack, MultiBufferSource buffers, LocalPlayer player, ItemStack item,
+    static void draw(PoseStack stack, MultiBufferSource buffers, AbstractClientPlayer player, ItemStack item,
             ItemDisplayContext context, boolean leftHand) {
         var reading = FieldRadioItem.read(item, player.level());
         int strength = reading.strength();

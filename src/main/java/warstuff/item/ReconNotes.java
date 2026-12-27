@@ -33,7 +33,8 @@ public final class ReconNotes {
     }
 
     public enum Kind {
-        CAMP, BUNKER, MEDICAL, SUPPLY, WRECK, CHECKPOINT, BASE, TOWER, COMPLEX, PIN, SIGHT;
+        // Номера сохраняются на картах. Новые типы добавляем в конец.
+        CAMP, BUNKER, MEDICAL, SUPPLY, WRECK, CHECKPOINT, BASE, TOWER, COMPLEX, PIN, SIGHT, DROP;
 
         public boolean isManual() {
             return this == PIN || this == SIGHT;

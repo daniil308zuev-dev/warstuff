@@ -13,9 +13,28 @@ public final class ReconIntel {
     private ReconIntel() {}
 
     private static final String KEY = "ws_recon_leads";
+    private static final String STATIONS = "ws_recon_stations";
     private static final int CAP = 32;
 
     public record Lead(ReconNotes.Kind kind, int x, int z) {}
+
+    public static boolean received(ItemStack map, BlockPos station) {
+        for (long pos : ReconNotes.getTag(map).getLongArray(STATIONS)) {
+            if (pos == station.asLong()) return true;
+        }
+        return false;
+    }
+
+    public static boolean intercept(ItemStack map, BlockPos station, Lead lead) {
+        if (received(map, station) || !hint(map, lead.kind(), lead.x(), lead.z(), true)) return false;
+        CustomData.update(DataComponents.CUSTOM_DATA, map, tag -> {
+            long[] previous = tag.getLongArray(STATIONS);
+            long[] updated = java.util.Arrays.copyOf(previous, previous.length + 1);
+            updated[previous.length] = station.asLong();
+            tag.putLongArray(STATIONS, updated);
+        });
+        return true;
+    }
 
     public static int center(int n) {
         return Math.floorDiv(n, 64) * 64 + 32;
@@ -27,7 +46,7 @@ public final class ReconIntel {
 
     private static List<Lead> parse(long[] arr) {
         List<Lead> out = new ArrayList<>();
-        for (int i = 0; i < Math.min(CAP, arr.length); i++) {
+        for (int i = 0; i < arr.length; i++) {
             long v = arr[i];
             int x = BlockPos.getX(v);
             int y = BlockPos.getY(v);
@@ -56,6 +75,10 @@ public final class ReconIntel {
     }
 
     public static boolean hint(ItemStack map, ReconNotes.Kind kind, int targetX, int targetZ) {
+        return hint(map, kind, targetX, targetZ, false);
+    }
+
+    private static boolean hint(ItemStack map, ReconNotes.Kind kind, int targetX, int targetZ, boolean station) {
         if (map == null || !map.is(WItems.RECON_MAP.get())) return false;
         if (!validKind(kind)) return false;
         int cx = center(targetX);
@@ -64,7 +87,8 @@ public final class ReconIntel {
             if (m.kind() == kind && center(m.x()) == cx && center(m.z()) == cz) return false;
         }
         List<Lead> leads = parse(ReconNotes.getTag(map).getLongArray(KEY));
-        if (leads.size() >= CAP) return false;
+        // Одноразовый сигнал не вытесняет зацепки из документов на полной карте.
+        if (!station && leads.size() >= CAP) return false;
         for (Lead l : leads) {
             if (l.kind() == kind && l.x() == cx && l.z() == cz) return false;
         }
@@ -89,7 +113,9 @@ public final class ReconIntel {
         if (map == null || !map.is(WItems.RECON_MAP.get())) return 0;
         boolean[] seen = new boolean[ReconNotes.Kind.values().length];
         for (ReconNotes.Mark m : ReconNotes.read(map)) {
-            if (m.kind() != null && !m.kind().isManual()) seen[m.kind().ordinal()] = true;
+            if (m.kind() != null && !m.kind().isManual() && m.kind() != ReconNotes.Kind.DROP) {
+                seen[m.kind().ordinal()] = true;
+            }
         }
         int n = 0;
         for (boolean b : seen) if (b) n++;

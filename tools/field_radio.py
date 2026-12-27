@@ -67,11 +67,19 @@ def build():
     box(9, 13.55, 7.02, 10.76, 14.2, 8.78, 'd')
     box(9.68, 13.67, 8.78, 10.03, 14.2, 8.82, 'y')
     box(4.44, 9, 7.05, 4.68, 11.18, 8.92, 'o')
+    # Battery cover, spring clip and catches visible from the front of the player.
+    box(5.38, 5.12, 6.37, 10.62, 9.5, 6.6, 'd')
+    box(5.62, 5.35, 6.31, 10.38, 9.25, 6.37, 'm')
+    box(6.94, 7.42, 6.02, 9.06, 11.94, 6.6, 'k')
+    box(7.18, 7.62, 5.95, 8.82, 11.6, 6.02, 's')
+    box(7.18, 7.62, 5.84, 8.82, 8.02, 5.95, 'd')
+    for x in (5.67, 9.83):
+        box(x, 11.58, 6.42, x+.5, 12.08, 6.6, 'h')
 
     display = {}
     for side in ('lefthand', 'righthand'):
         display['firstperson_'+side] = transform([-19,-20,4], [-.31,2.07,-.34], .56)
-        display['thirdperson_'+side] = transform([90,0,0], [0,1.6,1.55], .64)
+        display['thirdperson_'+side] = transform([11,-27,3], [-.25,1.55,1.15], .55)
     display['fixed'] = transform([0,0,0], [0,-2,0], .88)
     display['ground'] = transform([0,0,0], [0,1,0], .45)
     base = dict(textures=dict(art=sprite, particle=sprite), display=display,

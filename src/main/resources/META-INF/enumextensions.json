@@ -8,6 +8,15 @@
         "class": "warstuff/client/BinocularsPose",
         "field": "POSE"
       }
+    },
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "WARSTUFF_FIELD_RADIO",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "warstuff/client/FieldRadioPose",
+        "field": "POSE"
+      }
     }
   ]
 }

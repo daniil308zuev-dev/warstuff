@@ -19,6 +19,7 @@ import warstuff.block.wSupplyCrateBlock;
 import warstuff.block.TentRoofBlock;
 import warstuff.block.FortificationBlock;
 import warstuff.block.FlashlightLightBlock;
+import warstuff.block.RadioStationBlock;
 
 /**
  * 55 блоков WarStuff 1.7.10 + 9 блоков лагерей (2.2/2.3): ткань стен, скаты крыши,
@@ -118,6 +119,7 @@ public final class WBlocks {
     // Мина (2.12): не из 1.7.10, новинка порта.
     public static DeferredBlock<Block> WMINE;
     public static DeferredBlock<wSupplyCrateBlock> WSUPPLYCRATE;
+    public static DeferredBlock<RadioStationBlock> RADIO_STATION;
     public static DeferredBlock<Block> WPARACHUTE;
     public static DeferredBlock<Block> FLASHLIGHT_LIGHT;
 
@@ -231,6 +233,11 @@ public final class WBlocks {
                 BlockBehaviour.Properties.of().noCollission().noOcclusion().replaceable().instabreak()
                         .lightLevel(state -> state.getValue(FlashlightLightBlock.EMISSION)).noLootTable()
                         .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+        RADIO_STATION = add(WarStuff.BLOCKS.registerBlock("radio_station", RadioStationBlock::new,
+                BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
+                        .strength(4F, 12F).noLootTable().noOcclusion()
+                        .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+                        .lightLevel(state -> state.getValue(RadioStationBlock.STAGE) == 2 ? 8 : 0)));
     }
 
     private static DeferredBlock<Block> ground(String name, float hardness) {

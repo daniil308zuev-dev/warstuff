@@ -31,6 +31,7 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.storage.loot.LootTable;
 import warstuff.block.wSupplyCrateBlock.Style;
+import warstuff.block.RadioStationBlock;
 import warstuff.block.wSupplyCrateBlockEntity;
 import warstuff.WarStuff;
 import warstuff.registry.WBlocks;
@@ -230,7 +231,8 @@ public final class RadioTowerFeature extends SiteFeature {
         put(parts, 4, 0, -1, Blocks.POLISHED_DEEPSLATE_SLAB);
         put(parts, 4, 2, -1, Blocks.CHAIN);
         put(parts, 4, 0, 0, steel);
-        put(parts, 4, 1, 0, WBlocks.WCARBONWALLINGGRAY.get());
+        parts.put(new BlockPos(4, 1, 0), WBlocks.RADIO_STATION.get().defaultBlockState()
+                .setValue(RadioStationBlock.FACING, Direction.WEST));
         put(parts, 4, 2, 0, Blocks.WAXED_EXPOSED_CHISELED_COPPER);
         put(parts, 4, 0, 1, Blocks.WAXED_EXPOSED_CUT_COPPER_SLAB);
         put(parts, 1, 2, -2, Blocks.WAXED_WEATHERED_COPPER_GRATE);
