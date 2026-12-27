@@ -1317,13 +1317,34 @@ public final class AuditHook {
                 && registries.registryOrThrow(Registries.PLACED_FEATURE).containsKey(id);
         BlockPos origin = landFixture(214, 57);
         forceChunks(origin.offset(-12, 0, -12), origin.offset(12, 0, 12));
-        clearBox(origin, -12, 12, 0, 7, -12, 12);
-        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-12, -1, -12), origin.offset(12, -1, 12))) {
+        var rotations = java.util.EnumSet.noneOf(Rotation.class);
+        boolean ok = registered;
+        for (long seed : new long[]{784, 2832, 4880, 6928}) {
+            Rotation rotation = Rotation.getRandom(RandomSource.create(seed));
+            rotations.add(rotation);
+            ok &= checkWreckRotation(origin, seed, rotation);
+        }
+        System.out.println("WARSTUFF-AUDIT smoke helicopter_wreck "
+                + (ok && rotations.size() == Rotation.values().length)
+                + " (feature=" + registered + ", rotations=" + rotations.size() + ")");
+    }
+
+    private static boolean checkWreckRotation(BlockPos origin, long seed, Rotation rotation) {
+        clearBox(origin, -12, 12, -1, 7, -12, 12);
+        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-12, -2, -12), origin.offset(12, -1, 12))) {
             level.setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
-
-        long seed = 783;
-        Rotation rotation = Rotation.getRandom(RandomSource.create(seed));
+        // Под кормой и перед трапом земля на блок ниже. Наконечник лопасти лежит на бугре.
+        for (int x = 3; x <= 5; x++) {
+            level.setBlock(origin.offset(new BlockPos(x, -1, 1).rotate(rotation)),
+                    Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        BlockPos panel = origin.offset(new BlockPos(2, -1, 11).rotate(rotation));
+        BlockPos tip = origin.offset(new BlockPos(6, 0, 7).rotate(rotation));
+        BlockPos wetBank = origin.offset(new BlockPos(0, 0, -7).rotate(rotation));
+        level.setBlock(panel, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(tip, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(wetBank, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
         var feature = WFeatures.HELICOPTER_WRECK.get();
         var context = new FeaturePlaceContext<>(Optional.empty(), level, level.getChunkSource().getGenerator(),
                 RandomSource.create(seed), origin, NoneFeatureConfiguration.INSTANCE);
@@ -1331,7 +1352,9 @@ public final class AuditHook {
         BlockPos approach = origin.offset(new BlockPos(2, 2, 1).rotate(rotation));
         BlockPos hub = origin.offset(new BlockPos(0, 6, -1).rotate(rotation));
         level.setBlock(approach, Blocks.RED_WOOL.defaultBlockState(), Block.UPDATE_CLIENTS);
+        BlockPos rut = origin.offset(new BlockPos(1, -1, 7).rotate(rotation));
         boolean blocked = !feature.place(context) && level.getBlockState(approach).is(Blocks.RED_WOOL)
+                && level.getBlockState(rut).is(Blocks.GRASS_BLOCK) && level.getBlockState(panel).isAir()
                 && level.getBlockState(chestPos).isAir() && level.getBlockState(hub).isAir();
         level.setBlock(approach, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         level.setBlock(origin, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -1353,6 +1376,26 @@ public final class AuditHook {
                 RandomSource.create(seed), origin, NoneFeatureConfiguration.INSTANCE);
         boolean placed = feature.place(context);
         BlockState chestState = level.getBlockState(chestPos);
+        boolean debris = level.getBlockState(rut).is(Blocks.TUFF_SLAB)
+                && level.getBlockState(origin.offset(new BlockPos(3, -1, 12).rotate(rotation))).is(Blocks.GRAVEL)
+                && level.getBlockState(origin.offset(new BlockPos(0, -1, -6).rotate(rotation)))
+                        .is(Blocks.COBBLED_DEEPSLATE_SLAB)
+                && level.getBlockState(wetBank).is(Blocks.WATER)
+                && level.getBlockState(wetBank.below()).is(Blocks.GRASS_BLOCK)
+                && level.getBlockState(tip.above()).is(Blocks.CUT_RED_SANDSTONE_SLAB)
+                && level.getBlockState(panel).is(WBlocks.WCARBONWALLINGGREEN.get())
+                && level.getBlockState(panel.below()).isFaceSturdy(level, panel.below(), Direction.UP);
+        boolean steps = true;
+        for (int z = 0; z <= 1; z++) {
+            for (int x = 2; x <= 3 + z; x++) {
+                BlockPos pos = origin.offset(new BlockPos(x, 3 - x, z).rotate(rotation));
+                BlockState step = level.getBlockState(pos);
+                steps &= step.is(Blocks.POLISHED_DEEPSLATE_STAIRS)
+                        && step.getValue(StairBlock.FACING) == rotation.rotate(Direction.WEST)
+                        && level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)
+                        && level.getBlockState(pos.above()).isAir() && level.getBlockState(pos.above(2)).isAir();
+            }
+        }
         boolean layout = level.getBlockState(hub).is(WBlocks.WREINFORCEDIRON.get())
                 && level.getBlockState(origin.offset(new BlockPos(-7, 6, -1).rotate(rotation)))
                         .is(Blocks.POLISHED_DEEPSLATE_SLAB)
@@ -1382,11 +1425,13 @@ public final class AuditHook {
                     && copper >= 3 && copper <= 6 && bandages >= 1 && bandages <= 2
                     && (counts.containsKey(Items.COMPASS) || counts.containsKey(WItems.SMALL_MEDKIT.get()));
         }
-        System.out.println("WARSTUFF-AUDIT smoke helicopter_wreck "
-                + (registered && blocked && wet && updatedHeight && placed && layout && loot)
-                + " (feature=" + registered + ", blocked=" + blocked + ", wet=" + wet
-                + ", updatedHeight=" + updatedHeight + ", placed=" + placed
-                + ", layout=" + layout + ", loot=" + loot + ")");
+        boolean ok = blocked && wet && updatedHeight && placed && layout && steps && debris && loot;
+        if (!ok) {
+            System.out.println("WARSTUFF-AUDIT wreck " + rotation + " blocked=" + blocked + ", wet=" + wet
+                    + ", updatedHeight=" + updatedHeight + ", placed=" + placed + ", layout=" + layout
+                    + ", steps=" + steps + ", debris=" + debris + ", loot=" + loot);
+        }
+        return ok;
     }
 
     private static void checkCheckpoint() {
