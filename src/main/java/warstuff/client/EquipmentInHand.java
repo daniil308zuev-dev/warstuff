@@ -18,6 +18,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import warstuff.WarStuff;
+import warstuff.item.BackpackItem;
 import warstuff.item.wFlareGunItem;
 import warstuff.item.BunkerLocatorItem;
 import warstuff.item.FieldRadioItem;
@@ -139,14 +140,19 @@ public final class EquipmentInHand {
         stack.pushPose();
         boolean knife = item instanceof wKnifeItem;
         boolean flashlight = item == WItems.FLASHLIGHT.get();
-        boolean forwardGrip = knife || flashlight || item instanceof wFlareGunItem || item instanceof FieldRadioItem;
+        boolean pack = item instanceof BackpackItem;
+        boolean forwardGrip = knife || flashlight || pack || item instanceof wFlareGunItem || item instanceof FieldRadioItem;
         if (forwardGrip) {
             float swing = Mth.sin(Mth.sqrt(event.getSwingProgress()) * Mth.PI);
             if (item instanceof FieldRadioItem) {
                 // Отдаляем приёмник вместе с рукой и экраном, сохраняя угол хвата.
                 stack.translate(side * .128F, -.10F, -.15F);
+            } else if (pack) {
+                // Кисть держит верхнюю ручку. Корпус висит ниже и в стороне от прицела.
+                stack.translate(side * .625F, .126F, -.62F);
             }
             grip(stack, side, swing, event.getEquipProgress(), flashlight);
+            if (pack) stack.mulPose(Axis.XP.rotationDegrees(9F));
             if (knife) stack.mulPose(Axis.ZP.rotationDegrees(side * 54F * swing));
         } else {
             handPose(stack, side, event.getSwingProgress(), event.getEquipProgress());
@@ -183,6 +189,7 @@ public final class EquipmentInHand {
             LocatorScreen.draw(stack, buffers, player, event.getItemStack(), context, !right);
         }
         stack.popPose();
+        if (pack) stack.mulPose(Axis.YP.rotationDegrees(side * 27F));
         arm(event, renderer, player, side, forwardGrip);
         stack.popPose();
     }

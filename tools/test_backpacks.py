@@ -1,6 +1,8 @@
 """Verify all pack variants and their survival recipes in the shipped data."""
 import json
+from itertools import combinations
 from pathlib import Path
+import struct
 import unittest
 
 MAIN = Path(__file__).resolve().parents[1] / "src/main"
@@ -35,12 +37,47 @@ class BackpackTest(unittest.TestCase):
                 states = load(ASSETS / f"blockstates/{name}.json")["variants"]
                 self.assertEqual(states, {"facing=" + d: {"model": ref, "y": i * 90}
                                           for i, d in enumerate(("north", "east", "south", "west"))})
-                self.assertEqual(load(ASSETS / f"models/item/{name}.json")["parent"], ref)
+                self.assertEqual(load(ASSETS / f"models/item/{name}.json")["base"]["parent"], ref)
                 model = load(ASSETS / f"models/block/{name}.json")
                 self.assertEqual(model["textures"]["fabric"], ref)
                 self.assertTrue((ASSETS / f"textures/block/{name}.png").is_file())
                 if name != "forest_backpack":
                     self.assertEqual(model["parent"], "warstuff:block/forest_backpack")
+
+    def test_hotbar_and_hand_views(self):
+        for name in VARIANTS:
+            with self.subTest(pack=name):
+                item = load(ASSETS / f"models/item/{name}.json")
+                self.assertEqual(item["loader"], "neoforge:separate_transforms")
+                self.assertEqual(item["gui_light"], "front")
+                self.assertEqual(item["perspectives"]["gui"], {
+                    "parent": "minecraft:item/generated",
+                    "textures": {"layer0": f"warstuff:item/{name}"},
+                })
+                icon = (ASSETS / f"textures/item/{name}.png").read_bytes()
+                self.assertEqual(struct.unpack_from(">II", icon, 16), (16, 16))
+                display = item["display"]
+                self.assertNotIn("gui", display)
+                self.assertEqual(item["base"]["display"], display)
+                for view in ("firstperson", "thirdperson"):
+                    self.assertEqual(display[view + "_lefthand"], display[view + "_righthand"])
+
+    def test_pack_geometry(self):
+        parts = load(ASSETS / "models/block/forest_backpack.json")["elements"]
+        for part in parts:
+            for low, high in zip(part["from"], part["to"]):
+                self.assertTrue(0 <= low < high <= 16, part)
+            for face in part["faces"].values():
+                u, v, U, V = face["uv"]
+                self.assertTrue(0 <= u < U <= 16 and 0 <= v < V <= 16, face)
+
+        # Overlapping faces pointing the same way flicker when the player moves.
+        for (i, a), (j, b) in combinations(enumerate(parts), 2):
+            for axis in range(3):
+                if any(a[end][axis] == b[end][axis] for end in ("from", "to")):
+                    overlaps = all(max(a["from"][k], b["from"][k]) < min(a["to"][k], b["to"][k])
+                                   for k in range(3) if k != axis)
+                    self.assertFalse(overlaps, f"Coplanar faces on parts {i} and {j}, axis {axis}")
 
     def test_tooltips(self):
         for lang in ("ru_ru", "en_us"):
