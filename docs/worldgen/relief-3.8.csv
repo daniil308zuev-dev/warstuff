@@ -1,0 +1,197 @@
+world,seed,sample,rank,site,x,y,z,result,biome,minY,maxY,wet,ice,blocks,edge,lost,lostEdge,crates,supported,adjacent,foreign,hatch,details
+normal,10,near,1,helicopter_wreck,211,62,-115,slope,snowy_taiga,53,63,573,360,0,0,0,0,0,0,0,0,,
+normal,10,near,2,military_base,-328,79,-115,ok,snowy_plains,38,80,0,0,1253,732,8,6,3,3,3,0,, lost:block.minecraft.andesite>block.minecraft.dirt@-318 75 -113 -333 76 -109:true:true -335 77 -116:true:true lost:block.minecraft.tuff>block.minecraft.dirt@-319 75 -116 lost:block.minecraft.tuff>block.minecraft.dirt@-321 75 -116 lost:block.minecraft.tuff>block.minecraft.dirt@-320 75 -116 lost:block.minecraft.andesite>block.minecraft.dirt@-318 75 -114 lost:block.minecraft.tuff>block.minecraft.dirt@-321 75 -114 lost:block.minecraft.tuff>block.minecraft.dirt@-320 75 -114 -333 77 -123:true:true lost:block.minecraft.andesite>block.minecraft.dirt@-318 75 -115
+normal,10,near,3,abandoned_camp,224,78,424,ground,snowy_taiga,69,81,0,0,0,0,0,0,0,0,0,0,,
+normal,10,near,4,field_medical_post,-307,73,428,ground,snowy_taiga,63,94,0,0,0,0,0,0,0,0,0,0,,
+normal,10,near,5,camp_bunker,-85,72,-670,ok,taiga,55,72,0,0,359,91,0,0,1,1,1,0,-85 71 -670, -84 68 -673:true:true
+normal,10,near,6,underground_complex,760,80,-121,ok,snowy_taiga,77,87,0,0,1123,361,0,0,2,2,2,0,772 78 -122, 754 68 -115:true:true 756 69 -128:true:true
+normal,10,near,7,field_medical_post,462,60,-657,biome,frozen_river,38,62,946,31,0,0,0,0,0,0,0,0,,
+normal,10,near,8,supply_post,781,85,421,ground,snowy_plains,63,93,0,0,0,0,0,0,0,0,0,0,,
+normal,10,near,9,checkpoint,-872,73,-115,ground,taiga,54,68,362,199,0,0,0,0,0,0,0,0,,
+normal,10,near,10,supply_post,-640,62,-667,ground,snowy_plains,58,61,596,625,0,0,0,0,0,0,0,0,,
+normal,10,near,11,abandoned_camp,-857,72,424,ok,taiga,64,73,0,0,156,0,4,0,1,1,1,0,, lost:block.minecraft.tuff>block.minecraft.granite@-855 71 427 lost:block.minecraft.tuff>block.minecraft.granite@-854 71 426 lost:block.minecraft.tuff>block.minecraft.granite@-856 71 426 -860 72 422:true:true lost:block.minecraft.tuff>block.minecraft.granite@-855 71 425
+normal,10,near,12,military_base,23,124,970,ground,snowy_taiga,94,162,0,0,0,0,0,0,0,0,0,0,,
+normal,10,near,13,helicopter_wreck,-527,56,964,biome,frozen_river,51,63,783,666,0,0,0,0,0,0,0,0,,
+normal,10,near,14,checkpoint,569,70,961,ground,snowy_taiga,67,72,0,0,0,0,0,0,0,0,0,0,,
+normal,10,near,15,abandoned_camp,993,63,-672,ground,snowy_taiga,50,62,837,648,0,0,0,0,0,0,0,0,,
+normal,10,near,16,helicopter_wreck,139,72,-1215,ok,snowy_plains,68,73,0,0,298,124,0,0,1,1,1,0,, 140 74 -1217:true:true
+normal,10,near,17,radio_tower,-412,88,-1216,slope,windswept_hills,76,96,0,0,0,0,0,0,0,0,0,0,,
+normal,10,near,18,checkpoint,1311,79,-124,biome,frozen_ocean,46,86,878,691,0,0,0,0,0,0,0,0,,
+normal,10,near,19,abandoned_camp,-1181,84,-671,ground,snowy_plains,67,94,0,0,0,0,0,0,0,0,0,0,,
+normal,10,near,20,camp_bunker,1314,63,420,ground,snowy_taiga,47,75,650,316,0,0,0,0,0,0,0,0,,
+normal,10,near,21,military_base,681,76,-1201,ok,plains,70,77,0,0,1217,681,0,0,3,3,3,0,, 682 76 -1208:true:true 689 76 -1206:true:true 675 75 -1206:true:true
+normal,10,near,22,radio_tower,-1420,67,-116,ground,taiga,60,70,4,0,0,0,0,0,0,0,0,0,,
+normal,10,near,23,radio_tower,-1059,80,972,ground,snowy_taiga,72,84,0,0,0,0,0,0,0,0,0,0,,
+normal,10,near,24,underground_complex,1111,63,967,entrance,frozen_river,31,61,960,632,0,0,0,0,0,0,0,0,,
+normal,10,near,25,supply_post,-1406,67,427,ok,plains,64,68,0,0,131,26,0,0,1,1,1,0,, -1404 68 425:true:true
+normal,10,near,26,supply_post,-114,72,1517,biome,frozen_ocean,39,91,847,502,0,0,0,0,0,0,0,0,,
+normal,10,near,27,checkpoint,-957,54,-1203,biome,river,43,62,958,0,0,0,0,0,0,0,0,0,,
+normal,10,near,28,abandoned_camp,420,63,1511,biome,frozen_river,55,68,534,368,0,0,0,0,0,0,0,0,,
+normal,10,near,29,abandoned_camp,-664,67,1516,ok,snowy_taiga,62,71,0,0,149,7,0,0,1,1,1,0,, -667 67 1514:true:true
+normal,10,near,30,supply_post,1539,54,-665,biome,cold_ocean,51,66,795,0,0,0,0,0,0,0,0,0,,
+normal,10,near,31,checkpoint,1231,60,-1210,biome,river,47,68,415,0,0,0,0,0,0,0,0,0,,
+normal,10,near,32,camp_bunker,-123,69,-1746,blocked,forest,64,92,0,0,0,0,0,0,0,0,0,0,,
+normal,10,near,33,field_medical_post,960,70,1513,blocked,snowy_taiga,63,70,0,0,0,0,0,0,0,0,0,0,,
+normal,10,near,34,field_medical_post,416,73,-1755,ok,plains,64,73,0,0,173,87,0,0,1,1,1,0,, 416 73 -1755:true:true
+normal,10,near,35,military_base,1841,38,-114,biome,deep_cold_ocean,30,38,961,0,0,0,0,0,0,0,0,0,,
+normal,10,near,36,field_medical_post,-1725,48,-659,biome,cold_ocean,46,52,961,0,0,0,0,0,0,0,0,0,,
+normal,10,extra,37,checkpoint,-1606,57,973,biome,river,34,61,961,0,0,0,0,0,0,0,0,0,,
+normal,10,extra,38,checkpoint,-702,52,2062,biome,frozen_ocean,50,86,903,546,0,0,0,0,0,0,0,0,,
+normal,10,extra,39,radio_tower,937,81,2060,ground,snowy_taiga,47,73,26,17,0,0,0,0,0,0,0,0,,
+normal,10,extra,40,checkpoint,1025,77,-2303,ground,old_growth_birch_forest,61,83,22,0,0,0,0,0,0,0,0,0,,
+normal,10,extra,41,checkpoint,1481,63,2048,biome,frozen_river,29,75,748,615,0,0,0,0,0,0,0,0,,
+normal,10,extra,42,checkpoint,-1149,50,-2291,biome,deep_cold_ocean,45,54,961,0,0,0,0,0,0,0,0,0,,
+normal,10,extra,43,radio_tower,-1684,48,-2294,slope,plains,36,51,961,0,0,0,0,0,0,0,0,0,,
+normal,10,extra,44,checkpoint,2751,64,966,ground,forest,57,75,30,0,0,0,0,0,0,0,0,0,,
+normal,10,extra,45,radio_tower,2937,78,-115,ground,old_growth_birch_forest,68,81,0,0,0,0,0,0,0,0,0,0,,
+normal,10,extra,46,checkpoint,-3052,68,-119,ok,plains,61,73,2,0,226,11,0,0,1,1,1,0,, -3051 70 -115:true:true
+normal,10,extra,47,radio_tower,-77,182,-3380,ground,frozen_peaks,170,193,0,32,0,0,0,0,0,0,0,0,,
+normal,10,extra,48,radio_tower,3282,76,965,ground,taiga,60,66,0,0,0,0,0,0,0,0,0,0,,
+normal,10,extra,49,radio_tower,2656,40,-2292,biome,deep_ocean,33,42,961,0,0,0,0,0,0,0,0,0,,
+normal,10,extra,50,radio_tower,-1972,47,3145,biome,cold_ocean,45,47,961,0,0,0,0,0,0,0,0,0,,
+normal,10,extra,51,radio_tower,2378,63,3141,ground,plains,37,70,411,0,0,0,0,0,0,0,0,0,,
+normal,10,extra,52,radio_tower,-3414,67,2053,ok,snowy_plains,55,67,163,156,321,24,0,0,1,1,1,0,, -3416 68 2055:true:true
+normal,11,near,1,helicopter_wreck,-83,68,344,slope,jungle,48,75,17,0,0,0,0,0,0,0,0,0,,
+normal,11,near,2,abandoned_camp,279,136,-206,ok,wooded_badlands,121,141,0,0,145,45,0,0,1,1,1,0,, 276 136 -208:true:true
+normal,11,near,3,supply_post,-271,73,-198,ground,badlands,35,78,243,0,0,0,0,0,0,0,0,0,,
+normal,11,near,4,underground_complex,460,64,350,ok,desert,54,65,282,0,1123,763,0,0,2,2,2,0,472 63 349, 454 53 356:true:true 456 54 343:true:true
+normal,11,near,5,military_base,-640,72,349,ground,forest,65,95,0,0,0,0,0,0,0,0,0,0,,
+normal,11,near,6,field_medical_post,820,34,-208,biome,warm_ocean,29,39,961,0,0,0,0,0,0,0,0,0,,
+normal,11,near,7,military_base,95,54,-742,biome,warm_ocean,42,56,961,0,0,0,0,0,0,0,0,0,,
+normal,11,near,8,camp_bunker,50,63,881,biome,deep_ocean,17,42,961,0,0,0,0,0,0,0,0,0,,
+normal,11,near,9,camp_bunker,-814,63,-206,ground,desert,54,64,311,0,0,0,0,0,0,0,0,0,,
+normal,11,near,10,checkpoint,-453,111,-737,ground,forest,100,111,0,0,0,0,0,0,0,0,0,0,,
+normal,11,near,11,checkpoint,1002,37,351,biome,warm_ocean,27,38,961,0,0,0,0,0,0,0,0,0,,
+normal,11,near,12,helicopter_wreck,630,36,-748,biome,warm_ocean,29,44,961,0,0,0,0,0,0,0,0,0,,
+normal,11,near,13,supply_post,601,51,885,biome,beach,46,68,682,0,0,0,0,0,0,0,0,0,,
+normal,11,near,14,field_medical_post,-491,42,895,biome,ocean,13,55,961,0,0,0,0,0,0,0,0,0,,
+normal,11,near,15,checkpoint,-1174,92,349,ground,forest,81,90,0,0,0,0,0,0,0,0,0,0,,
+normal,11,near,16,abandoned_camp,1374,64,-199,ok,desert,55,63,173,0,138,27,0,0,1,1,1,0,, 1371 64 -201:true:true
+normal,11,near,17,radio_tower,-999,67,-741,ok,plains,61,67,1,0,330,31,0,0,1,1,1,0,, -997 68 -739:true:true
+normal,11,near,18,field_medical_post,112,41,-1291,biome,warm_ocean,30,43,961,0,0,0,0,0,0,0,0,0,,
+normal,11,near,19,abandoned_camp,1139,63,893,biome,lukewarm_ocean,38,59,961,0,0,0,0,0,0,0,0,0,,
+normal,11,near,20,underground_complex,1180,48,-737,biome,warm_ocean,46,69,769,0,0,0,0,0,0,0,0,0,,
+normal,11,near,21,military_base,-10,47,1431,biome,ocean,24,47,961,0,0,0,0,0,0,0,0,0,,
+normal,11,near,22,abandoned_camp,-1034,71,894,ok,forest,66,70,0,0,134,23,0,0,1,1,1,0,, -1037 71 892:true:true
+normal,11,near,23,camp_bunker,-417,71,-1286,ok,desert,58,76,0,0,425,191,0,0,1,1,1,0,-417 70 -1286, -416 67 -1289:true:true
+normal,11,near,24,field_medical_post,-1352,64,-199,ok,jungle,62,69,0,0,184,0,0,0,1,1,1,0,, -1352 64 -199:true:true
+normal,11,near,25,checkpoint,535,69,1427,ground,forest,56,69,247,0,0,0,0,0,0,0,0,0,,
+normal,11,near,26,abandoned_camp,659,63,-1285,ground,mushroom_fields,37,68,609,0,0,0,0,0,0,0,0,0,,
+normal,11,near,27,military_base,1538,70,336,ok,desert,66,74,0,0,1092,831,0,0,3,3,3,0,, 1532 70 331:true:true 1546 71 331:true:true 1539 71 329:true:true
+normal,11,near,28,helicopter_wreck,-547,68,1430,blocked,birch_forest,60,69,0,0,0,0,0,0,0,0,0,0,,
+normal,11,near,29,supply_post,-967,47,-1289,biome,lukewarm_ocean,40,47,961,0,0,0,0,0,0,0,0,0,,
+normal,11,near,30,underground_complex,1085,69,1425,ok,birch_forest,59,67,284,0,1123,790,0,0,2,2,2,0,1097 66 1424, 1081 57 1418:true:true 1079 56 1431:true:true
+normal,11,near,31,supply_post,1212,40,-1295,biome,warm_ocean,31,43,961,0,0,0,0,0,0,0,0,0,,
+normal,11,near,32,helicopter_wreck,-1540,41,-739,biome,deep_lukewarm_ocean,34,48,961,0,0,0,0,0,0,0,0,0,,
+normal,11,near,33,radio_tower,-1096,49,1428,biome,ocean,42,55,961,0,0,0,0,0,0,0,0,0,,
+normal,11,near,34,radio_tower,-1713,71,344,ok,plains,69,72,0,0,321,129,0,0,1,1,1,0,, -1711 73 342:true:true
+normal,11,near,35,field_medical_post,1691,68,889,ok,mangrove_swamp,65,72,0,0,190,0,0,0,1,1,1,0,, 1691 68 889:true:true
+normal,11,near,36,checkpoint,1721,48,-745,biome,warm_ocean,46,48,961,0,0,0,0,0,0,0,0,0,,
+normal,341,near,1,military_base,265,66,-35,ground,birch_forest,60,68,11,0,0,0,0,0,0,0,0,0,,
+normal,341,near,2,checkpoint,-274,71,-34,slope,plains,64,73,0,0,0,0,0,0,0,0,0,0,,
+normal,341,near,3,field_medical_post,84,58,504,biome,river,53,67,603,0,0,0,0,0,0,0,0,0,,
+normal,341,near,4,camp_bunker,-261,63,-577,biome,ocean,45,52,961,0,0,0,0,0,0,0,0,0,,
+normal,341,near,5,supply_post,278,60,-590,biome,beach,49,66,853,0,0,0,0,0,0,0,0,0,,
+normal,341,near,6,camp_bunker,-460,63,508,biome,lukewarm_ocean,47,52,961,0,0,0,0,0,0,0,0,0,,
+normal,341,near,7,abandoned_camp,639,63,511,biome,ocean,47,53,961,0,0,0,0,0,0,0,0,0,,
+normal,341,near,8,helicopter_wreck,806,62,-45,biome,beach,56,63,360,0,0,0,0,0,0,0,0,0,,
+normal,341,near,9,radio_tower,-818,48,-47,biome,lukewarm_ocean,46,50,961,0,0,0,0,0,0,0,0,0,,
+normal,341,near,10,field_medical_post,-810,41,-580,biome,deep_lukewarm_ocean,35,49,961,0,0,0,0,0,0,0,0,0,,
+normal,341,near,11,abandoned_camp,818,63,-586,biome,ocean,42,64,821,0,0,0,0,0,0,0,0,0,,
+normal,341,near,12,military_base,202,47,1051,biome,river,42,68,871,0,0,0,0,0,0,0,0,0,,
+normal,341,near,13,helicopter_wreck,-338,67,1055,ok,forest,37,67,185,0,289,176,0,0,1,1,1,0,, -339 69 1057:true:true
+normal,341,near,14,supply_post,-999,64,508,ok,plains,60,66,155,0,137,0,0,0,1,1,1,0,, -997 65 506:true:true
+normal,341,near,15,checkpoint,0,58,-1125,biome,ocean,39,61,961,0,0,0,0,0,0,0,0,0,,
+normal,341,near,16,military_base,-542,64,-1121,water,plains,43,69,66,0,0,0,0,0,0,0,0,0,,
+normal,341,near,17,radio_tower,546,69,-1128,slope,plains,42,81,300,0,0,0,0,0,0,0,0,0,,
+normal,341,near,18,supply_post,1178,81,502,blocked,plains,74,86,0,0,0,0,0,0,0,0,0,0,,
+normal,341,near,19,checkpoint,750,35,1043,biome,deep_ocean,23,44,961,0,0,0,0,0,0,0,0,0,,
+normal,341,near,20,underground_complex,1347,62,-34,entrance,stony_shore,35,72,463,0,0,0,0,0,0,0,0,0,,
+normal,341,near,21,radio_tower,-886,48,1054,biome,ocean,34,49,961,0,0,0,0,0,0,0,0,0,,
+normal,341,near,22,helicopter_wreck,-1376,51,-45,biome,lukewarm_ocean,28,51,961,0,0,0,0,0,0,0,0,0,,
+normal,341,near,23,abandoned_camp,-1355,78,-577,ok,desert,70,81,0,0,157,42,0,0,1,1,1,0,, -1358 78 -579:true:true
+normal,341,near,24,field_medical_post,1370,48,-584,biome,ocean,46,56,961,0,0,0,0,0,0,0,0,0,,
+normal,341,near,25,helicopter_wreck,-1078,80,-1135,blocked,forest,76,81,0,0,0,0,0,0,0,0,0,0,,
+normal,341,near,26,helicopter_wreck,1096,50,-1135,biome,ocean,37,50,961,0,0,0,0,0,0,0,0,0,,
+normal,341,near,27,abandoned_camp,-256,63,1599,biome,deep_ocean,36,45,961,0,0,0,0,0,0,0,0,0,,
+normal,341,near,28,supply_post,299,36,1597,biome,ocean,32,53,961,0,0,0,0,0,0,0,0,0,,
+normal,341,near,29,abandoned_camp,-1548,63,508,biome,warm_ocean,32,56,961,0,0,0,0,0,0,0,0,0,,
+normal,341,near,30,underground_complex,1295,49,1046,biome,ocean,40,51,961,0,0,0,0,0,0,0,0,0,,
+normal,341,near,31,abandoned_camp,116,63,-1666,biome,ocean,46,71,723,0,0,0,0,0,0,0,0,0,,
+normal,341,near,32,supply_post,-420,48,-1677,biome,ocean,26,52,961,0,0,0,0,0,0,0,0,0,,
+normal,341,near,33,field_medical_post,-799,33,1589,biome,cold_ocean,24,51,961,0,0,0,0,0,0,0,0,0,,
+normal,341,near,34,checkpoint,-1426,58,1041,ground,savanna,51,62,913,0,0,0,0,0,0,0,0,0,,
+normal,341,near,35,abandoned_camp,1714,63,500,biome,river,33,77,874,0,0,0,0,0,0,0,0,0,,
+normal,341,near,36,camp_bunker,834,63,1597,ground,stony_shore,21,75,807,0,0,0,0,0,0,0,0,0,,
+normal,350,near,1,underground_complex,-126,64,-184,ok,savanna,59,70,5,0,1123,596,0,0,2,2,2,0,-138 67 -183, -122 58 -177:true:true -120 57 -190:true:true
+normal,350,near,2,field_medical_post,-55,111,362,ok,forest,95,111,0,0,182,0,0,0,1,1,1,0,, -55 111 362:true:true
+normal,350,near,3,helicopter_wreck,418,72,-181,ok,savanna,70,75,0,0,294,53,0,0,1,1,1,0,, 419 74 -183:true:true
+normal,350,near,4,abandoned_camp,481,85,352,blocked,savanna,67,93,0,0,0,0,0,0,0,0,0,0,,
+normal,350,near,5,abandoned_camp,-608,95,359,ok,savanna,90,99,0,0,139,66,0,0,1,1,1,0,, -611 95 357:true:true
+normal,350,near,6,checkpoint,-661,82,-180,ground,birch_forest,53,96,127,0,0,0,0,0,0,0,0,0,,
+normal,350,near,7,supply_post,54,44,-727,biome,deep_ocean,32,47,961,0,0,0,0,0,0,0,0,0,,
+normal,350,near,8,checkpoint,209,65,900,ok,plains,62,71,0,0,202,109,0,0,1,1,1,0,, 205 67 901:true:true
+normal,350,near,9,underground_complex,-332,52,897,entrance,river,50,107,582,0,0,0,0,0,0,0,0,0,,
+normal,350,near,10,camp_bunker,-489,63,-735,biome,ocean,51,56,961,0,0,0,0,0,0,0,0,0,,
+normal,350,near,11,abandoned_camp,600,63,-732,biome,lukewarm_ocean,43,52,961,0,0,0,0,0,0,0,0,0,,
+normal,350,near,12,military_base,965,49,-183,biome,lukewarm_ocean,43,49,961,0,0,0,0,0,0,0,0,0,,
+normal,350,near,13,supply_post,1026,80,354,ground,forest,58,94,0,0,0,0,0,0,0,0,0,0,,
+normal,350,near,14,military_base,766,64,910,ok,sparse_jungle,58,65,7,0,1167,703,1,1,3,3,3,0,, 760 64 905:true:true 774 65 905:true:true 767 65 903:true:true lost:block.minecraft.grass_block>block.minecraft.dirt@772 63 911
+normal,350,near,15,supply_post,-1147,56,355,ground,savanna,33,66,868,0,0,0,0,0,0,0,0,0,,
+normal,350,near,16,helicopter_wreck,-879,64,907,slope,savanna,47,95,400,0,0,0,0,0,0,0,0,0,,
+normal,350,near,17,military_base,-1216,133,-178,blocked,snowy_slopes,121,141,0,0,0,0,0,0,0,0,0,0,,
+normal,350,near,18,field_medical_post,-1026,115,-722,ok,birch_forest,112,116,0,0,175,63,0,0,1,1,1,0,, -1026 115 -722:true:true
+normal,350,near,19,helicopter_wreck,220,50,-1278,biome,ocean,44,57,961,0,0,0,0,0,0,0,0,0,,
+normal,350,near,20,military_base,-330,48,-1278,biome,river,40,63,947,0,0,0,0,0,0,0,0,0,,
+normal,350,near,21,supply_post,-93,50,1441,ground,dark_forest,8,69,40,0,0,0,0,0,0,0,0,0,,
+normal,350,near,22,field_medical_post,1147,53,-733,biome,lukewarm_ocean,31,57,961,0,0,0,0,0,0,0,0,0,,
+normal,350,near,23,camp_bunker,463,70,1452,ok,plains,66,71,0,0,369,196,0,0,1,1,1,0,463 69 1452, 464 66 1449:true:true
+normal,350,near,24,abandoned_camp,-625,51,1446,blocked,sparse_jungle,48,70,0,0,0,0,0,0,0,0,0,0,,
+normal,350,near,25,underground_complex,762,48,-1277,biome,deep_lukewarm_ocean,43,54,961,0,0,0,0,0,0,0,0,0,,
+normal,350,near,26,checkpoint,1519,46,-192,biome,lukewarm_ocean,21,45,961,0,0,0,0,0,0,0,0,0,,
+normal,350,near,27,checkpoint,-877,76,-1270,ground,forest,32,71,0,0,0,0,0,0,0,0,0,0,,
+normal,350,near,28,helicopter_wreck,1307,54,908,biome,river,53,62,937,0,0,0,0,0,0,0,0,0,,
+normal,350,near,29,camp_bunker,1577,70,358,ground,savanna,64,72,0,0,0,0,0,0,0,0,0,0,,
+normal,350,near,30,military_base,-1413,48,903,biome,beach,45,63,695,0,0,0,0,0,0,0,0,0,,
+normal,350,near,31,camp_bunker,-1696,63,353,biome,ocean,44,48,961,0,0,0,0,0,0,0,0,0,,
+normal,350,near,32,field_medical_post,998,64,1441,ok,plains,39,66,407,0,175,58,0,0,1,1,1,0,, 998 64 1441:true:true
+normal,350,near,33,abandoned_camp,-1570,75,-730,blocked,plains,61,133,0,0,0,0,0,0,0,0,0,0,,
+normal,350,near,34,helicopter_wreck,-1750,48,-178,biome,ocean,46,60,961,0,0,0,0,0,0,0,0,0,,
+normal,350,near,35,field_medical_post,-1177,68,1443,ground,forest,45,76,249,0,0,0,0,0,0,0,0,0,,
+normal,350,near,36,abandoned_camp,16,86,-1817,blocked,forest,79,90,0,0,0,0,0,0,0,0,0,0,,
+amplified,10,near,1,helicopter_wreck,211,59,-115,slope,snowy_taiga,45,98,784,569,0,0,0,0,0,0,0,0,,
+amplified,10,near,2,military_base,-330,130,-117,slope,snowy_plains,85,141,0,0,0,0,0,0,0,0,0,0,,
+amplified,10,near,3,abandoned_camp,224,217,424,ground,snowy_taiga,77,220,0,0,0,0,0,0,0,0,0,0,,
+amplified,10,near,4,field_medical_post,-307,178,428,ground,snowy_taiga,78,304,0,0,0,0,0,0,0,0,0,0,,
+amplified,10,near,5,camp_bunker,-95,100,-660,ground,taiga,62,124,0,0,0,0,0,0,0,0,0,0,,
+amplified,10,near,6,underground_complex,760,97,-117,ok,snowy_taiga,84,109,0,0,1120,492,0,0,2,2,2,0,772 86 -118, 754 76 -111:true:true 756 77 -124:true:true
+amplified,10,near,7,field_medical_post,462,61,-657,biome,frozen_river,40,81,808,19,0,0,0,0,0,0,0,0,,
+amplified,10,near,8,supply_post,781,100,421,ground,snowy_plains,66,154,0,0,0,0,0,0,0,0,0,0,,
+amplified,10,near,9,checkpoint,-872,78,-115,slope,taiga,51,107,261,150,0,0,0,0,0,0,0,0,,
+amplified,10,near,10,supply_post,-640,51,-667,blocked,snowy_plains,49,54,961,625,0,0,0,0,0,0,0,0,,
+amplified,10,near,11,abandoned_camp,-859,80,430,blocked,snowy_taiga,67,132,0,0,0,0,0,0,0,0,0,0,,
+amplified,10,near,12,military_base,23,278,970,slope,snowy_taiga,272,311,0,0,0,0,0,0,0,0,0,0,,
+amplified,10,near,13,helicopter_wreck,-527,61,964,biome,frozen_river,49,100,455,429,0,0,0,0,0,0,0,0,,
+amplified,10,near,14,checkpoint,569,100,961,ground,snowy_taiga,87,106,0,0,0,0,0,0,0,0,0,0,,
+amplified,10,near,15,abandoned_camp,993,63,-672,ground,snowy_taiga,34,53,961,674,0,0,0,0,0,0,0,0,,
+amplified,10,near,16,helicopter_wreck,135,104,-1203,slope,snowy_plains,68,122,0,0,0,0,0,0,0,0,0,0,,
+amplified,10,near,17,radio_tower,-412,102,-1216,slope,windswept_hills,79,123,0,0,0,0,0,0,0,0,0,0,,
+amplified,10,near,18,checkpoint,1311,79,-124,biome,frozen_ocean,46,86,878,691,0,0,0,0,0,0,0,0,,
+amplified,10,near,19,abandoned_camp,-1181,170,-671,blocked,snowy_plains,57,189,46,0,0,0,0,0,0,0,0,0,,
+amplified,10,near,20,camp_bunker,1314,63,420,ground,snowy_taiga,47,85,531,282,0,0,0,0,0,0,0,0,,
+amplified,10,near,21,military_base,683,76,-1211,slope,plains,50,85,51,0,0,0,0,0,0,0,0,0,,
+amplified,10,near,22,radio_tower,-1420,72,-116,ground,taiga,62,88,0,0,0,0,0,0,0,0,0,0,,
+amplified,10,near,23,radio_tower,-1059,117,972,slope,snowy_taiga,109,153,0,0,0,0,0,0,0,0,0,0,,
+amplified,10,near,24,underground_complex,1111,63,967,entrance,frozen_river,28,64,923,632,0,0,0,0,0,0,0,0,,
+amplified,10,near,25,supply_post,-1402,64,419,ok,plains,58,129,236,0,142,0,0,0,1,1,1,0,, -1400 65 417:true:true
+amplified,10,near,26,supply_post,-114,72,1517,biome,frozen_ocean,39,91,847,502,0,0,0,0,0,0,0,0,,
+amplified,10,near,27,checkpoint,-957,49,-1203,biome,river,33,56,961,0,0,0,0,0,0,0,0,0,,
+amplified,10,near,28,abandoned_camp,420,84,1511,biome,frozen_river,75,119,0,0,0,0,0,0,0,0,0,0,,
+amplified,10,near,29,abandoned_camp,-658,76,1518,blocked,snowy_taiga,63,141,0,0,0,0,0,0,0,0,0,0,,
+amplified,10,near,30,supply_post,1539,54,-665,biome,cold_ocean,51,66,795,0,0,0,0,0,0,0,0,0,,
+amplified,10,near,31,checkpoint,1231,90,-1210,biome,river,45,90,170,0,0,0,0,0,0,0,0,0,,
+amplified,10,near,32,camp_bunker,-123,69,-1746,blocked,forest,64,131,0,0,0,0,0,0,0,0,0,0,,
+amplified,10,near,33,field_medical_post,974,91,1507,ok,snowy_taiga,60,93,5,0,178,37,0,0,1,1,1,0,, 974 91 1507:true:true
+amplified,10,near,34,field_medical_post,416,139,-1755,ok,plains,69,138,0,0,175,89,0,0,1,1,1,0,, 416 139 -1755:true:true
+amplified,10,near,35,military_base,1841,38,-114,biome,deep_cold_ocean,30,38,961,0,0,0,0,0,0,0,0,0,,
+amplified,10,near,36,field_medical_post,-1725,48,-659,biome,cold_ocean,46,52,961,0,0,0,0,0,0,0,0,0,,

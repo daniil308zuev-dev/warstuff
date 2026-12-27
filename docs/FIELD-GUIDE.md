@@ -54,6 +54,18 @@ A red circle with a question mark is a search area. Approach the site to confirm
 
 The map shows what its owners have marked. Your advancement tracks your own visits across maps. A site already marked by a teammate counts when you go there yourself. Search areas, supply drops and personal flags do not count.
 
+## Unlock the cases
+
+| Card | Where to find it | What it opens |
+| --- | --- | --- |
+| I · Green | Checkpoint or supply post | Barracks case at the military base |
+| II · Yellow | Barracks case | Armory case on the same base |
+| III · Red | Armory case | Workshop case in the underground complex |
+
+Hold the matching card in either hand and right-click the case. A wrong card stays in your hand. In survival, the lock takes one matching card and stays open for everyone. The green check mark means you can open the case without a card. Base HQ and the underground storage room remain accessible throughout the search.
+
+Cases generated before 3.8.0 keep their original access. Look for new towers and locks in unexplored chunks.
+
 ## Find the underground complex
 
 <img src="images/equipment.png" width="100%" alt="Binoculars, radio, flashlight and night vision">

@@ -1,4 +1,4 @@
-<img src="docs/images/warstuff.png" alt="WarStuff 3.6.0 • Minecraft 1.21.1 • NeoForge" width="100%">
+<img src="docs/images/warstuff.png" alt="WarStuff • Minecraft 1.21.1 • NeoForge" width="100%">
 
 <p align="center"><b><a href="https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/files/all">Files on CurseForge</a> · <a href="#installation">Installation</a> · <a href="docs/FIELD-GUIDE.md">Field guide</a> · <a href="https://github.com/daniil308zuev-dev/warstuff/issues">Ideas and feedback</a></b></p>
 
@@ -15,6 +15,15 @@ Hi, I’m **ginnadezons**. A friend and I made the first [WarStuff for Minecraft
 This rework for 1.21.1 keeps the tents and camouflage nets we started with. What I wanted to add was a reason to venture beyond camp. You leave to find supplies, come across someone’s orders in a crate and end up at the edge of a dark shaft with a flashlight in your hand.
 
 <img src="docs/images/line-order.png" alt="Section divider, order" width="100%">
+
+## What's new in 3.8.0
+
+- Take a **green keycard** from a checkpoint or supply post to the base barracks. Follow the next two cards to the armory and underground workshop. One player can unlock a case for the whole group.
+- Repair a **radio tower** with two copper ingots and one redstone dust. Use your field radio at the console with a recon map in your inventory. If no nearby unknown site is registered, you'll get a supply drop zone.
+- Wear an **18-slot backpack** in your chest slot. Press **V** to open it. Sneak and right-click the ground with the pack in hand to share supplies.
+- Earn **six scout advancements**. The final challenge tracks the nine site types you visit in person while carrying a map.
+
+See the [3.8.0 notes and upgrade advice](docs/3.8.0.md#english).
 
 ## Pick up the trail
 
@@ -73,12 +82,12 @@ In survival, **flare guns are only found in abandoned camps**. Each shot uses on
 
 <img src="docs/images/survival.png" alt="Combat knife, grenades, Molotov cocktail, gas mask and forest armor" width="100%">
 
-Deploy a tent or bunker and pack it up again before heading out. Combine camouflage nets and barricades with forest, snow or desert armor. Carry smoke grenades for cover, a canteen for the road and a field dressing for the next encounter. **41 advancements** give your group goals beyond the first expedition.
+Pitch a tent and pack it up again before heading out. Look for camouflaged bunkers as you explore. Combine camouflage nets and barricades with forest, snow or desert armor. Carry smoke grenades for cover, a canteen for the road and a field dressing for the next encounter. There are **47 advancements** to earn.
 
 ## Installation
 
 1. Install **Java 21** and [NeoForge for Minecraft 1.21.1](https://neoforged.net/). Tested with **21.1.268**.
-2. Check [CurseForge Files](https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/files/all) for `warstuff-3.6.0.jar`. If only 1.7.10 is listed, you can build 3.6.0 from source. The legacy file is for Forge 1.7.10.
+2. Choose a Minecraft 1.21.1 NeoForge file from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/files/all) or build `warstuff-3.8.0.jar` from this source tree.
 3. Put the JAR in `mods`. Use the same version on the server and every client. Back up existing worlds and travel to new chunks for structures.
 
 <a id="build-and-contribute"></a>
