@@ -52,9 +52,13 @@ import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.GrindstoneBlock;
 import net.minecraft.world.level.block.LanternBlock;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.Rotation;
@@ -1219,7 +1223,7 @@ public final class AuditHook {
         boolean registered = BuiltInRegistries.FEATURE.containsKey(id)
                 && registries.registryOrThrow(Registries.CONFIGURED_FEATURE).containsKey(id)
                 && registries.registryOrThrow(Registries.PLACED_FEATURE).containsKey(id);
-        BlockPos origin = nearSpawn(175, 28);
+        BlockPos origin = landFixture(175, 28);
         forceChunks(origin.offset(-5, 0, -5), origin.offset(5, 0, 5));
         clearBox(origin, -4, 4, 0, 3, -3, 3);
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-4, -1, -3), origin.offset(4, -1, 3))) {
@@ -1229,22 +1233,21 @@ public final class AuditHook {
         var context = new FeaturePlaceContext<>(Optional.empty(), level, level.getChunkSource().getGenerator(),
                 RandomSource.create(351), origin, NoneFeatureConfiguration.INSTANCE);
         BlockPos chestPos = origin.offset(2, 1, -2);
-        BlockPos obstruction = origin.offset(1, 3, -1);
+        BlockPos obstruction = origin.offset(-2, 3, 1);
         level.setBlock(obstruction, Blocks.RED_WOOL.defaultBlockState(), Block.UPDATE_CLIENTS);
         boolean blocked = !feature.place(context) && level.getBlockState(obstruction).is(Blocks.RED_WOOL)
-                && level.getBlockState(chestPos).isAir();
+                && level.isEmptyBlock(chestPos) && level.getBlockState(origin.below()).is(Blocks.GRASS_BLOCK);
         level.setBlock(obstruction, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         level.setBlock(origin, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
         boolean wet = !feature.place(context) && level.getBlockState(origin).is(Blocks.WATER)
                 && level.getBlockState(chestPos).isAir() && level.getBlockState(origin.below()).is(Blocks.GRASS_BLOCK);
         level.setBlock(origin, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        BlockPos grass = origin.offset(1, 0, 2);
+        level.setBlock(grass, Blocks.TALL_GRASS.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(grass.above(), Blocks.TALL_GRASS.defaultBlockState()
+                .setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_CLIENTS);
         boolean placed = feature.place(context);
-        BlockPos lampPos = origin.offset(3, 1, 0);
-        BlockState lamp = level.getBlockState(lampPos);
-        boolean layout = level.getBlockState(origin.offset(0, 0, 3)).isAir()
-                && level.getBlockState(origin.offset(1, -1, 1)).is(Blocks.STONE_BRICKS)
-                && level.getBlockState(chestPos.above()).isAir()
-                && lamp.is(Blocks.LANTERN) && lamp.canSurvive(level, lampPos);
+        boolean layout = checkSupplyLayout(origin, chestPos);
         boolean loot = false;
         if (level.getBlockEntity(chestPos) instanceof wSupplyCrateBlockEntity chest
                 && caseAt(chestPos, Direction.SOUTH, Style.CARGO)
@@ -1269,6 +1272,34 @@ public final class AuditHook {
         System.out.println("WARSTUFF-AUDIT smoke supply_post " + (registered && blocked && wet && placed && layout && loot)
                 + " (feature=" + registered + ", blocked=" + blocked + ", wet=" + wet + ", placed=" + placed
                 + ", layout=" + layout + ", loot=" + loot + ")");
+    }
+
+    private static boolean checkSupplyLayout(BlockPos origin, BlockPos chestPos) {
+        boolean aisle = BlockPos.betweenClosedStream(origin.offset(0, 0, -1), origin.offset(1, 1, 3))
+                .allMatch(level::isEmptyBlock)
+                && BlockPos.betweenClosedStream(origin.offset(2, 0, -1), origin.offset(2, 1, 0))
+                .allMatch(level::isEmptyBlock);
+        boolean gates = level.getBlockState(origin.offset(-2, 0, 3)).is(WBlocks.WKEEPCLEAR1.get())
+                && level.getBlockState(origin.offset(2, 0, 3)).is(WBlocks.WKEEPCLEAR2.get());
+        boolean tracks = level.getBlockState(origin.offset(-1, -1, 1)).is(Blocks.DIRT_PATH)
+                && level.getBlockState(origin.offset(1, -1, 1)).is(Blocks.DIRT_PATH)
+                && countBlock(origin, -1, 1, -1, -1, 2, 3, Blocks.MUD) == 4
+                && countBlock(origin, 0, 0, -1, -1, 2, 3, Blocks.PACKED_MUD) == 2;
+        BlockPos pulleyPos = origin.offset(-2, 2, 1);
+        BlockState pulley = level.getBlockState(pulleyPos);
+        boolean hoist = countBlock(origin, -4, -3, 3, 3, 1, 1, Blocks.STRIPPED_SPRUCE_LOG) == 2
+                && countBlock(origin, -4, -4, 1, 2, 1, 1, Blocks.STRIPPED_SPRUCE_LOG) == 2
+                && level.getBlockState(pulleyPos.above()).is(WBlocks.WKEEPCLEAR1.get())
+                && pulley.is(Blocks.GRINDSTONE) && pulley.getValue(GrindstoneBlock.FACE) == AttachFace.CEILING
+                && pulley.canSurvive(level, pulleyPos) && level.getBlockState(pulleyPos.below()).is(Blocks.CHAIN)
+                && countBlock(origin, -3, -2, 0, 0, 0, 1, Blocks.OAK_TRAPDOOR) == 3;
+        BlockPos lampPos = origin.offset(3, 1, 0);
+        BlockState lamp = level.getBlockState(lampPos);
+        boolean dock = lamp.is(Blocks.LANTERN) && lamp.getValue(LanternBlock.HANGING)
+                && lamp.canSurvive(level, lampPos) && level.isEmptyBlock(chestPos.above())
+                && level.getBlockState(chestPos.below()).isFaceSturdy(level, chestPos.below(), Direction.UP)
+                && countBlock(origin, -4, 4, 0, 3, -3, 3, WBlocks.WSUPPLYCRATE.get()) == 1;
+        return aisle && gates && tracks && hoist && dock;
     }
 
     private static void checkHelicopterWreck() {
