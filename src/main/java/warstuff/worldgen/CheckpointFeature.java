@@ -20,7 +20,6 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -30,7 +29,7 @@ import warstuff.WarStuff;
 import warstuff.registry.WBlocks;
 
 /** Заброшенный дорожный блокпост с повреждённым шлагбаумом и будкой охраны. */
-public final class CheckpointFeature extends Feature<NoneFeatureConfiguration> {
+public final class CheckpointFeature extends SiteFeature {
     public static final ResourceKey<LootTable> LOOT = ResourceKey.create(Registries.LOOT_TABLE,
             ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "chests/checkpoint"));
     private static final BlockPos CHEST = new BlockPos(4, 1, -1);
@@ -40,11 +39,11 @@ public final class CheckpointFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     @Override
-    public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
+    Result tryPlace(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         WorldGenLevel level = context.level();
         BlockPos origin = context.origin();
         if (!CampsiteGround.isLandBiome(level, origin)) {
-            return false;
+            return Result.BIOME;
         }
         Rotation rotation = Rotation.getRandom(context.random());
         float temperature = level.getBiome(origin).value().getBaseTemperature();
@@ -65,14 +64,14 @@ public final class CheckpointFeature extends Feature<NoneFeatureConfiguration> {
             BlockPos ground = column.atY(surface - 1);
             if (surface <= level.getMinBuildHeight() || surface + 5 >= level.getMaxBuildHeight()
                     || !CampsiteGround.isNaturalBase(level.getBlockState(ground))) {
-                return false;
+                return Result.GROUND;
             }
             surfaces.put(column, surface);
             highest = Math.max(highest, surface);
             lowest = Math.min(lowest, surface);
         }
         if (highest - lowest > 2) {
-            return false;
+            return Result.SLOPE;
         }
         BlockPos base = origin.atY(highest);
         Map<BlockPos, BlockState> placement = new LinkedHashMap<>();
@@ -83,7 +82,7 @@ public final class CheckpointFeature extends Feature<NoneFeatureConfiguration> {
             for (int y = surface; y < highest; y++) {
                 BlockPos pos = column.atY(y);
                 if (!canReplace(level, pos)) {
-                    return false;
+                    return Result.BLOCKED;
                 }
                 placement.put(pos, Blocks.COARSE_DIRT.defaultBlockState());
             }
@@ -92,7 +91,7 @@ public final class CheckpointFeature extends Feature<NoneFeatureConfiguration> {
             for (int y = 0; y <= 2; y++) {
                 BlockPos pos = column.atY(highest + y);
                 if (!canReplace(level, pos)) {
-                    return false;
+                    return Result.BLOCKED;
                 }
                 placement.put(pos, Blocks.AIR.defaultBlockState());
             }
@@ -100,7 +99,7 @@ public final class CheckpointFeature extends Feature<NoneFeatureConfiguration> {
         for (var entry : parts.entrySet()) {
             BlockPos pos = base.offset(entry.getKey().rotate(rotation));
             if (!canReplace(level, pos)) {
-                return false;
+                return Result.BLOCKED;
             }
             placement.put(pos, entry.getValue().rotate(rotation));
         }
@@ -116,7 +115,7 @@ public final class CheckpointFeature extends Feature<NoneFeatureConfiguration> {
                     .set(DataComponents.CUSTOM_NAME, Component.translatable("container.warstuff.checkpoint"))
                     .build());
         }
-        return true;
+        return Result.OK;
     }
 
     /** Короткие подходы продолжают проезд вниз по склону, если грунт свободен. */

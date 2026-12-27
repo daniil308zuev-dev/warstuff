@@ -23,7 +23,6 @@ import net.minecraft.world.level.block.entity.BannerPatternLayers;
 import net.minecraft.world.level.block.entity.BannerPatterns;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
-import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -33,7 +32,7 @@ import warstuff.WarStuff;
 import warstuff.block.TentRoofBlock;
 import warstuff.registry.WBlocks;
 
-public final class FieldMedicalPostFeature extends Feature<NoneFeatureConfiguration> {
+public final class FieldMedicalPostFeature extends SiteFeature {
     public static final ResourceKey<LootTable> LOOT = ResourceKey.create(Registries.LOOT_TABLE,
             ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "chests/field_medical_post"));
 
@@ -42,11 +41,12 @@ public final class FieldMedicalPostFeature extends Feature<NoneFeatureConfigurat
     }
 
     @Override
-    public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
+    Result tryPlace(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         WorldGenLevel level = context.level();
         BlockPos origin = context.origin();
-        if (!CampsiteGround.isClear(level, origin)) {
-            return false;
+        Result check = CampsiteGround.check(level, origin);
+        if (check != Result.OK) {
+            return check;
         }
 
         float temperature = level.getBiome(origin).value().getBaseTemperature();
@@ -60,7 +60,7 @@ public final class FieldMedicalPostFeature extends Feature<NoneFeatureConfigurat
                                 WBlocks.FCAMONET.get(), WBlocks.WFSANDBAGS.get());
         buildTent(level, origin, palette);
         buildStore(level, origin, palette, context.random());
-        return true;
+        return Result.OK;
     }
 
     private static void buildTent(WorldGenLevel level, BlockPos origin, Palette palette) {

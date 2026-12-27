@@ -17,7 +17,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -26,7 +25,7 @@ import warstuff.block.wSupplyCrateBlockEntity;
 import warstuff.WarStuff;
 import warstuff.registry.WBlocks;
 
-public final class SupplyPostFeature extends Feature<NoneFeatureConfiguration> {
+public final class SupplyPostFeature extends SiteFeature {
     public static final ResourceKey<LootTable> LOOT = ResourceKey.create(Registries.LOOT_TABLE,
             ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "chests/supply_post"));
 
@@ -35,11 +34,12 @@ public final class SupplyPostFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     @Override
-    public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
+    Result tryPlace(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         WorldGenLevel level = context.level();
         BlockPos origin = context.origin();
-        if (!CampsiteGround.isClear(level, origin)) {
-            return false;
+        Result check = CampsiteGround.check(level, origin);
+        if (check != Result.OK) {
+            return check;
         }
         float temperature = level.getBiome(origin).value().getBaseTemperature();
         BlockState net = (temperature >= 1.0F ? WBlocks.DCAMONET
@@ -48,7 +48,7 @@ public final class SupplyPostFeature extends Feature<NoneFeatureConfiguration> {
                 : temperature <= 0.15F ? WBlocks.WSSANDBAGS : WBlocks.WFSANDBAGS).get().defaultBlockState();
         buildYard(level, origin, bags);
         buildLoadingBay(level, origin, net, context.random());
-        return true;
+        return Result.OK;
     }
 
     private static void buildYard(WorldGenLevel level, BlockPos origin, BlockState bags) {

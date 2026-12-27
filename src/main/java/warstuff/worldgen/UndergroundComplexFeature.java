@@ -26,7 +26,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -36,7 +35,7 @@ import warstuff.WarStuff;
 import warstuff.registry.WBlocks;
 
 /** Подземный склад и мастерская с замаскированным служебным люком. */
-public final class UndergroundComplexFeature extends Feature<NoneFeatureConfiguration> {
+public final class UndergroundComplexFeature extends SiteFeature {
     public static final ResourceKey<LootTable> STORAGE_LOOT = loot("underground_complex_storage");
     public static final ResourceKey<LootTable> WORKSHOP_LOOT = loot("underground_complex_workshop");
     private static final BlockPos STORAGE_CHEST = new BlockPos(-6, -11, -6);
@@ -57,17 +56,24 @@ public final class UndergroundComplexFeature extends Feature<NoneFeatureConfigur
     }
 
     @Override
-    public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
+    Result tryPlace(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         WorldGenLevel level = context.level();
         Rotation rotation = Rotation.getRandom(context.random());
         BlockPos origin = context.origin();
         BlockPos entrance = origin.offset(new BlockPos(0, 0, ENTRANCE).rotate(rotation));
         int surface = level.getHeight(Heightmap.Types.OCEAN_FLOOR, entrance.getX(), entrance.getZ());
         BlockPos base = origin.atY(surface);
-        if (surface + FLOOR < level.getMinBuildHeight() || surface + 2 >= level.getMaxBuildHeight()
-                || !CampsiteGround.isLandBiome(level, entrance.atY(surface))
-                || !validEntrance(level, base, rotation) || !isBuried(level, base, rotation)) {
-            return false;
+        if (surface + FLOOR < level.getMinBuildHeight() || surface + 2 >= level.getMaxBuildHeight()) {
+            return Result.HEIGHT;
+        }
+        if (!CampsiteGround.isLandBiome(level, entrance.atY(surface))) {
+            return Result.BIOME;
+        }
+        if (!validEntrance(level, base, rotation)) {
+            return Result.ENTRANCE;
+        }
+        if (!isBuried(level, base, rotation)) {
+            return Result.UNDERGROUND;
         }
 
         Map<BlockPos, BlockState> plan = new LinkedHashMap<>();
@@ -81,7 +87,7 @@ public final class UndergroundComplexFeature extends Feature<NoneFeatureConfigur
             BlockState state = level.getBlockState(worldPos(base, rotation, local));
             if (!state.getFluidState().isEmpty() || state.hasBlockEntity()
                     || !(state.canBeReplaced() || isNaturalTerrain(state))) {
-                return false;
+                return Result.BLOCKED;
             }
         }
         for (var entry : plan.entrySet()) {
@@ -93,7 +99,7 @@ public final class UndergroundComplexFeature extends Feature<NoneFeatureConfigur
         fillChest(level, worldPos(base, rotation, WORKSHOP_CHEST), WORKSHOP_LOOT,
                 "underground_complex_workshop", context.random());
         ComplexSignals.register(level.getLevel(), worldPos(base, rotation, HATCH));
-        return true;
+        return Result.OK;
     }
 
     private static boolean validEntrance(WorldGenLevel level, BlockPos base, Rotation rotation) {

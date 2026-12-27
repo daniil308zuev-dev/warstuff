@@ -25,7 +25,6 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -35,7 +34,7 @@ import warstuff.WarStuff;
 import warstuff.registry.WBlocks;
 
 /** Заброшенный укреплённый гарнизон с тремя отдельными запасами припасов. */
-public final class MilitaryBaseFeature extends Feature<NoneFeatureConfiguration> {
+public final class MilitaryBaseFeature extends SiteFeature {
     public static final ResourceKey<LootTable> BARRACKS_LOOT = loot("military_base_barracks");
     public static final ResourceKey<LootTable> ARMORY_LOOT = loot("military_base_armory");
     public static final ResourceKey<LootTable> COMMAND_LOOT = loot("military_base_command");
@@ -48,11 +47,11 @@ public final class MilitaryBaseFeature extends Feature<NoneFeatureConfiguration>
     }
 
     @Override
-    public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
+    Result tryPlace(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         WorldGenLevel level = context.level();
         BlockPos origin = context.origin();
         if (!CampsiteGround.isLandBiome(level, origin)) {
-            return false;
+            return Result.BIOME;
         }
         Rotation rotation = Rotation.getRandom(context.random());
         float temperature = level.getBiome(origin).value().getBaseTemperature();
@@ -68,15 +67,18 @@ public final class MilitaryBaseFeature extends Feature<NoneFeatureConfiguration>
                 BlockPos column = origin.offset(new BlockPos(x, 0, z).rotate(rotation));
                 int y = level.getHeight(Heightmap.Types.OCEAN_FLOOR, column.getX(), column.getZ());
                 if (y <= level.getMinBuildHeight() + 3 || y + 8 >= level.getMaxBuildHeight()
-                        || !CampsiteGround.isNaturalBase(level.getBlockState(column.atY(y - 1)))
-                        || !canReplace(level.getBlockState(column.atY(y)))) {
-                    return false;
+                        || !CampsiteGround.isNaturalBase(level.getBlockState(column.atY(y - 1)))) {
+                    return Result.GROUND;
+                }
+                BlockState top = level.getBlockState(column.atY(y));
+                if (!canReplace(top)) {
+                    return top.getFluidState().isEmpty() ? Result.BLOCKED : Result.WATER;
                 }
                 surfaces.put(new BlockPos(x, 0, z), y);
                 highest = Math.max(highest, y);
                 lowest = Math.min(lowest, y);
                 if (highest - lowest > 6) {
-                    return false;
+                    return Result.SLOPE;
                 }
             }
         }
@@ -96,17 +98,17 @@ public final class MilitaryBaseFeature extends Feature<NoneFeatureConfiguration>
             int surface = entry.getValue();
             BlockState paving = floor.getOrDefault(local.below(), level.getBlockState(column.atY(surface - 1)));
             if (!planColumn(level, ground, column, surface, base.getY(), paving)) {
-                return false;
+                return Result.SUPPORT;
             }
         }
         if (!planEntrance(level, ground, base, rotation)) {
-            return false;
+            return Result.ENTRANCE;
         }
         Map<BlockPos, BlockState> buildings = new LinkedHashMap<>();
         for (var entry : parts.entrySet()) {
             BlockPos pos = base.offset(entry.getKey().rotate(rotation));
             if (!canReplace(ground.getOrDefault(pos, level.getBlockState(pos)))) {
-                return false;
+                return Result.BLOCKED;
             }
             buildings.put(pos, entry.getValue().rotate(rotation));
         }
@@ -121,7 +123,7 @@ public final class MilitaryBaseFeature extends Feature<NoneFeatureConfiguration>
         supplyChest(level, base.offset(BARRACKS_CHEST.rotate(rotation)), BARRACKS_LOOT, "military_base_barracks", context.random().nextLong());
         supplyChest(level, base.offset(ARMORY_CHEST.rotate(rotation)), ARMORY_LOOT, "military_base_armory", context.random().nextLong());
         supplyChest(level, base.offset(COMMAND_CHEST.rotate(rotation)), COMMAND_LOOT, "military_base_command", context.random().nextLong());
-        return true;
+        return Result.OK;
     }
 
     /** Планирует подсыпку или срез только естественного грунта на высоту до трёх блоков. */

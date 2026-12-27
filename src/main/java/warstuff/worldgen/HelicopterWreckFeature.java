@@ -12,6 +12,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -21,7 +22,6 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -31,7 +31,7 @@ import warstuff.WarStuff;
 import warstuff.registry.WBlocks;
 
 /** Обломки с грузовым отсеком, оторванным хвостом и дорожкой из осколков. */
-public final class HelicopterWreckFeature extends Feature<NoneFeatureConfiguration> {
+public final class HelicopterWreckFeature extends SiteFeature {
     public static final ResourceKey<LootTable> LOOT = ResourceKey.create(Registries.LOOT_TABLE,
             ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "chests/helicopter_wreck"));
     private static final BlockPos CHEST = new BlockPos(-1, 2, 2);
@@ -41,12 +41,14 @@ public final class HelicopterWreckFeature extends Feature<NoneFeatureConfigurati
     }
 
     @Override
-    public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
+    Result tryPlace(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         WorldGenLevel level = context.level();
         BlockPos origin = context.origin();
-        if (origin.getY() <= level.getMinBuildHeight() || origin.getY() + 7 >= level.getMaxBuildHeight()
-                || !CampsiteGround.isLandBiome(level, origin)) {
-            return false;
+        if (origin.getY() <= level.getMinBuildHeight() || origin.getY() + 7 >= level.getMaxBuildHeight()) {
+            return Result.HEIGHT;
+        }
+        if (!CampsiteGround.isLandBiome(level, origin)) {
+            return Result.BIOME;
         }
         Rotation rotation = Rotation.getRandom(context.random());
         // Четыре точки опоры полозьев, допускаем ступень рельефа в два блока.
@@ -55,17 +57,17 @@ public final class HelicopterWreckFeature extends Feature<NoneFeatureConfigurati
         for (int x : new int[]{-2, 2}) {
             for (int z : new int[]{-3, 2}) {
                 BlockPos foot = world(origin, rotation, x, 0, z);
-                int y = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, foot.getX(), foot.getZ());
+                int y = groundHeight(level, foot);
                 BlockPos ground = foot.atY(y - 1);
                 if (!CampsiteGround.isNaturalBase(level.getBlockState(ground))) {
-                    return false;
+                    return Result.GROUND;
                 }
                 highest = Math.max(highest, y);
                 lowest = Math.min(lowest, y);
             }
         }
         if (highest - lowest > 2 || highest + 6 >= level.getMaxBuildHeight()) {
-            return false;
+            return Result.SLOPE;
         }
         origin = origin.atY(highest);
 
@@ -76,7 +78,7 @@ public final class HelicopterWreckFeature extends Feature<NoneFeatureConfigurati
         for (int x : new int[]{-2, 2}) {
             for (int z : new int[]{-3, 2}) {
                 BlockPos foot = world(origin, rotation, x, 0, z);
-                int groundY = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, foot.getX(), foot.getZ());
+                int groundY = groundHeight(level, foot);
                 for (int y = groundY; y < foot.getY(); y++) {
                     wreck.put(foot.atY(y), Blocks.DEEPSLATE_TILES.defaultBlockState());
                 }
@@ -84,13 +86,13 @@ public final class HelicopterWreckFeature extends Feature<NoneFeatureConfigurati
         }
         BlockPos tail = surface(level, world(origin, rotation, 2, 0, 10));
         if (tail == null) {
-            return false;
+            return Result.TAIL;
         }
         addTail(wreck, tail, rotation);
         // Не меняем ни одного блока, пока корпус, хвост и проход к сундуку не прошли проверку.
         for (BlockPos pos : wreck.keySet()) {
             if (!canReplace(level.getBlockState(pos))) {
-                return false;
+                return Result.BLOCKED;
             }
         }
         addScuffAndDebris(level, wreck, origin, rotation);
@@ -104,7 +106,7 @@ public final class HelicopterWreckFeature extends Feature<NoneFeatureConfigurati
                     .set(DataComponents.CUSTOM_NAME, Component.translatable("container.warstuff.helicopter_wreck"))
                     .build());
         }
-        return true;
+        return Result.OK;
     }
 
     /** Нос на север, грузовая дверь на восток. */
@@ -267,8 +269,15 @@ public final class HelicopterWreckFeature extends Feature<NoneFeatureConfigurati
         }
     }
 
+    private static int groundHeight(WorldGenLevel level, BlockPos column) {
+        // В готовом чанке Minecraft больше не обновляет карту высот этапа генерации.
+        Heightmap.Types type = level instanceof WorldGenRegion
+                ? Heightmap.Types.OCEAN_FLOOR_WG : Heightmap.Types.OCEAN_FLOOR;
+        return level.getHeight(type, column.getX(), column.getZ());
+    }
+
     private static BlockPos surface(WorldGenLevel level, BlockPos near) {
-        int y = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, near.getX(), near.getZ());
+        int y = groundHeight(level, near);
         if (Math.abs(y - near.getY()) > 2 || y <= level.getMinBuildHeight() || y + 1 >= level.getMaxBuildHeight()) {
             return null;
         }

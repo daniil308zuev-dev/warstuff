@@ -23,7 +23,6 @@ import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -33,7 +32,7 @@ import warstuff.WarStuff;
 import warstuff.registry.WBlocks;
 
 /** Заброшенная радиовышка с аппаратной и площадкой обслуживания. */
-public final class RadioTowerFeature extends Feature<NoneFeatureConfiguration> {
+public final class RadioTowerFeature extends SiteFeature {
     public static final ResourceKey<LootTable> LOOT = ResourceKey.create(Registries.LOOT_TABLE,
             ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "chests/radio_tower"));
     private static final BlockPos CHEST = new BlockPos(2, 1, -2);
@@ -48,11 +47,11 @@ public final class RadioTowerFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     @Override
-    public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
+    Result tryPlace(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         WorldGenLevel level = context.level();
         BlockPos origin = context.origin();
         if (!CampsiteGround.isLandBiome(level, origin)) {
-            return false;
+            return Result.BIOME;
         }
 
         Rotation rotation = Rotation.getRandom(context.random());
@@ -65,14 +64,14 @@ public final class RadioTowerFeature extends Feature<NoneFeatureConfiguration> {
             int surface = surface(level, column);
             if (surface <= level.getMinBuildHeight()
                     || !CampsiteGround.isNaturalBase(level.getBlockState(column.atY(surface - 1)))) {
-                return false;
+                return Result.GROUND;
             }
             surfaces.put(local, surface);
             highest = Math.max(highest, surface);
             lowest = Math.min(lowest, surface);
         }
         if (highest - lowest > 3 || highest + TIP_HEIGHT >= level.getMaxBuildHeight()) {
-            return false;
+            return Result.SLOPE;
         }
 
         // Оставляем свободный подход с естественного грунта к площадке перед аппаратной.
@@ -81,7 +80,7 @@ public final class RadioTowerFeature extends Feature<NoneFeatureConfiguration> {
         if (Math.abs(approachY - highest) > 1 || approachY <= level.getMinBuildHeight()
                 || !CampsiteGround.isNaturalBase(level.getBlockState(approach.atY(approachY - 1)))
                 || !isFree(level, approach.atY(approachY)) || !isFree(level, approach.atY(approachY + 1))) {
-            return false;
+            return Result.ENTRANCE;
         }
 
         BlockPos base = origin.atY(highest);
@@ -92,7 +91,7 @@ public final class RadioTowerFeature extends Feature<NoneFeatureConfiguration> {
             for (int y = surface; y <= highest + 1; y++) {
                 BlockPos pos = column.atY(y);
                 if (!isFree(level, pos)) {
-                    return false;
+                    return Result.SUPPORT;
                 }
                 BlockState state = y < highest ? Blocks.COARSE_DIRT.defaultBlockState() : Blocks.AIR.defaultBlockState();
                 placement.put(pos, state);
@@ -107,7 +106,7 @@ public final class RadioTowerFeature extends Feature<NoneFeatureConfiguration> {
             BlockPos local = entry.getKey();
             BlockPos pos = base.offset(local.rotate(rotation));
             if (!isFree(level, pos)) {
-                return false;
+                return Result.BLOCKED;
             }
             placement.put(pos, connectBars(parts, local, entry.getValue()).rotate(rotation));
         }
@@ -120,7 +119,7 @@ public final class RadioTowerFeature extends Feature<NoneFeatureConfiguration> {
             chest.applyComponents(DataComponentMap.EMPTY, DataComponentPatch.builder()
                     .set(DataComponents.CUSTOM_NAME, Component.translatable("container.warstuff.radio_tower")).build());
         }
-        return true;
+        return Result.OK;
     }
 
     private static int surface(WorldGenLevel level, BlockPos column) {

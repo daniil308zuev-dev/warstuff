@@ -10,7 +10,6 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import warstuff.block.CampStructures;
@@ -32,7 +31,7 @@ import warstuff.block.CampStructures;
  * {@code local_modifications} выполняется (классический суперфлэт с {@code features=false}
  * биомные фичи не запускает вовсе).</p>
  */
-public class CampBunkerFeature extends Feature<NoneFeatureConfiguration> {
+public class CampBunkerFeature extends SiteFeature {
     /** Половина стороны площадки: маскировка 9x9, под ней комната 7x7. */
     private static final int RADIUS = 4;
 
@@ -41,16 +40,16 @@ public class CampBunkerFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     @Override
-    public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
+    Result tryPlace(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         WorldGenLevel level = context.level();
         BlockPos origin = context.origin();
 
         if (origin.getY() > level.getMaxBuildHeight() - 10) {
-            return false;
+            return Result.HEIGHT;
         }
         Holder<Biome> biome = level.getBiome(origin);
         if (biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_BEACH) || biome.is(BiomeTags.IS_RIVER)) {
-            return false;
+            return Result.BIOME;
         }
 
         // Ровная естественная площадка 9x9: на уровне земли - воздух/трава без воды, под ней -
@@ -60,8 +59,11 @@ public class CampBunkerFeature extends Feature<NoneFeatureConfiguration> {
             for (int z = -RADIUS; z <= RADIUS; z++) {
                 BlockPos p = origin.offset(x, 0, z);
                 BlockState state = level.getBlockState(p);
-                if (!isFree(state) || !isNaturalGround(level.getBlockState(p.below()))) {
-                    return false;
+                if (!isFree(state)) {
+                    return state.getFluidState().isEmpty() ? Result.BLOCKED : Result.WATER;
+                }
+                if (!isNaturalGround(level.getBlockState(p.below()))) {
+                    return Result.GROUND;
                 }
             }
         }
@@ -71,7 +73,7 @@ public class CampBunkerFeature extends Feature<NoneFeatureConfiguration> {
         // земляное основание по краю площадки, чтобы маскировка и трава снаружи легли на грунт.
         int lift = Math.max(0, level.getMinBuildHeight() + 6 - origin.getY());
         if (lift > 8) {
-            return false;
+            return Result.HEIGHT;
         }
         BlockPos buildOrigin = origin.above(lift);
         if (lift > 0) {
@@ -94,7 +96,7 @@ public class CampBunkerFeature extends Feature<NoneFeatureConfiguration> {
         CampStructures.Layout layout = context.random().nextBoolean()
                 ? CampStructures.Layout.FIELD : CampStructures.Layout.SUPPLY;
         CampStructures.placeGenerated(level, buildOrigin, color, layout);
-        return true;
+        return Result.OK;
     }
 
     /** Свободное место: воздух или заменяемая растительность/снег, но не вода. */

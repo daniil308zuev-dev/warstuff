@@ -58,6 +58,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.block.entity.BannerBlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
@@ -103,7 +104,7 @@ import warstuff.block.wSupplyCrateBlock;
 import warstuff.block.wSupplyCrateBlock.Style;
 import warstuff.airdrop.AirdropLoot;
 import warstuff.airdrop.RuinsLoot;
-import warstuff.worldgen.AbandonedCampFeature;
+import warstuff.worldgen.CampsiteGround;
 import warstuff.worldgen.FieldMedicalPostFeature;
 import warstuff.worldgen.SupplyPostFeature;
 import warstuff.worldgen.HelicopterWreckFeature;
@@ -990,12 +991,7 @@ public final class AuditHook {
         return selectedDry && waterUntouched;
     }
 
-    /**
-     * Заброшенный лагерь (2.15): фича и её configured/placed-записи зарегистрированы; на
-     * ровной площадке строится полуразрушенная палатка (ткань+скат с проломами), костёр,
-     * баррикада с мешками, навес из сети, паутина и сундук с лутом; открытие сундука даёт
-     * событие ruins_looted.
-     */
+    /** Проверка реального генератора, прохода в палатку, кофра и события ruins_looted. */
     private static void checkAbandonedCamp() {
         ResourceLocation featureId = ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "abandoned_camp");
         boolean featureReg = BuiltInRegistries.FEATURE.containsKey(featureId)
@@ -1004,28 +1000,78 @@ public final class AuditHook {
                 && level.getServer().registryAccess().registry(Registries.PLACED_FEATURE)
                         .map(registry -> registry.containsKey(featureId)).orElse(false);
 
-        BlockPos gen = nearSpawn(120, 10);
-        forceChunks(gen.offset(-5, 0, -5), gen.offset(5, 0, 5));
-        clearBox(gen, -4, 4, 0, 4, -4, 4);
+        BlockPos gen = landFixture(120, 10);
+        forceChunks(gen.offset(-6, 0, -6), gen.offset(6, 0, 6));
+        clearBox(gen, -4, 4, 0, 5, -4, 4);
         for (int x = -4; x <= 4; x++) {
             for (int z = -4; z <= 4; z++) {
                 level.setBlock(gen.offset(x, -1, z), Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
         }
-        AbandonedCampFeature.build(level, gen, 0, level.random);
-        int canvas = countBlock(gen, -4, 4, 0, 2, -4, 4, WBlocks.WTENTCANVAS_F.get());
-        int roof = countBlock(gen, -4, 4, 0, 2, -4, 4, WBlocks.WTENTROOF_F.get());
-        int barricade = countBlock(gen, -4, 4, 0, 1, -4, 4, WBlocks.WFBARRICADE.get());
-        int barricadeKc = countBlock(gen, -4, 4, 0, 1, -4, 4, WBlocks.WFBARRICADEKC.get());
-        int sandbags = countBlock(gen, -4, 4, 0, 1, -4, 4, WBlocks.WFSANDBAGS.get());
-        int nets = countBlock(gen, -4, 4, 0, 2, -4, 4, WBlocks.FCAMONET.get());
-        int cobwebs = countBlock(gen, -4, 4, 0, 2, -4, 4, Blocks.COBWEB);
-        boolean campfire = level.getBlockState(gen).is(Blocks.CAMPFIRE)
-                && !level.getBlockState(gen).getValue(CampfireBlock.LIT);
-        boolean layout = canvas >= 8 && roof >= 10 && barricade >= 2 && barricadeKc == 1
-                && sandbags == 2 && nets == 2 && cobwebs == 4 && campfire;
-
+        var feature = WFeatures.ABANDONED_CAMP.get();
+        var context = new FeaturePlaceContext<>(Optional.empty(), level, level.getChunkSource().getGenerator(),
+                RandomSource.create(370), gen, NoneFeatureConfiguration.INSTANCE);
         BlockPos chestPos = gen.offset(-3, 0, -2);
+        BlockPos flag = gen.offset(-4, 3, 1);
+        boolean blocked = true;
+        for (BlockPos obstacle : new BlockPos[]{gen.offset(-3, 2, -2), gen.offset(-1, 1, 0), flag, flag.above()}) {
+            level.setBlock(obstacle, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+            blocked &= !feature.place(context) && level.getBlockState(obstacle).is(Blocks.STONE)
+                    && level.isEmptyBlock(chestPos) && level.getBlockState(chestPos.below()).is(Blocks.GRASS_BLOCK);
+            level.removeBlock(obstacle, false);
+        }
+        BlockPos water = gen.offset(-2, 0, 1);
+        level.setBlock(water, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
+        boolean wet = !feature.place(context) && level.getBlockState(water).is(Blocks.WATER)
+                && level.isEmptyBlock(chestPos) && level.getBlockState(chestPos.below()).is(Blocks.GRASS_BLOCK);
+        level.setBlock(water, Blocks.SNOW.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(gen.offset(-1, 0, 0), Blocks.SHORT_GRASS.defaultBlockState(), Block.UPDATE_CLIENTS);
+        BlockPos branch = gen.offset(-1, 1, 4);
+        level.setBlock(branch, Blocks.SPRUCE_LOG.defaultBlockState(), Block.UPDATE_CLIENTS);
+        blocked &= !feature.place(context) && level.getBlockState(branch).is(Blocks.SPRUCE_LOG)
+                && level.isEmptyBlock(chestPos);
+        level.setBlock(branch, Blocks.SPRUCE_LEAVES.defaultBlockState(), Block.UPDATE_CLIENTS);
+        BlockPos pathEnd = gen.offset(-1, 0, 5);
+        BlockPos tree = gen.offset(-2, 0, 5);
+        level.setBlock(pathEnd.below(), Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(pathEnd.above(), Blocks.SPRUCE_LEAVES.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(tree.below(), Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(tree, Blocks.SPRUCE_LOG.defaultBlockState(), Block.UPDATE_CLIENTS);
+        boolean placed = feature.place(context);
+        float temperature = level.getBiome(gen).value().getBaseTemperature();
+        boolean hot = temperature >= 1.0F;
+        boolean cold = temperature <= 0.15F;
+        int canvas = countBlock(gen, -4, 4, 0, 2, -4, 4, (
+                hot ? WBlocks.WTENTCANVAS_D : cold ? WBlocks.WTENTCANVAS_S : WBlocks.WTENTCANVAS_F).get());
+        int roof = countBlock(gen, -4, 4, 0, 2, -4, 4, (
+                hot ? WBlocks.WTENTROOF_D : cold ? WBlocks.WTENTROOF_S : WBlocks.WTENTROOF_F).get());
+        int barricade = countBlock(gen, -4, 4, 0, 1, -4, 4, (
+                hot ? WBlocks.WDBARRICADE : cold ? WBlocks.WSBARRICADE : WBlocks.WFBARRICADE).get());
+        int barricadeKc = countBlock(gen, -4, 4, 0, 1, -4, 4, (
+                hot ? WBlocks.WDBARRICADEKC : cold ? WBlocks.WSBARRICADEKC : WBlocks.WFBARRICADEKC).get());
+        int sandbags = countBlock(gen, -4, 4, 0, 1, -4, 4, (
+                hot ? WBlocks.WDSANDBAGS : cold ? WBlocks.WSSANDBAGS : WBlocks.WFSANDBAGS).get());
+        int nets = countBlock(gen, -4, 4, 0, 2, -4, 4, (
+                hot ? WBlocks.DCAMONET : cold ? WBlocks.SCAMONET : WBlocks.FCAMONET).get());
+        int cobwebs = countBlock(gen, -4, 4, 0, 2, -4, 4, Blocks.COBWEB);
+        BlockState fire = level.getBlockState(gen.offset(2, 0, 2));
+        boolean campfire = fire.is(Blocks.CAMPFIRE) && !fire.getValue(CampfireBlock.LIT);
+        boolean aisle = BlockPos.betweenClosedStream(gen.offset(-2, 0, -2), gen.offset(-1, 1, 4))
+                .allMatch(level::isEmptyBlock) && level.isEmptyBlock(chestPos.above())
+                && level.isEmptyBlock(pathEnd.above())
+                && (level.getBlockState(pathEnd.below()).is(Blocks.DIRT_PATH)
+                        || level.getBlockState(pathEnd.below()).is(Blocks.PACKED_MUD))
+                && level.getBlockState(tree.below()).is(Blocks.GRASS_BLOCK)
+                && level.getBlockState(tree).is(Blocks.SPRUCE_LOG);
+        boolean flagMast = level.getBlockState(flag).is(Blocks.GREEN_BANNER)
+                && level.getBlockState(flag.below()).is(Blocks.SPRUCE_FENCE)
+                && level.getBlockState(flag).canSurvive(level, flag)
+                && level.getBlockEntity(flag) instanceof BannerBlockEntity banner
+                && !banner.getPatterns().layers().isEmpty();
+        boolean layout = canvas >= 16 && roof == 27 && barricade >= 2 && barricadeKc == 1
+                && sandbags == 3 && nets == 8 && cobwebs == 4 && campfire && flagMast && aisle
+                && countBlock(gen, -2, -1, -1, -1, 1, 4, Blocks.DIRT_PATH) == 4
+                && level.getBlockState(gen.offset(0, 0, -3)).is(Blocks.CARTOGRAPHY_TABLE);
         boolean chest = caseAt(chestPos, Direction.EAST, Style.CAMP);
         boolean tagged = false;
         int filled = 0;
@@ -1055,9 +1101,10 @@ public final class AuditHook {
             ItemStack result = holder.value().getResultItem(level.registryAccess());
             return result.is(WItems.FLARE_GUN.get()) || result.is(WItems.LEGACY_SIGNAL_FLARE.get());
         });
-        boolean ok = featureReg && layout && chest && loot && opened && foundFlare && noFlareRecipe;
+        boolean ok = featureReg && blocked && wet && placed && layout && chest && loot && opened && foundFlare && noFlareRecipe;
         System.out.println("WARSTUFF-AUDIT smoke camp_ruins " + ok
-                + " (feature=" + featureReg + ", layout=" + layout + " (canvas=" + canvas
+                + " (feature=" + featureReg + ", blocked=" + blocked + ", wet=" + wet + ", placed=" + placed
+                + ", flag=" + flagMast + ", aisle=" + aisle + ", layout=" + layout + " (canvas=" + canvas
                 + ", roof=" + roof + ", barricade=" + barricade + "/" + barricadeKc
                 + ", sandbags=" + sandbags + ", nets=" + nets + ", cobwebs=" + cobwebs
                 + ", campfire=" + campfire + "), chest=" + chest + ", filled=" + filled + ", loot=" + loot
@@ -1180,7 +1227,7 @@ public final class AuditHook {
         boolean registered = BuiltInRegistries.FEATURE.containsKey(id)
                 && registries.registryOrThrow(Registries.CONFIGURED_FEATURE).containsKey(id)
                 && registries.registryOrThrow(Registries.PLACED_FEATURE).containsKey(id);
-        BlockPos origin = nearSpawn(214, 57);
+        BlockPos origin = landFixture(214, 57);
         forceChunks(origin.offset(-12, 0, -12), origin.offset(12, 0, 12));
         clearBox(origin, -12, 12, 0, 7, -12, 12);
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-12, -1, -12), origin.offset(12, -1, 12))) {
@@ -1205,6 +1252,15 @@ public final class AuditHook {
         boolean wet = !feature.place(context) && level.getBlockState(origin).is(Blocks.WATER)
                 && level.getBlockState(chestPos).isAir();
         level.setBlock(origin, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        // После первого запроса меняем высоту одной опоры за пределами объёма корпуса.
+        // Устаревшая карта высот пропустит этот перепад и поставит вертолёт.
+        BlockPos raised = origin.offset(new BlockPos(-2, 7, -3).rotate(rotation));
+        level.setBlock(raised, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+        context = new FeaturePlaceContext<>(Optional.empty(), level, level.getChunkSource().getGenerator(),
+                RandomSource.create(seed), origin, NoneFeatureConfiguration.INSTANCE);
+        boolean updatedHeight = !feature.place(context) && level.getBlockState(chestPos).isAir()
+                && level.getBlockState(raised).is(Blocks.STONE);
+        level.setBlock(raised, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         context = new FeaturePlaceContext<>(Optional.empty(), level, level.getChunkSource().getGenerator(),
                 RandomSource.create(seed), origin, NoneFeatureConfiguration.INSTANCE);
         boolean placed = feature.place(context);
@@ -1239,8 +1295,9 @@ public final class AuditHook {
                     && (counts.containsKey(Items.COMPASS) || counts.containsKey(WItems.SMALL_MEDKIT.get()));
         }
         System.out.println("WARSTUFF-AUDIT smoke helicopter_wreck "
-                + (registered && blocked && wet && placed && layout && loot)
-                + " (feature=" + registered + ", blocked=" + blocked + ", wet=" + wet + ", placed=" + placed
+                + (registered && blocked && wet && updatedHeight && placed && layout && loot)
+                + " (feature=" + registered + ", blocked=" + blocked + ", wet=" + wet
+                + ", updatedHeight=" + updatedHeight + ", placed=" + placed
                 + ", layout=" + layout + ", loot=" + loot + ")");
     }
 
@@ -1250,7 +1307,7 @@ public final class AuditHook {
         boolean registered = BuiltInRegistries.FEATURE.containsKey(id)
                 && registries.registryOrThrow(Registries.CONFIGURED_FEATURE).containsKey(id)
                 && registries.registryOrThrow(Registries.PLACED_FEATURE).containsKey(id);
-        BlockPos origin = nearSpawn(255, 57);
+        BlockPos origin = landFixture(255, 57);
         forceChunks(origin.offset(-8, 0, -8), origin.offset(8, 0, 8));
         clearBox(origin, -7, 7, 0, 8, -7, 7);
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-7, -1, -7), origin.offset(7, -1, 7))) {
@@ -1325,7 +1382,7 @@ public final class AuditHook {
         boolean registered = BuiltInRegistries.FEATURE.containsKey(id)
                 && registries.registryOrThrow(Registries.CONFIGURED_FEATURE).containsKey(id)
                 && registries.registryOrThrow(Registries.PLACED_FEATURE).containsKey(id);
-        BlockPos origin = nearSpawn(300, 67);
+        BlockPos origin = landFixture(300, 67);
         forceChunks(origin.offset(-14, 0, -14), origin.offset(14, 0, 14));
         clearBox(origin, -13, 13, 0, 9, -13, 13);
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-13, -1, -13), origin.offset(13, -1, 13))) {
@@ -1415,7 +1472,7 @@ public final class AuditHook {
         boolean registered = BuiltInRegistries.FEATURE.containsKey(id)
                 && registries.registryOrThrow(Registries.CONFIGURED_FEATURE).containsKey(id)
                 && registries.registryOrThrow(Registries.PLACED_FEATURE).containsKey(id);
-        BlockPos origin = nearSpawn(340, 67);
+        BlockPos origin = landFixture(340, 67);
         forceChunks(origin.offset(-8, 0, -8), origin.offset(8, 0, 8));
         clearBox(origin, -7, 7, 0, 23, -7, 7);
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-7, -1, -7), origin.offset(7, -1, 7))) {
@@ -2021,6 +2078,18 @@ public final class AuditHook {
 
     private static AABB wideArea() {
         return new AABB(-512, -64, -512, 512, 320, 512);
+    }
+
+    // У каждого стенда своя полоса X. На обычной карте исходная точка может попасть в реку.
+    private static BlockPos landFixture(int dx, int dz) {
+        BlockPos spawn = level.getSharedSpawnPos();
+        for (int step = 0; step <= 256; step += 16) {
+            BlockPos pos = new BlockPos(spawn.getX() + dx, TEST_Y, spawn.getZ() + dz + step);
+            if (CampsiteGround.isLandBiome(level, pos)) {
+                return nearSpawn(dx, dz + step);
+            }
+        }
+        throw new IllegalStateException("No land for worldgen audit at offset " + dx + ", " + dz);
     }
 
     private static BlockPos nearSpawn(int dx, int dz) {

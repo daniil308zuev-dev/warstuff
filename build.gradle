@@ -12,6 +12,12 @@ java {
     }
 }
 
+// loadedMods = [] отключает регистрацию мода, но оставляет его ресурсы в classpath.
+// На чистом запуске и классы, и neoforge.mods.toml должны браться только из mods/.
+sourceSets.create('cleanGame') {
+    runtimeClasspath = sourceSets.main.runtimeClasspath - sourceSets.main.output
+}
+
 neoForge {
     version = project.neo_version
     validateAccessTransformers = true
@@ -34,12 +40,14 @@ neoForge {
         // (если положить его в run-clean/mods, он загрузится как обычная установка).
         clientClean {
             client()
+            sourceSet = sourceSets.cleanGame
             loadedMods = []
             gameDirectory.set(file('run-clean'))
         }
         // Чистый NeoForge-сервер: наш jar лежит в run-clean-server/mods и грузится как установка.
         serverClean {
             server()
+            sourceSet = sourceSets.cleanGame
             loadedMods = []
             gameDirectory.set(file('run-clean-server'))
             jvmArgument('-Dwarstuff.audit=true')

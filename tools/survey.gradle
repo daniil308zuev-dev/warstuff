@@ -1,0 +1,31 @@
+// ./gradlew -I tools/survey.gradle runServer -PsurveySeed=350
+allprojects {
+    afterEvaluate { p ->
+        long seed = p.property("surveySeed").toLong()
+        def dir = p.file("build/surveys/${seed}")
+        p.sourceSets.main.java.srcDir("tools/survey")
+        p.tasks.named("jar") { exclude "warstuff/worldgen/WorldgenSurvey*.class" }
+        def run = p.neoForge.runs.server
+        run.gameDirectory.set(dir)
+        run.jvmArguments.addAll("-Dwarstuff.survey=true", "-Xmx1536m", "-XX:ActiveProcessorCount=8")
+        run.programArguments.add("nogui")
+        p.tasks.named("runServer") {
+            doFirst {
+                if (p.hasProperty("warstuffAudit") || new File(dir, "world").exists()) {
+                    throw new GradleException("Survey requires a fresh directory and no smoke audit: " + dir)
+                }
+                dir.mkdirs()
+                def eula = p.file("run/eula.txt")
+                if (eula.exists()) new File(dir, "eula.txt").bytes = eula.bytes
+                new File(dir, "server.properties").text = """server-ip=127.0.0.1
+server-port=25637
+level-seed=${seed}
+level-type=minecraft:normal
+gamemode=survival
+view-distance=3
+simulation-distance=3
+"""
+            }
+        }
+    }
+}

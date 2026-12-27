@@ -6,34 +6,35 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import warstuff.worldgen.SiteFeature.Result;
 
-final class CampsiteGround {
+public final class CampsiteGround {
     private CampsiteGround() {
     }
 
     /** Проверяет площадку 9×7 и свободное место для построек высотой до четырёх блоков. */
-    static boolean isClear(WorldGenLevel level, BlockPos origin) {
+    static Result check(WorldGenLevel level, BlockPos origin) {
         if (origin.getY() <= level.getMinBuildHeight() || origin.getY() + 3 >= level.getMaxBuildHeight()) {
-            return false;
+            return Result.HEIGHT;
         }
         if (!isLandBiome(level, origin)) {
-            return false;
+            return Result.BIOME;
         }
         for (BlockPos ground : BlockPos.betweenClosed(origin.offset(-4, -1, -3), origin.offset(4, -1, 3))) {
             if (!isNaturalBase(level.getBlockState(ground))) {
-                return false;
+                return Result.GROUND;
             }
         }
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-4, 0, -3), origin.offset(4, 3, 3))) {
             BlockState state = level.getBlockState(pos);
             if (!state.canBeReplaced() || !state.getFluidState().isEmpty() || state.hasBlockEntity()) {
-                return false;
+                return state.getFluidState().isEmpty() ? Result.BLOCKED : Result.WATER;
             }
         }
-        return true;
+        return Result.OK;
     }
 
-    static boolean isLandBiome(WorldGenLevel level, BlockPos pos) {
+    public static boolean isLandBiome(WorldGenLevel level, BlockPos pos) {
         var biome = level.getBiome(pos);
         return !biome.is(BiomeTags.IS_OCEAN) && !biome.is(BiomeTags.IS_RIVER) && !biome.is(BiomeTags.IS_BEACH);
     }
