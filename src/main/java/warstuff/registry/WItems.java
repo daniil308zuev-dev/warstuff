@@ -150,12 +150,9 @@ public final class WItems {
         blockItem(WBlocks.WFBIGTENT, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold");
         blockItem(WBlocks.WDBIGTENT, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold");
         blockItem(WBlocks.WSBIGTENT, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold");
-        blockItem(WBlocks.WFBUNKER, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold",
-                "tooltip.warstuff.bunker_hatch", "tooltip.warstuff.bunker_creative");
-        blockItem(WBlocks.WDBUNKER, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold",
-                "tooltip.warstuff.bunker_hatch", "tooltip.warstuff.bunker_creative");
-        blockItem(WBlocks.WSBUNKER, "tooltip.warstuff.camp_place", "tooltip.warstuff.camp_fold",
-                "tooltip.warstuff.bunker_hatch", "tooltip.warstuff.bunker_creative");
+        blockItem(WBlocks.WFBUNKER, "tooltip.warstuff.bunker_hatch", "tooltip.warstuff.bunker_world_only");
+        blockItem(WBlocks.WDBUNKER, "tooltip.warstuff.bunker_hatch", "tooltip.warstuff.bunker_world_only");
+        blockItem(WBlocks.WSBUNKER, "tooltip.warstuff.bunker_hatch", "tooltip.warstuff.bunker_world_only");
         // В выживании детектор даёт район поиска. Перенос доступен в творческом режиме.
         BUNKER_LOCATOR = item("wbunkerlocator", props -> new BunkerLocatorItem(props.stacksTo(1)));
         FLASHLIGHT = item("wflashlight", props -> new FlashlightItem(props.stacksTo(1)));

@@ -2,6 +2,7 @@ package warstuff.worldgen;
 
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
@@ -9,6 +10,7 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -16,17 +18,13 @@ import warstuff.block.CampStructures;
 
 /**
  * Генерация замаскированного бункера в мире (2.5).
- *
- * <p>Бункер-ящик нельзя скрафтить: предмет доступен только в креативе, а в обычном мире
- * такие бункеры встречаются как находки. Фича выбирает ровную естественную площадку 9x9
- * (не океан, не пляж, не река, без воды и построек), подбирает цвет камуфляжа по биому
- * (лес/пустыня/снег) и выбирает жилую или складскую раскладку вместе с лутом в
- * сундуке. В {@code CampData} такой бункер не записывается: это постоянная постройка мира,
- * свернуть её нельзя (в отличие от лагеря, развёрнутого из ящика).</p>
+ * <p>Бункеры можно только найти. Фича выбирает ровную естественную площадку 9x9,
+ * подбирает маскировку по биому и одну из двух планировок. В отличие от палаток,
+ * бункеры не записываются в {@code CampData} и не сворачиваются.</p>
  *
  * <p>В низких мирах (например, суперфлэт с землёй на y=-60) пол бункера не помещается над
- * бедроком: тогда бункер поднимается на нужную высоту, а по краю площадки насыпается
- * земляное основание. Фича подключена к шагу {@code local_modifications}: плоские миры
+ * бедроком. В этом случае поднимаем постройку и даём доступ на крышу с юга.
+ * Фича подключена к шагу {@code local_modifications}: плоские миры
  * пропускают шаг {@code surface_structures}, а при {@code features=true} шаг
  * {@code local_modifications} выполняется (классический суперфлэт с {@code features=false}
  * биомные фичи не запускает вовсе).</p>
@@ -68,26 +66,24 @@ public class CampBunkerFeature extends SiteFeature {
             }
         }
 
-        // В низких мирах (например, суперфлэт с землёй на y=-60) пол бункера (dy=-6) не
-        // помещается над бедроком. Тогда поднимаем постройку на нужную высоту и насыпаем
-        // земляное основание по краю площадки, чтобы маскировка и трава снаружи легли на грунт.
-        int lift = Math.max(0, level.getMinBuildHeight() + 6 - origin.getY());
+        // Пол на dy=-6 должен остаться хотя бы на один блок выше нижнего слоя бедрока.
+        int lift = Math.max(0, level.getMinBuildHeight() + 7 - origin.getY());
         if (lift > 8) {
             return Result.HEIGHT;
         }
         BlockPos buildOrigin = origin.above(lift);
         if (lift > 0) {
-            for (int x = -RADIUS; x <= RADIUS; x++) {
-                for (int z = -RADIUS; z <= RADIUS; z++) {
-                    if (Math.abs(x) != RADIUS && Math.abs(z) != RADIUS) {
-                        continue;
+            // На тонком суперплоском мире стена выступает над землёй. Проверяем до первой записи.
+            for (int y = 0; y <= lift; y++) {
+                for (int x = -RADIUS; x <= RADIUS; x++) {
+                    for (int z = -RADIUS; z <= RADIUS; z++) {
+                        if (!isFree(level.getBlockState(origin.offset(x, y, z)))) {
+                            return Result.BLOCKED;
+                        }
                     }
-                    for (int dy = -lift; dy <= -1; dy++) {
-                        BlockState fill = dy == -1
-                                ? Blocks.GRASS_BLOCK.defaultBlockState()
-                                : Blocks.DIRT.defaultBlockState();
-                        level.setBlock(buildOrigin.offset(x, dy, z), fill, Block.UPDATE_CLIENTS);
-                    }
+                }
+                if (!isFree(level.getBlockState(origin.offset(0, y, RADIUS + 1)))) {
+                    return Result.BLOCKED;
                 }
             }
         }
@@ -96,6 +92,12 @@ public class CampBunkerFeature extends SiteFeature {
         CampStructures.Layout layout = context.random().nextBoolean()
                 ? CampStructures.Layout.FIELD : CampStructures.Layout.SUPPLY;
         CampStructures.placeGenerated(level, buildOrigin, color, layout);
+        if (lift > 1) {
+            BlockState access = Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.SOUTH);
+            for (int y = 0; y < lift; y++) {
+                level.setBlock(origin.offset(0, y, RADIUS + 1), access, Block.UPDATE_CLIENTS);
+            }
+        }
         return Result.OK;
     }
 

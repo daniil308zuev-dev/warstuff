@@ -40,8 +40,7 @@ import warstuff.registry.WTriggers;
  *
  * <p>Разворачивание идёт волной по серверным тикам: слои снизу вверх, в каждом слое сначала
  * расчищается воздух, затем ставятся блоки; в результате палатка «вырастает» от пола к
- * крыше, а бункер - от подземного пола к брустверу. Скорость: малая палатка 5 блоков/тик,
- * большая и бункер - 10.</p>
+ * крыше. Скорость малой палатки 5 блоков за тик, большой 10. Бункеры постоянны.</p>
  *
  * <p>Сворачивание: Shift+ПКМ по любому блоку оболочки развёрнутого лагеря (ткань, скат,
  * камуфляж, бронеплиты, мешки, дверь). Блок-маркер внутри не остаётся: лагеря хранятся в
@@ -49,7 +48,7 @@ import warstuff.registry.WTriggers;
  * повреждённый лагерь свернуть нельзя. Содержимое сундука выпадает у места клика.</p>
  *
  * <p>Перед разворачиванием из точки установки вычищаются остатки лагерей старых версий
- * (порта 2.0 с камуфляжными палатками/бункером и промежуточных 2.2/2.3), чтобы при установке
+ * (камуфляжных палаток порта 2.0 и промежуточных 2.2/2.3), чтобы при установке
  * нового лагеря на старом месте не оставалось «старого варианта» рядом с новым.</p>
  */
 @EventBusSubscriber(modid = WarStuff.MOD_ID)
@@ -81,6 +80,9 @@ public final class CampDeployer {
 
     /** Запускает разворачивание из ящика-палатки в точке origin. */
     public static boolean start(ServerLevel level, BlockPos origin, CampType type, int color) {
+        if (type == CampType.BUNKER) {
+            return false;
+        }
         for (Job job : JOBS) {
             if (job.level == level && job.origin.equals(origin)) {
                 return false;
@@ -117,9 +119,6 @@ public final class CampDeployer {
             set.add(WBlocks.WTENTROOF_F.get());
             set.add(WBlocks.WTENTROOF_D.get());
             set.add(WBlocks.WTENTROOF_S.get());
-            set.add(WBlocks.WCAMOHATCH_F.get());
-            set.add(WBlocks.WCAMOHATCH_D.get());
-            set.add(WBlocks.WCAMOHATCH_S.get());
             set.add(WBlocks.WREINFORCEDSTONE.get());
             set.add(WBlocks.WREINFORCEDIRON.get());
             set.add(WBlocks.WFSANDBAGS.get());
@@ -171,14 +170,7 @@ public final class CampDeployer {
                 boxes.add(new int[]{-6, 6, -1, 3, -6, 6});
             }
             case BUNKER -> {
-                // порт 2.0: камуфляжный бункер 12x9x7
-                boxes.add(new int[]{-8, 3, -5, 4, -3, 3});
-                // 2.3/2.4: заглублённый бункер с траншеей/люком (z=-10..1) и люком в крыше
-                boxes.add(new int[]{-3, 3, -5, 4, -10, 3});
-                // 2.5: заросли маскировки вокруг крыши
-                boxes.add(new int[]{-4, 4, -1, 2, -4, 4});
-                // 2.8: тот же бункер 7x7, но с полом на dy=-6 (комната выше на блок)
-                boxes.add(new int[]{-4, 4, -6, 2, -4, 4});
+                return;
             }
         }
         Set<Block> legacy = legacyBlocks();
@@ -194,24 +186,7 @@ public final class CampDeployer {
                 }
             }
         }
-        // У старой маскировки бункера (2.5) на крыше оставались трава и папоротник, которые
-        // не входят в список блоков лагеря; убираем их в пределах новой площадки, чтобы над
-        // новой крышей не висели растения со старых кочек.
-        if (type == CampType.BUNKER) {
-            for (int dx = -4; dx <= 4; dx++) {
-                for (int dy = 0; dy <= 1; dy++) {
-                    for (int dz = -4; dz <= 4; dz++) {
-                        BlockPos pos = origin.offset(dx, dy, dz);
-                        BlockState state = level.getBlockState(pos);
-                        if (state.is(Blocks.SHORT_GRASS) || state.is(Blocks.FERN)) {
-                            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-                        }
-                    }
-                }
-            }
-        }
-        // Засыпаем подземные пустоты старых построек (например, пол камуфляжной палатки или
-        // подземелье бункера), иначе после установки нового лагеря остались бы ямы.
+        // Восстанавливаем опору под полом палатки.
         for (int[] box : boxes) {
             for (int dx = box[0]; dx <= box[1]; dx++) {
                 for (int dy = box[2]; dy <= Math.min(box[3], -1); dy++) {
@@ -306,6 +281,9 @@ public final class CampDeployer {
     static CampData.Camp findFoldTarget(ServerLevel level, BlockPos clicked) {
         CampData data = CampData.get(level);
         for (CampData.Camp camp : new ArrayList<>(data.camps())) {
+            if (camp.type() == CampType.BUNKER) {
+                continue;
+            }
             List<CampStructures.Placement> layout = CampStructures.build(camp.type(), camp.color(), camp.layout());
             boolean hit = false;
             for (CampStructures.Placement p : layout) {
@@ -375,11 +353,7 @@ public final class CampDeployer {
         return true;
     }
 
-    /**
-     * Совпадает ли блок с ожидаемым. Для люка бункера открытое/закрытое состояние не важно:
-     * игрок может открыть люк, спуститься и свернуть лагерь изнутри, либо свернуть снаружи
-     * при открытом люке.
-     */
+    /** Состояние открытого люка, бочки или занятой кровати не меняет план постройки. */
     private static boolean matches(BlockState actual, BlockState expected) {
         if (expected.getBlock() instanceof CampHatchBlock) {
             return actual.is(expected.getBlock());
@@ -401,6 +375,9 @@ public final class CampDeployer {
      * показывает сообщение и ничего не трогает.
      */
     public static boolean fold(ServerLevel level, CampData.Camp camp, Player player, BlockPos dropPos) {
+        if (camp.type() == CampType.BUNKER) {
+            return false;
+        }
         BlockPos origin = camp.origin();
         if (!isIntact(level, origin, camp.type(), camp.color(), camp.layout())) {
             if (player != null) {
@@ -409,9 +386,7 @@ public final class CampDeployer {
             return false;
         }
         List<CampStructures.Placement> layout = CampStructures.build(camp.type(), camp.color(), camp.layout());
-
-        // Если игрок (или кто-то ещё) находится внутри лагеря, например спустился в бункер,
-        // перед сворачиванием выносим его на поверхность с южной стороны: иначе засыпка
+        // Перед сворачиванием переносим обитателей палатки к южному входу.
         // грунтом замурует его в земле. Снаружи это никого не трогает.
         evacuate(level, origin, layout);
 

@@ -16,7 +16,7 @@
   "display": {
     "icon": {
       "count": 1,
-      "id": "warstuff:wfbunker"
+      "id": "warstuff:wbunkerlocator"
     },
     "title": {
       "translate": "advancements.warstuff.bunker_found.title"

@@ -273,8 +273,7 @@ public class WRecipeProvider extends RecipeProvider {
                 .define('S', ing("minecraft:stick"))
                 .unlockedBy("has_cloth", has(item("warstuff:wscamocloth")))
                 .save(recipeOutput, ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "wsbigtent"));
-        // Бункеры (wfbunker/wdbunker/wsbunker) не крафтятся: предмет только для креатива,
-        // а в мире такие бункеры появляются генерацией (см. CampBunkerFeature).
+        // Бункеры можно только найти при исследовании мира (CampBunkerFeature).
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, item("warstuff:wsmallmedkit"), 1)
                 .pattern("XSX")
                 .pattern("SYS")

@@ -30,6 +30,7 @@ import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import warstuff.WarStuff;
 import warstuff.registry.WBlocks;
 import warstuff.registry.WItems;
@@ -386,19 +387,13 @@ public final class CampStructures {
         BlockState net = camoNet(color);
         BlockState reinforcedStone = WBlocks.WREINFORCEDSTONE.get().defaultBlockState();
         BlockState reinforcedIron = WBlocks.WREINFORCEDIRON.get().defaultBlockState();
-
-        // Подземный бункер 9x9 по центру точки установки (x,z=-4..4), но видимая маскировка
-        // снаружи осталась прежней, 9x9: бугор из тех же кочек, сетей и травы, что в 2.5.
-        // Стены и крыша ушли под край маскировки, поэтому внутри (2.8) комната 7x7 (x,z=-3..3)
-        // и высотой 4 блока: пол на dy=-6, стены dy=-6..-2, крыша dy=-1 вровень с землёй,
-        // помещение dy=-5..-2. Внешней «окантовки» нет: ни мешков, ни другого контура, по
-        // которому можно было бы угадать бункер; люк - в геометрическом центре.
+        // Общая геометрия старого и сгенерированного бункеров. Люк всегда в центре.
         for (int x = -4; x <= 4; x++) {
             for (int z = -4; z <= 4; z++) {
                 b.put(x, -6, z, reinforcedStone);
             }
         }
-        // Стены dy=-6..-2: углы из бронежелеза, остальное камуфляж.
+        // Литой цоколь, камуфляжный пояс и рёбра по углам.
         for (int y = -6; y <= -2; y++) {
             for (int x = -4; x <= 4; x++) {
                 for (int z = -4; z <= 4; z++) {
@@ -407,38 +402,19 @@ public final class CampStructures {
                         continue;
                     }
                     boolean corner = Math.abs(x) == 4 && Math.abs(z) == 4;
-                    b.put(x, y, z, corner ? reinforcedIron : camo);
+                    BlockState panel = camo;
+                    if (generated && y != -4) {
+                        panel = (y == -5 ? Blocks.TUFF_BRICKS : Blocks.STONE_BRICKS).defaultBlockState();
+                    }
+                    b.put(x, y, z, corner ? reinforcedIron : panel);
                 }
             }
         }
-        // Крыша dy=-1 вровень с землёй: сплошной камуфляж под всей маскировкой 9x9, в центре
-        // клетка под люк.
-        for (int x = -4; x <= 4; x++) {
-            for (int z = -4; z <= 4; z++) {
-                if (x == 0 && z == 0) {
-                    continue;
-                }
-                b.put(x, -1, z, camo);
-            }
+        if (generated) {
+            bunkerRoof(b, color);
+        } else {
+            legacyRoof(b, camo);
         }
-        // Клетки кольца, где снаружи виден грунт: под открытыми клетками и под травой, растущей
-        // прямо на земле (outerPlants), крыша - травяной блок, а не камуфляж. Иначе трава
-        // снаружи стояла бы на камуфляже и пропадала от обновлений, а снаружи было бы видно
-        // камуфляж вместо земли. Под остальными клетками кольца (сети, кочки, камуфляж) -
-        // камуфляж, он всё равно прикрыт декором сверху.
-        int[][] ringGrassRoof = {
-                // открытые клетки кольца (в 2.5 там был виден грунт)
-                {-3, -4}, {3, -4}, {4, -2},
-                // клетки, на которых растёт трава прямо на земле
-                {-4, -1}, {-4, 2}, {4, 1},
-                {-2, -4}, {2, -4},
-                {-3, 4}, {3, 4}, {-1, 4}, {1, 4}, {0, -4}
-        };
-        for (int[] g : ringGrassRoof) {
-            b.put(g[0], -1, g[1], Blocks.GRASS_BLOCK.defaultBlockState());
-        }
-        // Люк ровно в центре крыши (half=top, заподлицо с землёй). Под ним шахта с лестницей;
-        // для лестницы в центре комнаты стоит опорная колонна (0,dy,1) из камуфляжа.
         b.put(0, -1, 0, hatch(color));
         for (int y = -5; y <= -2; y++) {
             b.put(0, y, 0, ladder());
@@ -491,8 +467,13 @@ public final class CampStructures {
                 }
             }
         }
-        // Расчистка интерьера 7x7x4 (dy=-5..-2): мебель, лестница, колонна и фонари уже стоят.
+        if (generated) {
+            bunkerInterior(b, color, layout);
+        }
         b.fillAir(-3, 3, -5, -2, -3, 3);
+        if (generated) {
+            return b.build();
+        }
 
         // ---- Маскировка снаружи (декорации, не обязательные для целостности) ----
         // Раскладка маскировки 2.5 сохранена один в один: над крышей - неровный заросший
@@ -572,6 +553,143 @@ public final class CampStructures {
         return b.build();
     }
 
+    /** Разорванная обваловка. Между южными краями остаётся тропа к люку. */
+    private static void bunkerRoof(Builder b, int color) {
+        BlockState ground = (color == 2 ? Blocks.SNOW_BLOCK : Blocks.GRASS_BLOCK).defaultBlockState();
+        for (int x = -4; x <= 4; x++) {
+            for (int z = -4; z <= 4; z++) {
+                b.decor(x, -1, z, ground);
+            }
+        }
+        // На обычной земле при следующем этапе генерации вырастает трава и перехватывает ПКМ.
+        BlockState track = (color == 2 ? Blocks.SNOW_BLOCK : Blocks.PACKED_MUD).defaultBlockState();
+        for (int z = 1; z <= 4; z++) {
+            b.decor(0, -1, z, z == 2 ? Blocks.DIRT_PATH.defaultBlockState() : track);
+        }
+        b.decor(-1, -1, 2, track);
+        b.decor(1, -1, 1, track);
+        b.decor(-1, -1, 0, Blocks.CRACKED_STONE_BRICKS.defaultBlockState());
+        b.decor(1, -1, 0, Blocks.STONE_BRICKS.defaultBlockState());
+        b.decor(0, -1, -1, Blocks.POLISHED_TUFF.defaultBlockState());
+
+        // Патрубок над печью, на одной оси с дымоходом в мастерской.
+        b.put(-1, -1, -3, Blocks.POLISHED_TUFF.defaultBlockState());
+        b.put(-1, 0, -3, Blocks.WAXED_EXPOSED_COPPER_GRATE.defaultBlockState());
+        b.decor(-1, 1, -3, Blocks.IRON_TRAPDOOR.defaultBlockState());
+        for (int[] p : new int[][]{{-4,-1}, {-3,-2}, {-3,-1}, {-3,0}, {-3,1}, {-2,2},
+                {-2,-3}, {0,-3}, {1,-3}, {1,-4}, {2,-2}, {3,-1}, {3,0}, {4,0}, {3,2}, {2,3}, {2,4}}) {
+            b.decor(p[0], 0, p[1], ground);
+            if (color != 2 && (p[0] + 2 * p[1]) % 3 != 0) {
+                b.decor(p[0], 1, p[1], plant(p[0], p[1]));
+            }
+        }
+        for (int[] p : new int[][]{{-2,-2}, {-2,-1}, {-2,0}, {-1,-2}, {0,-2}, {1,-2},
+                {2,-1}, {2,0}, {2,1}, {3,1}, {-3,2}}) {
+            b.decor(p[0], 0, p[1], camoNet(color));
+        }
+        for (int[] p : new int[][]{{-1,-1}, {1,-1}, {-2,1}, {1,2}, {2,2}}) {
+            b.decor(p[0], 0, p[1], sandbag(color));
+        }
+        b.fillAir(-4, 4, 0, 0, -4, 4);
+    }
+
+    /** Несущие рёбра, ниша для инструмента и обжитая сторона подальше от люка. */
+    private static void bunkerInterior(Builder b, int color, Layout layout) {
+        BlockState metal = WBlocks.WREINFORCEDIRON.get().defaultBlockState();
+        BlockState lining = Blocks.POLISHED_TUFF_SLAB.defaultBlockState()
+                .setValue(SlabBlock.TYPE, SlabType.TOP);
+        for (int x = -3; x <= 3; x++) {
+            for (int z = -3; z <= 3; z++) {
+                if (x == 0 && (z == 0 || z == 1)) {
+                    continue;
+                }
+                if (x == z && Math.abs(x) == 2) {
+                    b.put(x, -1, z, metal); // опора фонаря
+                    continue;
+                }
+                b.put(x, -2, z, Math.abs(x) == 2 ? Blocks.POLISHED_TUFF.defaultBlockState() : lining);
+            }
+        }
+        for (int y = -5; y <= -2; y++) {
+            b.put(0, y, 1, y == -3 ? camo(color) : metal);
+        }
+
+        // Обрамление ниши, вытяжка и свет. Над крышкой кейса оставлен полный блок воздуха.
+        for (int x : new int[]{-2, 2}) {
+            b.put(x, -5, -3, metal);
+            b.put(x, -4, -3, Blocks.TUFF_BRICKS.defaultBlockState());
+            b.put(x, -3, -3, Blocks.POLISHED_TUFF.defaultBlockState());
+            b.put(x, -4, 3, Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState());
+            b.put(x, -5, 3, metal);
+            b.put(x, -3, 3, Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState());
+        }
+        b.put(-1, -4, -3, Blocks.POLISHED_BLACKSTONE_BRICK_WALL.defaultBlockState());
+        b.put(-1, -3, -3, Blocks.WAXED_EXPOSED_COPPER_GRATE.defaultBlockState());
+        b.put(-1, -2, -3, Blocks.POLISHED_TUFF.defaultBlockState());
+        b.put(0, -2, -3, metal);
+        b.put(0, -3, -3, hangingLantern());
+        b.put(0, -4, -4, Blocks.CHISELED_BOOKSHELF.defaultBlockState()
+                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH));
+        b.put(1, -3, -4, Blocks.CRACKED_STONE_BRICKS.defaultBlockState());
+        b.put(-3, -4, 4, Blocks.MOSSY_STONE_BRICKS.defaultBlockState());
+        b.put(-4, -3, -2, Blocks.CRACKED_STONE_BRICKS.defaultBlockState());
+        b.put(-4, -4, 0, Blocks.MOSSY_STONE_BRICKS.defaultBlockState());
+        b.put(4, -3, 2, Blocks.CRACKED_STONE_BRICKS.defaultBlockState());
+
+        // Южная ниша у коек. По центру остаётся проход между колонной и столешницей.
+        for (int x = -1; x <= 1; x++) {
+            b.put(x, -5, 3, bench().setValue(SlabBlock.TYPE, SlabType.TOP));
+            b.put(x, -3, 3, bench().setValue(SlabBlock.TYPE, SlabType.TOP));
+        }
+        b.put(-1, -4, 3, Blocks.FLOWER_POT.defaultBlockState());
+        b.put(1, -4, 3, layout == Layout.FIELD ? Blocks.POTTED_DEAD_BUSH.defaultBlockState()
+                : Blocks.STONECUTTER.defaultBlockState());
+        b.put(-3, -3, 3, Blocks.COBWEB.defaultBlockState());
+        b.put(-2, -5, -1, carpet(color));
+        b.put(-2, -5, 0, carpet(color));
+        if (layout == Layout.SUPPLY) {
+            for (int z : new int[]{-3, 0, 3}) {
+                b.put(3, -4, z, Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState());
+                b.put(3, -3, z, Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState());
+            }
+            for (int z : new int[]{-2, -1, 1, 2}) {
+                b.put(3, -3, z, bench().setValue(SlabBlock.TYPE, SlabType.TOP));
+            }
+        } else {
+            b.put(2, -5, -1, carpet(color));
+            b.put(2, -5, 0, carpet(color));
+        }
+    }
+
+    private static void legacyRoof(Builder b, BlockState camo) {
+        // Крыша dy=-1 вровень с землёй: сплошной камуфляж под всей маскировкой 9x9, в центре
+        // клетка под люк.
+        for (int x = -4; x <= 4; x++) {
+            for (int z = -4; z <= 4; z++) {
+                if (x == 0 && z == 0) {
+                    continue;
+                }
+                b.put(x, -1, z, camo);
+            }
+        }
+        // Клетки кольца, где снаружи виден грунт: под открытыми клетками и под травой, растущей
+        // прямо на земле (outerPlants), крыша - травяной блок, а не камуфляж. Иначе трава
+        // снаружи стояла бы на камуфляже и пропадала от обновлений, а снаружи было бы видно
+        // камуфляж вместо земли. Под остальными клетками кольца (сети, кочки, камуфляж) -
+        // камуфляж, он всё равно прикрыт декором сверху.
+        int[][] ringGrassRoof = {
+                // открытые клетки кольца (в 2.5 там был виден грунт)
+                {-3, -4}, {3, -4}, {4, -2},
+                // клетки, на которых растёт трава прямо на земле
+                {-4, -1}, {-4, 2}, {4, 1},
+                {-2, -4}, {2, -4},
+                {-3, 4}, {3, 4}, {-1, 4}, {1, 4}, {0, -4}
+        };
+        for (int[] g : ringGrassRoof) {
+            b.put(g[0], -1, g[1], Blocks.GRASS_BLOCK.defaultBlockState());
+        }
+    }
+
     // ------------------------------------------------------------------ общий API
 
     public static List<Placement> build(CampType type, int color) {
@@ -603,24 +721,28 @@ public final class CampStructures {
         }
         return item;
     }
-
-    /**
-     * Ставит замаскированный бункер в мире при генерации (2.5/2.8). В отличие от разворачивания
-     * игроком, бункер из мира не записывается в {@link CampData} и не сворачивается: это
-     * постоянная постройка. Трава ставится только туда, где она может расти (на травяных
-     * блоках или подходящем грунте), чтобы не пропадать от обновлений.
-     */
+    /** Постоянный бункер мира. Не попадает в список переносных лагерей. */
     public static void placeGenerated(LevelAccessor level, BlockPos origin, int color) {
         placeGenerated(level, origin, color, Layout.FIELD);
     }
 
     public static void placeGenerated(LevelAccessor level, BlockPos origin, int color, Layout layout) {
+        BlockState site = level.getBlockState(origin.below());
+        boolean sandy = site.is(Blocks.SAND) || site.is(Blocks.RED_SAND);
         for (Placement p : bunker(color, layout, true)) {
             BlockPos pos = p.pos(origin);
-            if (isPlantState(p.state()) && !p.state().canSurvive(level, pos)) {
+            BlockState state = p.state();
+            if (p.dy() > 0 && !level.getBlockState(pos).canBeReplaced()) {
                 continue;
             }
-            level.setBlock(pos, p.state(), Block.UPDATE_CLIENTS);
+            // В саванне и пустыне один цвет камуфляжа, но грунт разный.
+            if (sandy && (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.PACKED_MUD))) {
+                state = (site.is(Blocks.RED_SAND) ? Blocks.RED_SANDSTONE : Blocks.SANDSTONE).defaultBlockState();
+            }
+            if (isPlantState(state) && !state.canSurvive(level, pos)) {
+                continue;
+            }
+            level.setBlock(pos, state, Block.UPDATE_CLIENTS);
         }
         fillContainer(level, origin.offset(1, -4, -3), CampType.BUNKER, color);
     }

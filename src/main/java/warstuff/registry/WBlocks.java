@@ -43,7 +43,7 @@ public final class WBlocks {
     public static DeferredBlock<Block> DCAMONET;
     public static DeferredBlock<Block> SCAMONET;
 
-    // Палатки и бункеры разворачивают структуру по клику.
+    // Разворачиваются только палатки. Старые ящики бункеров нужны для загрузки миров.
     public static DeferredBlock<Block> WFSMALLTENT;
     public static DeferredBlock<Block> WDSMALLTENT;
     public static DeferredBlock<Block> WSSMALLTENT;

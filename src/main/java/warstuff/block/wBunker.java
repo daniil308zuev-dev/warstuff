@@ -1,17 +1,17 @@
 package warstuff.block;
 
-/**
- * Бункер 9x9 (комната 7x7x4 под маскировкой): заглублённая постройка с камуфляжной крышей
- * вровень с землёй, замаскированным люком в центре и заросшим бугром маскировки вокруг.
- * Служит ящиком-маркером лагеря; саму постройку собирает {@link CampDeployer}.
- */
-public final class wBunker extends wStructureBlock {
-    public wBunker(Properties properties, int camo) {
-        super(properties, camo);
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Идентификаторы трёх старых ящиков сохранены для загрузки миров до 3.7.0. */
+public final class wBunker extends Block {
+    public wBunker(Properties properties, int unusedColor) {
+        super(properties);
     }
 
     @Override
-    protected CampType campType() {
-        return CampType.BUNKER;
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return null;
     }
 }

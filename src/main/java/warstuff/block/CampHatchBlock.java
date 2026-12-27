@@ -36,8 +36,8 @@ public class CampHatchBlock extends TrapDoorBlock {
 
     /**
      * Открытый люк: для наведения ПКМ считаем клетку полной (чтобы его было легко закрыть
-     * сверху, не целясь в торец плиты), а для коллизии - пустой, чтобы свободно проходить
-     * и спускаться по лестнице.
+     * сверху, не целясь в торец плиты). Коллизия ванильной створки продолжает лестницу
+     * до уровня земли, чтобы можно было выйти наверх, удерживая движение вперёд.
      */
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
@@ -47,6 +47,6 @@ public class CampHatchBlock extends TrapDoorBlock {
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos,
             CollisionContext context) {
-        return state.getValue(OPEN) ? Shapes.empty() : super.getCollisionShape(state, level, pos, context);
+        return super.getShape(state, level, pos, context);
     }
 }
