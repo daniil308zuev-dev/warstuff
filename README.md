@@ -1,5 +1,7 @@
 <img src="docs/images/warstuff.png" alt="WarStuff • Minecraft 1.21.1 • NeoForge" width="100%">
 
+<p align="center"><b><a href="https://github.com/daniil308zuev-dev/warstuff/releases/download/v3.8.1/warstuff-3.8.1.jar">Download 3.8.1</a> · <a href="https://github.com/daniil308zuev-dev/warstuff/releases/download/v3.8.1/WarStuff-3.8.1-Trailer.mp4">Trailer · 38 s</a> · <a href="https://github.com/daniil308zuev-dev/warstuff/releases/download/v3.8.1/WarStuff-3.8.1-Vertical.mp4">Vertical trailer</a></b></p>
+
 <p align="center"><b><a href="https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/files/all">Files on CurseForge</a> · <a href="#installation">Installation</a> · <a href="docs/FIELD-GUIDE.md">Field guide</a> · <a href="https://github.com/daniil308zuev-dev/warstuff/issues">Ideas and feedback</a></b></p>
 
 **English** · [Русский](README.ru.md)
@@ -16,14 +18,20 @@ This rework for 1.21.1 keeps the tents and camouflage nets we started with. What
 
 <img src="docs/images/line-order.png" alt="Section divider, order" width="100%">
 
-## What's new in 3.8.0
+## What's new in 3.8.1
 
+- Fixed inconsistent base placement near jungle trees and protected the gate, road edges and campfire ring from later terrain generation.
+- Listen for the clink of a thrown grenade and the burst of a signal flare. This update also reworks 19 sound effects.
 - Take a **green keycard** from a checkpoint or supply post to the base barracks. Follow the next two cards to the armory and underground workshop. One player can unlock a case for the whole group.
 - Repair a **radio tower** with two copper ingots and one redstone dust. Use your field radio at the console with a recon map in your inventory. If no nearby unknown site is registered, you'll get a supply drop zone.
 - Wear an **18-slot backpack** in your chest slot. Press **V** to open it. Sneak and right-click the ground with the pack in hand to share supplies.
 - Earn **six scout advancements**. The final challenge tracks the nine site types you visit in person while carrying a map.
 
-See the [3.8.0 notes and upgrade advice](docs/3.8.0.md#english).
+See the [3.8.1 notes and upgrade advice](docs/3.8.1.md#english).
+
+| <img src="docs/images/radio.gif" width="100%" alt="Restoring a radio tower"> | <img src="docs/images/access.gif" width="100%" alt="Unlocking the armory"> | <img src="docs/images/airdrop.gif" width="100%" alt="Incoming supplies"> |
+| :---: | :---: | :---: |
+| Restoring a radio tower | Unlocking the armory | Incoming supplies |
 
 ## Pick up the trail
 
@@ -87,7 +95,7 @@ Pitch a tent and pack it up again before heading out. Look for camouflaged bunke
 ## Installation
 
 1. Install **Java 21** and [NeoForge for Minecraft 1.21.1](https://neoforged.net/). Tested with **21.1.268**.
-2. Choose a Minecraft 1.21.1 NeoForge file from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/files/all) or build `warstuff-3.8.0.jar` from this source tree.
+2. Choose a Minecraft 1.21.1 NeoForge file from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/files/all) or build `warstuff-3.8.1.jar` from this source tree.
 3. Put the JAR in `mods`. Use the same version on the server and every client. Back up existing worlds and travel to new chunks for structures.
 
 <a id="build-and-contribute"></a>

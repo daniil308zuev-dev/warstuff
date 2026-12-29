@@ -190,11 +190,14 @@ public final class WItems {
         DYNAMITE = item("wdynamite", props -> new wThrowable(props.stacksTo(1),
                 new ThrowStats(2.5F, 50, 0.0F, 0.0), EntityDynamite::new));
         GRENADE = item("wgrenade", props -> new wThrowable(props.stacksTo(1),
-                new ThrowStats(3.5F, 50, 5.0F, 5.0), EntityGrenade::new));
+                new ThrowStats(3.5F, 50, 5.0F, 5.0), EntityGrenade::new, null,
+                WSounds.GRENADE_THROW));
         GRENADE_M67 = item("wgrenadem67", props -> new wThrowable(props.stacksTo(1),
-                new ThrowStats(4.0F, 50, 6.0F, 6.0), EntityGrenade::new));
+                new ThrowStats(4.0F, 50, 6.0F, 6.0), EntityGrenade::new, null,
+                WSounds.GRENADE_THROW));
         GRENADE_M67_GOLD = item("wgrenadem67gold", props -> new wThrowable(props.stacksTo(1),
-                new ThrowStats(4.5F, 40, 8.0F, 7.0), EntityGrenade::new));
+                new ThrowStats(4.5F, 40, 8.0F, 7.0), EntityGrenade::new, null,
+                WSounds.GRENADE_THROW));
         DYNAMITE_BUNDLE = item("wdynamitebundle", props -> new wThrowable(props.stacksTo(1),
                 new ThrowStats(10.5F, 50, 0.0F, 0.0), EntityDynamite::new));
 
@@ -202,7 +205,7 @@ public final class WItems {
         MOLOTOV = item("wmolotov", props -> new wMolotov(props.stacksTo(16)));
         SMOKE_GRENADE = item("wsmokegrenade",
                 props -> new wThrowable(props.stacksTo(16), new ThrowStats(0.0F, 50, 0.0F, 0.0),
-                        EntitySmokeGrenade::new, smokeTooltip()));
+                        EntitySmokeGrenade::new, smokeTooltip(), WSounds.GRENADE_THROW));
         FLASHBANG = item("wflashbang", props -> new wThrowable(props.stacksTo(16),
                 new ThrowStats(0.0F, 50, 0.0F, 0.0), EntityFlashbang::new, flashbangTooltip(),
                 WSounds.FLASHBANG_THROW));

@@ -3,6 +3,14 @@
     "subtitle": "subtitles.warstuff.map_pencil",
     "sounds": ["warstuff:map_pencil"]
   },
+  "grenade.throw": {
+    "subtitle": "subtitles.warstuff.grenade_throw",
+    "sounds": ["warstuff:grenade_throw"]
+  },
+  "flare.burst": {
+    "subtitle": "subtitles.warstuff.flare_burst",
+    "sounds": ["warstuff:flare_burst"]
+  },
   "molotov.throw": {
     "subtitle": "subtitles.warstuff.molotov_throw",
     "sounds": [

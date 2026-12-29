@@ -9,10 +9,6 @@ import warstuff.WarStuff;
 
 /**
  * Свои звуки мода (файлы в {@code assets/warstuff/sounds/*.ogg}, имена в {@code sounds.json}).
- *
- * <p>Синтезированы с нуля: бросок бутылки, разбитие стекла и вспышка огня. Ванильные звуки
- * не использовались, потому что бросок зелья опыта звучит как выстрел из лука, а огненный
- * заряд - как фаербол ифрита.</p>
  */
 public final class WSounds {
     public static final DeferredRegister<SoundEvent> SOUNDS =
@@ -40,8 +36,9 @@ public final class WSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> FLASHBANG_BANG = register("flashbang.bang");
     /** Сворачивание лагеря: ткань, щелчок пряжек, укладка. */
     public static final DeferredHolder<SoundEvent, SoundEvent> CAMP_FOLD = register("camp.fold");
-    /** Выстрел ракетницы: хлопок, лязг и свист уходящей вверх сигнальной ракеты (3.1). */
     public static final DeferredHolder<SoundEvent, SoundEvent> FLARE_GUN_SHOT = register("flaregun.shot");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRENADE_THROW = register("grenade.throw");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLARE_BURST = register("flare.burst");
     /** Пролёт военно-транспортного самолёта над точкой сброса (3.1). */
     public static final DeferredHolder<SoundEvent, SoundEvent> PLANE_FLYBY = register("airdrop.plane");
     public static final DeferredHolder<SoundEvent, SoundEvent> RADIO_STATIC = register("radio.static");

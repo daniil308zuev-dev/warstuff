@@ -170,7 +170,7 @@ public class AbandonedCampFeature extends SiteFeature {
             for (int z = 1; z <= 3; z++) {
                 int distance = Math.abs(x - 2) + Math.abs(z - 2);
                 if (distance <= 1) {
-                    Block ground = distance == 0 ? Blocks.COBBLED_DEEPSLATE : Blocks.TUFF;
+                    Block ground = distance == 0 ? Blocks.COBBLED_DEEPSLATE : Blocks.TUFF_BRICKS;
                     place(level, origin.offset(x, -1, z), ground.defaultBlockState());
                 } else if (z != 3) {
                     place(level, origin.offset(x, -1, z), Blocks.COARSE_DIRT.defaultBlockState());

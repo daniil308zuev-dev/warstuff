@@ -1,5 +1,7 @@
 <img src="docs/images/warstuff.png" alt="WarStuff • Minecraft 1.21.1 • NeoForge" width="100%">
 
+<p align="center"><b><a href="https://github.com/daniil308zuev-dev/warstuff/releases/download/v3.8.1/warstuff-3.8.1.jar">Скачать 3.8.1</a> · <a href="https://github.com/daniil308zuev-dev/warstuff/releases/download/v3.8.1/WarStuff-3.8.1-Trailer.mp4">Трейлер · 38 с</a> · <a href="https://github.com/daniil308zuev-dev/warstuff/releases/download/v3.8.1/WarStuff-3.8.1-Vertical.mp4">Вертикальное видео</a></b></p>
+
 <p align="center"><b><a href="https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/files/all">Файлы на CurseForge</a> · <a href="#установка">Установка</a> · <a href="#три-листа-одна-карта">Как собрать карту</a> · <a href="https://github.com/daniil308zuev-dev/warstuff/issues">Идеи и отзывы</a></b></p>
 
 [English](README.md) · **Русский**
@@ -16,14 +18,20 @@
 
 <img src="docs/images/line-order.png" alt="Разделитель, приказ" width="100%">
 
-## Что нового в 3.8.0
+## Что нового в 3.8.1
 
+- Исправили размещение военной базы в джунглях и защитили от замены блоки у ворот, вдоль дороги и вокруг костра.
+- Появился звук броска осколочных и дымовых гранат. Обновили ещё 19 эффектов и добавили отдельный хлопок сигнальной ракеты.
 - Найдите **зелёную ключ-карту** на блокпосту или посту снабжения. Она откроет кейс в казарме. Следующие две карты приведут в оружейную и подземную мастерскую. Достаточно одного ключа на всю группу для каждого кейса.
 - Восстановите **радиовышку** двумя медными слитками и красной пылью. Подойдите к пульту с приёмником и разведкартой. Если поблизости нет зарегистрированной неизвестной постройки, на карте появится район сброса припасов.
 - Наденьте **рюкзак на 18 ячеек** вместо нагрудника. Открывайте его клавишей **V**. Чтобы поделиться припасами, возьмите рюкзак в руку и нажмите **Shift + ПКМ** по земле.
 - Получите **шесть достижений разведчика**. Для финального испытания лично посетите все девять типов построек с картой в инвентаре.
 
-[Изменения и переход на 3.8.0](docs/3.8.0.md#русский).
+[Изменения и переход на 3.8.1](docs/3.8.1.md#русский).
+
+| <img src="docs/images/radio.gif" width="100%" alt="Восстановление радиовышки"> | <img src="docs/images/access.gif" width="100%" alt="Открытие оружейной"> | <img src="docs/images/airdrop.gif" width="100%" alt="Сброс припасов"> |
+| :---: | :---: | :---: |
+| Восстановление радиовышки | Открытие оружейной | Сброс припасов |
 
 ## По следам патруля
 
@@ -87,7 +95,7 @@
 ## Установка
 
 1. Установите **Java 21** и [NeoForge для Minecraft 1.21.1](https://neoforged.net/). Проверено на **21.1.268**.
-2. Выберите на [CurseForge](https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/files/all) файл для Minecraft 1.21.1 и NeoForge или соберите `warstuff-3.8.0.jar` из этих исходников.
+2. Выберите на [CurseForge](https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/files/all) файл для Minecraft 1.21.1 и NeoForge или соберите `warstuff-3.8.1.jar` из этих исходников.
 3. Положите JAR в папку `mods`. На сервере и у всех игроков должна стоять одна версия мода. Сделайте резервную копию мира. Новые постройки ищите в ещё не исследованных чанках.
 
 <details>

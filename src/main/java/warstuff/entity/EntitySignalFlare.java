@@ -12,7 +12,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -22,6 +21,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 import warstuff.registry.WEntities;
+import warstuff.registry.WSounds;
 
 /**
  * Сигнальная ракета (3.3): красная ракета, выпущенная из ракетницы, за 3.5 секунды
@@ -121,10 +121,6 @@ public class EntitySignalFlare extends Entity {
             return;
         }
         if (!this.burst) {
-            if (this.age == 0) {
-                serverLevel.playSound(null, this.getX(), this.getY(), this.getZ(),
-                        SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.PLAYERS, 2.0F, 1.1F);
-            }
             double t = Math.min(1.0, (double) this.age / RISE_TICKS);
             double ease = 1.0 - (1.0 - t) * (1.0 - t);
             double y = this.startY + (this.apexY - this.startY) * ease;
@@ -183,10 +179,8 @@ public class EntitySignalFlare extends Entity {
         bursts++;
         lastBurstY = c.y;
         this.playBurst(level, c);
-        level.playSound(null, c.x, c.y, c.z, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST,
-                SoundSource.PLAYERS, 18.0F, 0.9F);
-        level.playSound(null, c.x, c.y, c.z, SoundEvents.FIREWORK_ROCKET_TWINKLE,
-                SoundSource.PLAYERS, 8.0F, 1.0F);
+        level.playSound(null, c.x, c.y, c.z, WSounds.FLARE_BURST.get(),
+                SoundSource.PLAYERS, 18.0F, 1.0F);
 
         BlockPos candidate = BlockPos.containing(c);
         if (level.isInWorldBounds(candidate) && level.getBlockState(candidate).isAir()) {
@@ -219,10 +213,6 @@ public class EntitySignalFlare extends Entity {
     /** Осыпающиеся красные угольки после взрыва (пониженная нагрузка, вторую вспышку рисует клиент). */
     private void emitLinger(ServerLevel level) {
         int t = this.age - (RISE_TICKS + 1);
-        if (t == 17) {
-            level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.FIREWORK_ROCKET_TWINKLE,
-                    SoundSource.PLAYERS, 9.0F, 1.25F);
-        }
         double k = Math.max(0.0, 1.0 - (double) t / LINGER_TICKS);
         double fall = 20.0 * ((double) t / LINGER_TICKS);
         double x = this.getX();

@@ -12,6 +12,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
@@ -19,6 +21,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.TrapDoorBlock;
@@ -64,15 +67,16 @@ public final class MilitaryBaseFeature extends SiteFeature {
         int highest = Integer.MIN_VALUE;
         int lowest = Integer.MAX_VALUE;
         Map<BlockPos, Integer> surfaces = new LinkedHashMap<>();
+        Map<BlockPos, BlockState> ground = new LinkedHashMap<>();
         for (int x = -11; x <= 11; x++) {
             for (int z = -10; z <= 10; z++) {
                 BlockPos column = origin.offset(new BlockPos(x, 0, z).rotate(rotation));
-                int y = level.getHeight(Heightmap.Types.OCEAN_FLOOR, column.getX(), column.getZ());
+                int y = surface(level, column, ground);
                 if (y <= level.getMinBuildHeight() + 3 || y + 8 >= level.getMaxBuildHeight()
                         || !CampsiteGround.isNaturalBase(level.getBlockState(column.atY(y - 1)))) {
                     return Result.GROUND;
                 }
-                BlockState top = level.getBlockState(column.atY(y));
+                BlockState top = ground.getOrDefault(column.atY(y), level.getBlockState(column.atY(y)));
                 if (!canReplace(top)) {
                     return top.getFluidState().isEmpty() ? Result.BLOCKED : Result.WATER;
                 }
@@ -96,7 +100,6 @@ public final class MilitaryBaseFeature extends SiteFeature {
         command(floor, parts);
         tower(floor, parts);
 
-        Map<BlockPos, BlockState> ground = new LinkedHashMap<>();
         for (var entry : surfaces.entrySet()) {
             BlockPos local = entry.getKey();
             BlockPos column = base.offset(local.rotate(rotation));
@@ -131,6 +134,33 @@ public final class MilitaryBaseFeature extends SiteFeature {
         return Result.OK;
     }
 
+    // OCEAN_FLOOR includes trees from whichever neighbours have already decorated.
+    // Only plan a clearing in fresh terrain. The caller discards the entire plan
+    // (including any individual gate lane) if its checks fail.
+    private static int surface(WorldGenLevel level, BlockPos column, Map<BlockPos, BlockState> plan) {
+        int top = level.getHeight(Heightmap.Types.OCEAN_FLOOR, column.getX(), column.getZ());
+        if (!(level instanceof WorldGenRegion) || top <= level.getMinBuildHeight()) return top;
+        boolean canopy = false;
+        int limit = Math.max(level.getMinBuildHeight(), top - 24);
+        for (int y = top - 1; y >= limit; y--) {
+            BlockPos p = column.atY(y);
+            BlockState state = level.getBlockState(p);
+            if (state.hasBlockEntity() || !state.getFluidState().isEmpty()) return y + 1;
+            if (state.is(BlockTags.LEAVES) && state.hasProperty(LeavesBlock.PERSISTENT)
+                    && !state.getValue(LeavesBlock.PERSISTENT)) {
+                canopy = true;
+            } else if (!canopy || !(canReplace(state) || state.is(Blocks.VINE) || state.is(Blocks.COCOA)
+                    || state.is(Blocks.OAK_LOG) || state.is(Blocks.JUNGLE_LOG)
+                    || state.is(Blocks.BIRCH_LOG) || state.is(Blocks.ACACIA_LOG)
+                    || state.is(Blocks.DARK_OAK_LOG) || state.is(Blocks.SPRUCE_LOG)
+                    || state.is(Blocks.CHERRY_LOG))) {
+                return y + 1;
+            }
+            if (!state.isAir()) plan.put(p, Blocks.AIR.defaultBlockState());
+        }
+        return level.getMinBuildHeight();
+    }
+
     /** Планирует подсыпку или срез только естественного грунта на высоту до трёх блоков. */
     private static boolean planColumn(WorldGenLevel level, Map<BlockPos, BlockState> ground,
             BlockPos column, int surface, int walkingY, BlockState paving) {
@@ -141,7 +171,7 @@ public final class MilitaryBaseFeature extends SiteFeature {
         int top = Math.max(surface + 1, walkingY + 2);
         for (int y = bottom; y <= top; y++) {
             BlockPos pos = column.atY(y);
-            BlockState state = level.getBlockState(pos);
+            BlockState state = ground.getOrDefault(pos, level.getBlockState(pos));
             if (y < surface ? !CampsiteGround.isNaturalBase(state) : !canReplace(state)) {
                 return false;
             }
@@ -161,7 +191,7 @@ public final class MilitaryBaseFeature extends SiteFeature {
         for (int x = -1; x <= 1; x++) {
             Map<BlockPos, BlockState> lane = new LinkedHashMap<>();
             BlockPos end = base.offset(new BlockPos(x, 0, 13).rotate(rotation));
-            int outside = level.getHeight(Heightmap.Types.OCEAN_FLOOR, end.getX(), end.getZ());
+            int outside = surface(level, end, lane);
             int delta = outside - base.getY();
             if (Math.abs(delta) > 3) {
                 continue;
@@ -170,7 +200,7 @@ public final class MilitaryBaseFeature extends SiteFeature {
             int previous = base.getY();
             for (int step = 1; step <= 3; step++) {
                 BlockPos pos = base.offset(new BlockPos(x, 0, 10 + step).rotate(rotation));
-                int surface = level.getHeight(Heightmap.Types.OCEAN_FLOOR, pos.getX(), pos.getZ());
+                int surface = step == 3 ? outside : surface(level, pos, lane);
                 int y = base.getY() + Integer.signum(delta) * Math.min(Math.abs(delta), step);
                 BlockState paving = step == 3 ? Blocks.COARSE_DIRT.defaultBlockState() : Blocks.GRAVEL.defaultBlockState();
                 if (surface <= level.getMinBuildHeight()
@@ -204,7 +234,7 @@ public final class MilitaryBaseFeature extends SiteFeature {
             for (int x = -1; x <= 1; x++) {
                 BlockState track = gravel;
                 if (z >= 0 && x != 0 && (z + 2 * x) % 7 != 0) {
-                    track = (z == 2 || z == 6) ? Blocks.COARSE_DIRT.defaultBlockState() : Blocks.TUFF.defaultBlockState();
+                    track = (z == 2 || z == 6) ? Blocks.COARSE_DIRT.defaultBlockState() : Blocks.TUFF_BRICKS.defaultBlockState();
                 }
                 put(floor, x, -1, z, x == 0 ? paved : track);
             }
@@ -252,7 +282,7 @@ public final class MilitaryBaseFeature extends SiteFeature {
         put(parts, 2, 3, 9, Blocks.WAXED_WEATHERED_COPPER_GRATE.defaultBlockState());
         put(parts, 0, 3, 9, WBlocks.WKEEPCLEAR2.get().defaultBlockState());
         put(parts, -2, 2, 9, Blocks.CHAIN.defaultBlockState());
-        rectangle(floor, -2, 2, 10, 10, -1, Blocks.ANDESITE.defaultBlockState());
+        rectangle(floor, -2, 2, 10, 10, -1, Blocks.POLISHED_ANDESITE.defaultBlockState());
     }
 
     private static void loadingBay(Map<BlockPos, BlockState> floor, Map<BlockPos, BlockState> parts, BlockState net) {
