@@ -151,6 +151,9 @@ public final class EquipmentInHand {
             if (item instanceof FieldRadioItem) {
                 // Отдаляем приёмник вместе с рукой и экраном, сохраняя угол хвата.
                 stack.translate(side * .128F, -.10F, -.15F);
+            } else if (item == WItems.METAL_DETECTOR.get()) {
+                // Keep the grip low and close to the body in both hands.
+                stack.translate(0F, -.044F, .022F);
             } else if (pack) {
                 // Кисть держит верхнюю ручку. Корпус висит ниже и в стороне от прицела.
                 stack.translate(side * .625F, .126F, -.62F);
@@ -167,8 +170,8 @@ public final class EquipmentInHand {
             float ticks = player.getTicksUsingItem() + event.getPartialTick();
             if (item == WItems.METAL_DETECTOR.get()) {
                 float lift = Math.min(1F, ticks / 5F);
-                stack.translate(-side * .028F * lift, .048F * lift, -.085F * lift);
-                stack.mulPose(Axis.XP.rotationDegrees(-7F * lift));
+                stack.translate(-side * .014F * lift, .020F * lift, -.036F * lift);
+                stack.mulPose(Axis.XP.rotationDegrees(-4F * lift));
             } else if (throwable) {
                 float t = Mth.clamp(ticks / ThrowHelper.TICKS, 0, 1);
                 float draw = Mth.sin(t * Mth.PI);
