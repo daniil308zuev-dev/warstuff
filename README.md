@@ -108,6 +108,8 @@ Run `.\gradlew.bat build` on Windows or `./gradlew build` on Linux or macOS. The
 
 ## What would you like to see in WarStuff?
 
+Next up in 3.9.0, follow a driver's last journal entry to a buried cache. [Explore the roadmap (RU)](ROADMAP.md#convoys) · [Contribute](CONTRIBUTING.md)
+
 If you played on 1.7.10, what do you remember most? If you just started, tell me about your first trip out of camp. Which clue led you to the base? What gear did you leave in the chest? What do you wish you could pack for the next trip?
 
 [Leave a comment on CurseForge](https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/comments) or [share an idea on GitHub](https://github.com/daniil308zuev-dev/warstuff/issues/new). A few words, a screenshot or a whole story are all welcome. I read your feedback and use it to decide what to work on next.
