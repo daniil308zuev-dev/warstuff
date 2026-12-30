@@ -29,7 +29,22 @@ public final class ConvoyLog extends Item {
         this.journal = journal;
     }
 
-    public record Route(BlockPos wheel, Direction right, int distance, int serial) {
+    public enum Role {
+        DRIVER, COMMANDER, SIGNAL, SCOUT;
+
+        public String key() { return name().toLowerCase(Locale.ROOT); }
+
+        public static Role read(String name) {
+            for (Role role : values()) if (role.key().equals(name)) return role;
+            return DRIVER;
+        }
+    }
+
+    public record Route(BlockPos wheel, Direction right, int distance, int serial, Role role) {
+        public net.minecraft.network.chat.MutableComponent signature() {
+            return Component.translatable("convoy.warstuff." + role.key(), number());
+        }
+
         public String number() { return String.format(Locale.ROOT, "%03d", serial); }
 
         public CompoundTag save() {
@@ -38,12 +53,13 @@ public final class ConvoyLog extends Item {
             tag.putInt("Right", right.get2DDataValue());
             tag.putInt("Distance", distance);
             tag.putInt("Serial", serial);
+            tag.putString("Role", role.key());
             return tag;
         }
 
         public static Route load(CompoundTag tag) {
             return new Route(BlockPos.of(tag.getLong("Wheel")), Direction.from2DDataValue(tag.getInt("Right") & 3),
-                    tag.getInt("Distance"), tag.getInt("Serial"));
+                    tag.getInt("Distance"), tag.getInt("Serial"), Role.read(tag.getString("Role")));
         }
 
         public ItemStack paper(boolean diary) {
@@ -56,6 +72,15 @@ public final class ConvoyLog extends Item {
     private static Route route(ItemStack stack) {
         var tag = ReconNotes.getTag(stack).getCompound(KEY);
         return tag.contains("Wheel") ? Route.load(tag) : null;
+    }
+
+    public static boolean relay(ServerPlayer player, ItemStack stack) {
+        if (!stack.is(WItems.LOGBOOK.get()) || player.level().dimension() != Level.OVERWORLD) return false;
+        Route r = route(stack);
+        if (r == null || r.role != Role.SIGNAL || !player.blockPosition().closerThan(r.wheel, 64)
+                || ConvoyHistory.get(player.serverLevel()).destroyed(r.wheel.asLong())) return false;
+        player.displayClientMessage(Component.translatable("convoy.warstuff.relay", r.number(), r.distance), true);
+        return true;
     }
 
     private static CompoundTag history(ServerPlayer player) {
@@ -117,7 +142,14 @@ public final class ConvoyLog extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         Route r = route(stack);
-        if (r == null || !journal) return InteractionResultHolder.pass(stack);
+        if (r == null) return InteractionResultHolder.pass(stack);
+        if (!journal) {
+            if (player instanceof ServerPlayer sp) {
+                warstuff.registry.WTriggers.fire(sp, "convoy_tag", r.role.key());
+                sp.displayClientMessage(r.signature(), true);
+            }
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+        }
         if (player instanceof ServerPlayer sp) {
             if (level.dimension() != Level.OVERWORLD) {
                 sp.displayClientMessage(Component.translatable("convoy.warstuff.dimension"), true);
@@ -125,8 +157,9 @@ public final class ConvoyLog extends Item {
                 sp.displayClientMessage(Component.translatable("convoy.warstuff.lost"), true);
             } else {
                 record(sp, r, null);
+                warstuff.registry.WTriggers.fire(sp, "convoy_read");
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp,
-                        new warstuff.network.ConvoyLogPayload(r.serial, r.distance));
+                        new warstuff.network.ConvoyLogPayload(r.serial, r.distance, r.role.key()));
             }
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
@@ -136,8 +169,8 @@ public final class ConvoyLog extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         Route r = route(stack);
         if (r != null) {
-            lines.add(Component.translatable("convoy.warstuff.driver", r.number()).withColor(0xe6b766));
-            if (journal) lines.add(Component.translatable("convoy.warstuff.read").withColor(0xb4baa3));
+            lines.add(r.signature().withColor(0xe6b766));
+            lines.add(Component.translatable(journal ? "convoy.warstuff.read" : "convoy.warstuff.inspect").withColor(0xb4baa3));
         }
     }
 }

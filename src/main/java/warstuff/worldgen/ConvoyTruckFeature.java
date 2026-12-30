@@ -19,22 +19,32 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import warstuff.block.ConvoyCacheEntity;
 import warstuff.item.ConvoyLog.Route;
+import warstuff.item.ConvoyLog.Role;
 import warstuff.registry.WBlocks;
 import warstuff.registry.WItems;
 
 /** The origin is the passenger-side front wheel. The route always goes outwards. */
 public final class ConvoyTruckFeature extends Feature<NoneFeatureConfiguration> {
-    public ConvoyTruckFeature() { super(NoneFeatureConfiguration.CODEC); }
+    private final Role role;
+
+    public ConvoyTruckFeature() { this(Role.DRIVER); }
+    public ConvoyTruckFeature(Role role) {
+        super(NoneFeatureConfiguration.CODEC);
+        this.role = role;
+    }
 
     @Override public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
-        return attempt(ctx.level(), ctx.origin(), Direction.from2DDataValue(ctx.random().nextInt(4)));
+        return attempt(ctx.level(), ctx.origin(), Direction.from2DDataValue(ctx.random().nextInt(4)), role);
     }
 
     // Only after all retries for the primary site fail. Do not consume the feature RNG.
     static boolean fallback(WorldGenLevel level, BlockPos start) {
         int x = (start.getX() & ~15) + 7, z = (start.getZ() & ~15) + 7;
         int roll = ConvoyRoute.serial(level.getSeed(), x, z);
-        // A small dry footprint and a clear path to buried soil gate the actual rarity.
+        Role preferred = Role.values()[ConvoyRoute.serial(level.getSeed() ^ 0x55F001L, x, z) % 4];
+        // If a larger scene cannot fit, keep the first valid driver site as a fallback.
+        BlockPos first = null;
+        Direction firstSide = null;
         // Wheel stays in the candidate chunk. Even the furthest cache neighbour
         // (20 blocks plus one support check) stays inside the writable 3x3 area.
         for (int step = 0; step < 16; step++) {
@@ -42,10 +52,18 @@ public final class ConvoyTruckFeature extends Feature<NoneFeatureConfiguration> 
                 Direction right = Direction.from2DDataValue((roll + i) & 3);
                 BlockPos p = candidate(x, z, right, step);
                 int y = level.getHeight(Heightmap.Types.OCEAN_FLOOR, p.getX(), p.getZ());
-                if (attempt(level, p.atY(y), right)) return true;
+                if (attempt(level, p.atY(y), right, preferred)) return true;
+                if (preferred != Role.DRIVER && first == null && fitsTruck(level, p.atY(y), right)) {
+                    first = p.atY(y);
+                    firstSide = right;
+                }
             }
         }
-        return false;
+        return first != null && attempt(level, first, firstSide);
+    }
+
+    private static boolean fitsTruck(WorldGenLevel w, BlockPos wheel, Direction right) {
+        return plan(w, wheel, right, Role.DRIVER, false);
     }
 
     private static BlockPos candidate(int x, int z, Direction right, int step) {
@@ -64,13 +82,31 @@ public final class ConvoyTruckFeature extends Feature<NoneFeatureConfiguration> 
     }
 
     public static boolean attempt(WorldGenLevel w, BlockPos wheel, Direction right) {
+        return attempt(w, wheel, right, Role.DRIVER);
+    }
+
+    public static boolean attempt(WorldGenLevel w, BlockPos wheel, Direction right, Role role) {
+        return plan(w, wheel, right, role, true);
+    }
+
+    private static boolean plan(WorldGenLevel w, BlockPos wheel, Direction right, Role role, boolean commit) {
         if (w.getLevel().dimension() != Level.OVERWORLD || right.getAxis().isVertical()
-                || wheel.getY() < w.getMinBuildHeight() + 6 || wheel.getY() + 6 >= w.getMaxBuildHeight()
+                || wheel.getY() < w.getMinBuildHeight() + 6 || wheel.getY() + 10 >= w.getMaxBuildHeight()
                 || !CampsiteGround.isLandBiome(w, wheel)) return false;
         Direction front = right.getCounterClockWise();
         var remove = new java.util.ArrayList<BlockPos>();
         var fill = new java.util.ArrayList<BlockPos>();
-        for (int u = -5; u <= 1; u++) {
+        if (role == Role.SCOUT) {
+            // Refuse closed-in observation sites. Both lines of sight need open sky at eye level.
+            for (int i = 4; i <= 13; i++) {
+                for (int u : new int[]{-3,-1}) {
+                    BlockPos q = wheel.relative(front, i).relative(right, u).above(3);
+                    if (!clear(w.getBlockState(q)) || !clear(w.getBlockState(q.above()))) return false;
+                }
+            }
+            if (wheel.getY() < w.getSeaLevel() + 6) return false;
+        }
+        for (int u = role == Role.COMMANDER ? -12 : -5; u <= 1; u++) {
             for (int v = -8; v <= 3; v++) {
                 BlockPos p = wheel.relative(right, u).relative(front, v);
                 if (!CampsiteGround.isNaturalBase(w.getBlockState(p.below()))) {
@@ -78,7 +114,7 @@ public final class ConvoyTruckFeature extends Feature<NoneFeatureConfiguration> 
                     fill.add(p.below());
                 }
                 // Allow one layer of soil on slopes, only during natural generation.
-                for (int h = 0; h <= 5; h++) {
+                for (int h = 0; h <= (role == Role.SIGNAL ? 9 : 5); h++) {
                     BlockPos q = p.above(h);
                     BlockState state = w.getBlockState(q);
                     if (state.isAir()) continue;
@@ -109,10 +145,20 @@ public final class ConvoyTruckFeature extends Feature<NoneFeatureConfiguration> 
         }
 
         if (cache == null) return false;
+        if (!commit) return true;
         for (var q : remove) w.setBlock(q, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         CampsiteGround.fill(w, fill);
-        Route route = new Route(wheel, right, distance, serial);
-        new Truck(w, wheel, right, front).build(route);
+        Route route = new Route(wheel, right, distance, serial, role);
+        var truck = new Truck(w, wheel, right, front);
+        if (role == Role.SCOUT) truck.lookout();
+        else truck.build(route);
+        if (role == Role.COMMANDER) {
+            var second = new Truck(w, wheel.relative(right, -7), right, front);
+            second.build(route);
+            truck.barricade();
+        }
+        if (role == Role.SIGNAL) truck.radio();
+        truck.stock(route);
         w.setBlock(cache, WBlocks.CONVOY_CACHE.get().defaultBlockState(), Block.UPDATE_CLIENTS);
         if (w.getBlockEntity(cache) instanceof ConvoyCacheEntity box) box.stock(route);
         return true;
@@ -192,12 +238,72 @@ public final class ConvoyTruckFeature extends Feature<NoneFeatureConfiguration> 
                 if (z != -3) put(-4, -1, z, Blocks.COARSE_DIRT);
                 if (z % 3 != 0) put(0, -1, z, Blocks.COARSE_DIRT);
             }
+        }
+
+        void barricade() {
+            for (int x = -10; x <= -5; x++) {
+                put(x, 0, 3, x == -6 ? Blocks.YELLOW_TERRACOTTA : Blocks.DARK_OAK_PLANKS);
+                if (x != -8) put(x, 1, 3, x % 2 == 0 ? Blocks.YELLOW_CONCRETE : Blocks.BLACK_CONCRETE);
+            }
+            put(-6, 0, 0, Blocks.SPRUCE_PLANKS);
+            put(-6, 1, 0, Blocks.SPRUCE_TRAPDOOR);
+            put(-5, 0, -3, Blocks.COBWEB);
+            put(-6, 0, -5, Blocks.COMPOSTER);
+            // White chevron identifies the lead vehicle, with no second loot roll.
+            for (int z = -6; z <= -4; z++) put(z == -5 ? -2 : -3, 4, z, Blocks.WHITE_WOOL);
+            put(0, 2, 1, Blocks.WHITE_TERRACOTTA);
+        }
+
+        void radio() {
+            for (int x = -4; x <= 0; x++) {
+                for (int z = -7; z <= -3; z++) {
+                    if (x == -4 || x == 0 || z == -3 || z == -7) {
+                        if (x == 0 && z == -4) continue;
+                        for (int h=2;h<=4;h++)
+                            put(x,h,z,h==3 && z==-6 ? Blocks.LIGHT_BLUE_STAINED_GLASS : Blocks.CYAN_TERRACOTTA);
+                    }
+                    slab(x,5,z,Blocks.WAXED_WEATHERED_CUT_COPPER_SLAB,false);
+                }
+            }
+            for (int h=5;h<=9;h++) put(-3,h,-6,Blocks.IRON_BARS);
+            for (int x=-4;x<=-2;x++) put(x,8,-6,Blocks.IRON_BARS);
+            put(-2,2,-5,Blocks.NOTE_BLOCK);
+            put(-1,2,-5,Blocks.SPRUCE_SLAB);
+            put(-1,2,-4,Blocks.AIR);
+            put(1,0,-6,Blocks.DARK_OAK_LOG);
+            put(1,1,-6,Blocks.SPRUCE_SLAB);
+        }
+
+        void lookout() {
+            for (int x=-4;x<=0;x++) {
+                for (int z=-4;z<=1;z++) {
+                    put(x,0,z,Blocks.SPRUCE_PLANKS);
+                    if (x == 0 && z == -1) continue;
+                    if (x == 0 || x == -4 || z == 1) put(x,1,z,WBlocks.WFSANDBAGS.get());
+                    if ((x == -4 || x == 0) && (z == -4 || z == 1)) {
+                        for (int h=2;h<=3;h++) put(x,h,z,Blocks.DARK_OAK_FENCE);
+                    }
+                    if (x + z != -4 || z == 1)
+                        put(x,4,z,(x+z)%3 == 0 ? Blocks.BROWN_WOOL : Blocks.GREEN_WOOL);
+                }
+            }
+            put(-3,1,-3,Blocks.SPRUCE_STAIRS);
+            put(-3,1,0,Blocks.CARTOGRAPHY_TABLE);
+            put(-1,1,-1,Blocks.SPRUCE_PLANKS);
+            put(-4,2,0,Blocks.COBWEB);
+            put(0,1,0,Blocks.YELLOW_TERRACOTTA);
+            put(0,1,-1,Blocks.SPRUCE_SLAB);
+            put(-2,0,-5,Blocks.SPRUCE_SLAB);
+        }
+
+        void stock(Route route) {
             BlockPos locker = at(-1, 2, -1);
             level.setBlock(locker, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, right), Block.UPDATE_CLIENTS);
             if (level.getBlockEntity(locker) instanceof BarrelBlockEntity barrel) {
                 barrel.setItem(11, route.paper(true));
                 barrel.setItem(13, new ItemStack(WItems.METAL_DETECTOR.get()));
                 barrel.setItem(15, new ItemStack(WItems.ENTRENCHING_TOOL.get()));
+                if (route.role() == Role.SIGNAL) barrel.setItem(22, new ItemStack(WItems.FIELD_RADIO.get()));
             }
         }
     }

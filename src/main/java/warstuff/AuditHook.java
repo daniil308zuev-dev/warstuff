@@ -164,6 +164,7 @@ public final class AuditHook {
     private static final int SMOKE_TICKS = 80;
     private static final int TEST_Y = 150;
     private static final List<String> ADVANCEMENT_IDS = List.of(
+            "convoy_read", "convoy_found", "convoy_tags",
             "root", "armor_first", "armor_forest", "armor_desert", "armor_snow", "armor_all", "gas_mask",
             "knife_first", "knives_all", "knife_kill", "knife_throw", "knife_throw_kill",
             "medkit_any", "medkit_big", "medkit_bandage", "mre", "canteen",
@@ -175,6 +176,8 @@ public final class AuditHook {
             "fortify", "camouflage", "light", "engineer", "carbon",
             "recon_read", "recon_archive", "recon_map", "recon_intercept", "recon_first", "recon_all");
     private static final List<String> ADVANCEMENT_EVENTS = List.of(
+            "convoy_read", "convoy_found", "convoy_tag:driver", "convoy_tag:commander",
+            "convoy_tag:signal", "convoy_tag:scout",
             "recon_read", "recon_read:worder", "recon_read:wsignallog", "recon_read:wpatrolroute",
             "recon_read:wflightlog", "recon_read:wclassified", "recon_assembled", "recon_intercept",
             "recon_visit", "recon_visit:camp", "recon_visit:bunker", "recon_visit:medical",
@@ -189,6 +192,8 @@ public final class AuditHook {
             "mine_defused", "mine_triggered", "knife_kill", "knife_thrown", "knife_thrown_kill",
             "signal_flare", "airdrop_opened", "ruins_looted", "light_toggled");
     private static final List<String> FIRED_EVENTS = List.of(
+            "convoy_read", "convoy_found", "convoy_tag:driver", "convoy_tag:commander",
+            "convoy_tag:signal", "convoy_tag:scout",
             "recon_read", "recon_read:worder", "recon_assembled",
             "camp_built", "camp_built:small_tent", "camp_built:big_tent",
             "camp_folded", "camp_looted", "bunker_found", "bunker_looted",
@@ -288,8 +293,8 @@ public final class AuditHook {
         checkGrenadeTiers();
         checkDeploySounds();
         checkFlashbang();
-        checkAdvancements();
         checkConvoy();
+        checkAdvancements();
     }
 
     /**
@@ -1205,17 +1210,21 @@ public final class AuditHook {
         boolean blocked = true, loot = true, scan = true, saved = true, broken = true;
         int placed = 0;
         boolean visits = false;
+        boolean roles = true;
+        var collector = new ConvoyVisitor("Collector", origin);
+        int index = 0;
         for (Direction dir : Direction.Plane.HORIZONTAL) {
-            clearBox(origin, -22, 22, 0, 6, -22, 22);
+            var role = warstuff.item.ConvoyLog.Role.values()[index++];
+            clearBox(origin, -22, 22, 0, 10, -22, 22);
             for (BlockPos p : BlockPos.betweenClosed(origin.offset(-22, -4, -22), origin.offset(22, -1, 22))) {
                 level.setBlock(p, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
             var hole = origin.relative(dir, 7);
             level.setBlock(hole, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
-            blocked &= !warstuff.worldgen.ConvoyTruckFeature.attempt(level, origin, dir)
+            blocked &= !warstuff.worldgen.ConvoyTruckFeature.attempt(level, origin, dir, role)
                     && level.isEmptyBlock(origin) && level.getBlockState(hole).is(Blocks.WATER);
             level.setBlock(hole, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-            if (!warstuff.worldgen.ConvoyTruckFeature.attempt(level, origin, dir)) continue;
+            if (!warstuff.worldgen.ConvoyTruckFeature.attempt(level, origin, dir, role)) continue;
             var locker = origin.relative(dir, -1).relative(dir.getCounterClockWise(), -1).above(2);
             if (!(level.getBlockEntity(locker) instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity barrel)) continue;
             int serial = warstuff.worldgen.ConvoyRoute.serial(level.getSeed(), origin.getX(), origin.getZ());
@@ -1229,6 +1238,18 @@ public final class AuditHook {
             for (int i = 0; i < radii.length; i++) {
                 scan &= warstuff.item.MetalDetector.scan(level, target.relative(dir, -radii[i]).atY(origin.getY())) == i;
             }
+            var badge = box.getItem(13);
+            collector.setItemInHand(InteractionHand.MAIN_HAND, badge.copy());
+            collector.getMainHandItem().use(level, collector, InteractionHand.MAIN_HAND);
+            roles &= box.route().role() == role && switch (role) {
+                case DRIVER -> box.getItem(16).is(WItems.WATER_CANTEEN_FULL.get());
+                case COMMANDER -> box.getItem(16).is(Items.IRON_INGOT)
+                        && level.getBlockState(origin.relative(dir, -7)).is(Blocks.BLACK_CONCRETE);
+                case SIGNAL -> box.getItem(16).is(Items.COPPER_INGOT) && box.getItem(15).is(Items.REDSTONE)
+                        && barrel.getItem(22).is(WItems.FIELD_RADIO.get());
+                case SCOUT -> box.getItem(16).is(Items.SPYGLASS)
+                        && level.getBlockState(origin.above()).is(Blocks.YELLOW_TERRACOTTA);
+            };
             if (placed == 1) visits = checkVisits(target, box);
             else box.removeItemNoUpdate(13);
             var nbt = box.saveWithoutMetadata(level.registryAccess());
@@ -1243,6 +1264,7 @@ public final class AuditHook {
                     && warstuff.item.MetalDetector.scan(level, target) == 0;
         }
         System.out.println("WARSTUFF-AUDIT smoke convoy_visitors " + visits);
+        System.out.println("WARSTUFF-AUDIT smoke convoy_roles " + (roles && placed == 4));
         System.out.println("WARSTUFF-AUDIT smoke convoy " + (placed == 4 && blocked && loot && scan && saved && broken)
                 + " (placed=" + placed + ",blocked=" + blocked + ",loot=" + loot + ",scan=" + scan
                 + ",saved=" + saved + ",broken=" + broken + ")");

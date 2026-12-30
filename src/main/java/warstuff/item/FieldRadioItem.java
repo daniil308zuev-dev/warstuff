@@ -39,6 +39,13 @@ public final class FieldRadioItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
         player.getCooldowns().addCooldown(this, MAX_COOLDOWN);
+        if (player instanceof net.minecraft.server.level.ServerPlayer sp
+                && ConvoyLog.relay(sp, player.getItemInHand(hand == InteractionHand.MAIN_HAND
+                        ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND))) {
+            sp.playNotifySound(WSounds.RADIO_STATIC.get(), SoundSource.PLAYERS, .36F, 1F);
+            sp.playNotifySound(WSounds.RADIO_PING.get(), SoundSource.PLAYERS, .5F, 1.3F);
+            return InteractionResultHolder.consume(stack);
+        }
         BlockPos origin = player.blockPosition();
         BlockPos target = ComplexSignals.nearest(server, origin);
         Reading reading = target == null ? new Reading(0, 0) : measure(origin, target);

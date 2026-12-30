@@ -1,0 +1,49 @@
+{
+  "criteria": {
+    "driver": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "convoy_tag",
+        "detail": "driver"
+      }
+    },
+    "commander": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "convoy_tag",
+        "detail": "commander"
+      }
+    },
+    "signal": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "convoy_tag",
+        "detail": "signal"
+      }
+    },
+    "scout": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "convoy_tag",
+        "detail": "scout"
+      }
+    }
+  },
+  "parent": "warstuff:convoy_found",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:driver_tag"
+    },
+    "title": {
+      "translate": "advancements.warstuff.convoy_tags.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.convoy_tags.description"
+    },
+    "frame": "goal"
+  },
+  "rewards": {
+    "experience": 30
+  }
+}

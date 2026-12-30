@@ -70,5 +70,7 @@ class ConvoyTest(unittest.TestCase):
             self.assertEqual(tag["values"].count("warstuff:"+name), 1)
         for lang in ("en_us", "ru_ru"):
             labels = json.loads((RES/f"assets/warstuff/lang/{lang}.json").read_text("utf-8"))
-            for key in ("story.0", "story.1", "driver"):
-                self.assertEqual(labels["convoy.warstuff."+key].count("%s"), 1)
+            self.assertEqual(labels["convoy.warstuff.relay"].count("%s"), 2)
+            for role in ("driver", "commander", "signal", "scout"):
+                for suffix in ("", ".story.0", ".story.1"):
+                    self.assertEqual(labels[f"convoy.warstuff.{role}{suffix}"].count("%s"), 1)

@@ -1,0 +1,27 @@
+{
+  "criteria": {
+    "convoy_read": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "convoy_read"
+      }
+    }
+  },
+  "parent": "warstuff:root",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:convoy_log"
+    },
+    "title": {
+      "translate": "advancements.warstuff.convoy_read.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.convoy_read.description"
+    },
+    "frame": "task"
+  },
+  "rewards": {
+    "experience": 5
+  }
+}

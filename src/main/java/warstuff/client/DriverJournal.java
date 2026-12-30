@@ -11,17 +11,19 @@ public final class DriverJournal extends Screen {
     private static final int INK = 0xff392f22, RUST = 0xff9b3925, CANVAS = 0xff384838;
     private final Component story, driver;
     private final int distance;
+    private final String role;
 
-    private DriverJournal(int serial, int distance) {
+    private DriverJournal(int serial, int distance, String role) {
         super(Component.translatable("item.warstuff.convoy_log"));
-        driver = Component.translatable("convoy.warstuff.driver", String.format(Locale.ROOT, "%03d", serial));
-        story = Component.translatable("convoy.warstuff.story." + (serial & 1), distance);
+        driver = Component.translatable("convoy.warstuff." + role, String.format(Locale.ROOT, "%03d", serial));
+        story = Component.translatable("convoy.warstuff." + role + ".story." + (serial & 1), distance);
         this.distance = distance;
+        this.role = role;
     }
 
-    public static void show(int serial, int distance) {
+    public static void show(int serial, int distance, String role) {
         var mc = Minecraft.getInstance();
-        if (mc.player != null && mc.screen == null) mc.setScreen(new DriverJournal(serial, distance));
+        if (mc.player != null && mc.screen == null) mc.setScreen(new DriverJournal(serial, distance, role));
     }
 
     @Override public boolean isPauseScreen() { return false; }
@@ -51,6 +53,26 @@ public final class DriverJournal extends Screen {
         }
         g.fill(11,131,288,132,INK);
         g.drawString(font,driver,14,139,RUST,false);
+        if ("scout".equals(role)) {
+            g.fill(194,48,233,103,INK);
+            g.fill(198,52,229,103,CANVAS);
+            for (int i=55;i<=94;i+=8) {
+                g.fill(194,i,198,i+6,0xff8d7756);
+                g.fill(229,i,233,i+6,0xff8d7756);
+            }
+            g.fill(227,52,234,59,0xffefbc39);
+            g.fill(204,81,213,91,INK);
+            g.fill(207,84,210,88,0xffecd39e);
+        } else {
+            drawVehicle(g);
+        }
+        for (int i=236;i<=277;i+=6) g.fill(i,54,i+4,56,RUST);
+        for (int i=0;i<6;i++) g.fill(281-i,54-i,283-i,56+i,RUST);
+        g.drawCenteredString(font,Integer.toString(distance),258,39,RUST);
+        pose.popPose();
+    }
+
+    private void drawVehicle(GuiGraphics g) {
         // Cab, split windshield, canvas bed and three pairs of tyres.
         g.fill(198,45,229,117,INK);
         g.fill(201,48,226,66,CANVAS);
@@ -62,10 +84,17 @@ public final class DriverJournal extends Screen {
             g.fill(194,i,199,i+9,INK);
             g.fill(228,i,233,i+9,INK);
         }
+        if ("signal".equals(role)) {
+            g.fill(201,69,226,114,0xff596a5c);
+            g.fill(212,77,215,105,INK);
+            g.fill(204,81,223,84,INK);
+            g.fill(207,88,220,91,INK);
+        } else if ("commander".equals(role)) {
+            for (int n=0;n<10;n++) {
+                g.fill(205+n,82+n,207+n,86+n,0xfff8ecd3);
+                g.fill(205+n,100-n,207+n,104-n,0xfff8ecd3);
+            }
+        }
         g.fill(227,50,234,61,RUST);
-        for (int i=236;i<=277;i+=6) g.fill(i,54,i+4,56,RUST);
-        for (int i=0;i<6;i++) g.fill(281-i,54-i,283-i,56+i,RUST);
-        g.drawCenteredString(font,Integer.toString(distance),258,39,RUST);
-        pose.popPose();
     }
 }

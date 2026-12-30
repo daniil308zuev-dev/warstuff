@@ -284,15 +284,19 @@ public final class ReconMapView {
             x = anchor.x();
             y = anchor.y();
             int len = Math.max(Math.abs(tx-x),Math.abs(ty-y));
-            for (int n = 0; n < len; n++) {
+            for (int n = 0; n < len - 5; n++) {
                 strip(pose,buffers,tx+(x-tx)*n/len,ty+(y-ty)*n/len,1,light,0xff493a21);
             }
             String[] glyph = found ? CACHE_SIGN : TRUCK_SIGN;
             for (int row = 0; row < glyph.length; row++) {
-                strip(pose, buffers, x-5, y-5+row, 11, light, found ? 0xff225043 : 0xff8c391c);
-                for (int col = 0; col < 9; col++) {
-                    if (glyph[row].charAt(col) == '#')
-                        strip(pose, buffers, x-4+col, y-5+row, 1, light, 0xffffedbf);
+                // Avoid coplanar quads. Render each run of ink or paper once.
+                String pixels = "." + glyph[row] + ".";
+                for (int col = 0; col < pixels.length();) {
+                    int end = col + 1;
+                    while (end < pixels.length() && pixels.charAt(end) == pixels.charAt(col)) end++;
+                    int color = pixels.charAt(col) == '#' ? 0xffffedbf : found ? 0xff225043 : 0xff8c391c;
+                    strip(pose, buffers, x-5+col, y-5+row, end-col, light, color);
+                    col = end;
                 }
             }
         }

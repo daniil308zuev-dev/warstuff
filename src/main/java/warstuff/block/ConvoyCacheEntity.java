@@ -29,7 +29,14 @@ public final class ConvoyCacheEntity extends BaseContainerBlockEntity implements
         route = origin;
         setItem(13, route.paper(false));
         setItem(10, new ItemStack(WItems.MRE.get(), 2 + route.serial() % 3));
-        setItem(16, new ItemStack(WItems.WATER_CANTEEN_FULL.get()));
+        setItem(16, switch (route.role()) {
+            case DRIVER -> new ItemStack(WItems.WATER_CANTEEN_FULL.get());
+            case COMMANDER -> new ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 3);
+            case SIGNAL -> new ItemStack(net.minecraft.world.item.Items.COPPER_INGOT, 4);
+            case SCOUT -> new ItemStack(net.minecraft.world.item.Items.SPYGLASS);
+        });
+        if (route.role() == warstuff.item.ConvoyLog.Role.SIGNAL) setItem(15, new ItemStack(net.minecraft.world.item.Items.REDSTONE, 3));
+        if (route.role() == warstuff.item.ConvoyLog.Role.COMMANDER) setItem(11, new ItemStack(WItems.EMERGENCY_BANDAGE.get(), 2));
     }
 
     @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider provider) {

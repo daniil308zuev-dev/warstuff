@@ -41,7 +41,10 @@ public final class ConvoyCache extends Block implements EntityBlock {
             }
             if (sp.openMenu(box).isEmpty()) return InteractionResult.FAIL;
             if (!state.getValue(OPEN)) level.setBlockAndUpdate(pos, state.setValue(OPEN, true));
-            if (box.route() != null) ConvoyLog.record(sp, box.route(), pos);
+            if (box.route() != null) {
+                ConvoyLog.record(sp, box.route(), pos);
+                warstuff.registry.WTriggers.fire(sp, "convoy_found");
+            }
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
     }
