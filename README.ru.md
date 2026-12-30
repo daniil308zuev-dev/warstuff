@@ -1,6 +1,6 @@
 <img src="docs/images/warstuff.png" alt="WarStuff • Minecraft 1.21.1 • NeoForge" width="100%">
 
-<p align="center"><b><a href="https://github.com/daniil308zuev-dev/warstuff/releases/download/v3.8.1/warstuff-3.8.1.jar">Скачать 3.8.1</a> · <a href="https://github.com/daniil308zuev-dev/warstuff/releases/download/v3.8.1/WarStuff-3.8.1-Trailer.mp4">Трейлер · 38 с</a> · <a href="https://github.com/daniil308zuev-dev/warstuff/releases/download/v3.8.1/WarStuff-3.8.1-Vertical.mp4">Вертикальное видео</a></b></p>
+<p align="center"><b><a href="https://github.com/daniil308zuev-dev/warstuff/releases/download/v3.8.1/warstuff-3.8.1.jar">Скачать 3.8.1</a> · <a href="https://www.youtube.com/watch?v=ZD6cpG1H_k8">Трейлер на YouTube · 38 с</a> · <a href="https://github.com/daniil308zuev-dev/warstuff/releases/download/v3.8.1/WarStuff-3.8.1-Vertical.mp4">Вертикальное видео</a></b></p>
 
 <p align="center"><b><a href="https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/files/all">Файлы на CurseForge</a> · <a href="#установка">Установка</a> · <a href="#три-листа-одна-карта">Как собрать карту</a> · <a href="https://github.com/daniil308zuev-dev/warstuff/issues">Идеи и отзывы</a></b></p>
 

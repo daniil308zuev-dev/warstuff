@@ -1,6 +1,6 @@
 <img src="docs/images/warstuff.png" alt="WarStuff • Minecraft 1.21.1 • NeoForge" width="100%">
 
-<p align="center"><b><a href="https://github.com/daniil308zuev-dev/warstuff/releases/download/v3.8.1/warstuff-3.8.1.jar">Download 3.8.1</a> · <a href="https://github.com/daniil308zuev-dev/warstuff/releases/download/v3.8.1/WarStuff-3.8.1-Trailer.mp4">Trailer · 38 s</a> · <a href="https://github.com/daniil308zuev-dev/warstuff/releases/download/v3.8.1/WarStuff-3.8.1-Vertical.mp4">Vertical trailer</a></b></p>
+<p align="center"><b><a href="https://github.com/daniil308zuev-dev/warstuff/releases/download/v3.8.1/warstuff-3.8.1.jar">Download 3.8.1</a> · <a href="https://www.youtube.com/watch?v=ZD6cpG1H_k8">Watch on YouTube · 38 s</a> · <a href="https://github.com/daniil308zuev-dev/warstuff/releases/download/v3.8.1/WarStuff-3.8.1-Vertical.mp4">Vertical trailer</a></b></p>
 
 <p align="center"><b><a href="https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod/files/all">Files on CurseForge</a> · <a href="#installation">Installation</a> · <a href="docs/FIELD-GUIDE.md">Field guide</a> · <a href="https://github.com/daniil308zuev-dev/warstuff/issues">Ideas and feedback</a></b></p>
 
