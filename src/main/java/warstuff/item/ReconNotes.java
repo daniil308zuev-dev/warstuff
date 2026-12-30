@@ -36,6 +36,13 @@ public final class ReconNotes {
         // Номера сохраняются на картах. Новые типы добавляем в конец.
         CAMP, BUNKER, MEDICAL, SUPPLY, WRECK, CHECKPOINT, BASE, TOWER, COMPLEX, PIN, SIGHT, DROP;
 
+        public boolean countsForRecon() {
+            return switch (this) {
+                case CAMP, BUNKER, MEDICAL, SUPPLY, WRECK, CHECKPOINT, BASE, TOWER, COMPLEX -> true;
+                default -> false;
+            };
+        }
+
         public boolean isManual() {
             return this == PIN || this == SIGHT;
         }

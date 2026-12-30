@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "warstuff:block/convoy_cache_opened",
+    "bottom": "warstuff:block/convoy_cache",
+    "top": "warstuff:block/convoy_cache_opened_top"
+  }
+}

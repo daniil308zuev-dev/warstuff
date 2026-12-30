@@ -59,6 +59,9 @@ public abstract class SiteFeature extends Feature<NoneFeatureConfiguration> {
         if (current != null) {
             current.record(this, pos, result);
         }
+        if (result != Result.OK && SiteLayout.allowsTruck(selected)) {
+            return ConvoyTruckFeature.fallback(region, start);
+        }
         return result == Result.OK;
     }
 

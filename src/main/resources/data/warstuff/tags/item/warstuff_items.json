@@ -1,5 +1,9 @@
 {
   "values": [
+    "warstuff:convoy_log",
+    "warstuff:driver_tag",
+    "warstuff:entrenching_tool",
+    "warstuff:metal_detector",
     "warstuff:dcamo",
     "warstuff:dcamonet",
     "warstuff:desert_backpack",

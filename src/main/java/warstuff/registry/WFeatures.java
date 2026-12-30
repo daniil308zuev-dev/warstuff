@@ -44,6 +44,9 @@ public final class WFeatures {
     public static final DeferredHolder<Feature<?>, UndergroundComplexFeature> UNDERGROUND_COMPLEX =
             FEATURES.register("underground_complex", () -> new UndergroundComplexFeature(NoneFeatureConfiguration.CODEC));
 
+    public static final DeferredHolder<Feature<?>, warstuff.worldgen.ConvoyTruckFeature> CONVOY_TRUCK =
+            FEATURES.register("convoy_truck", warstuff.worldgen.ConvoyTruckFeature::new);
+
     private WFeatures() {
     }
 }

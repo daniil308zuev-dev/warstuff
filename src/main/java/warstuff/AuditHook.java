@@ -289,6 +289,7 @@ public final class AuditHook {
         checkDeploySounds();
         checkFlashbang();
         checkAdvancements();
+        checkConvoy();
     }
 
     /**
@@ -1143,6 +1144,108 @@ public final class AuditHook {
                 + ", sandbags=" + sandbags + ", nets=" + nets + ", cobwebs=" + cobwebs
                 + ", campfire=" + campfire + "), chest=" + chest + ", filled=" + filled + ", loot=" + loot
                 + ", opened=" + opened + ", flareLoot=" + foundFlare + ", noFlareRecipe=" + noFlareRecipe + ")");
+    }
+
+    /** FakePlayer normally refuses every menu. Keep real server slots and skip only the network window. */
+    private static final class ConvoyVisitor extends FakePlayer {
+        ConvoyVisitor(String name, BlockPos target) {
+            super(AuditHook.level, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), name));
+            setPos(target.getX()+.5, target.getY()+1, target.getZ()+.5);
+        }
+
+        @Override
+        public java.util.OptionalInt openMenu(net.minecraft.world.MenuProvider provider,
+                java.util.function.Consumer<net.minecraft.network.RegistryFriendlyByteBuf> extra) {
+            var menu = provider.createMenu(1, getInventory(), this);
+            if (menu == null) return java.util.OptionalInt.empty();
+            containerMenu = menu;
+            return java.util.OptionalInt.of(1);
+        }
+    }
+
+    private static boolean checkVisits(BlockPos target, warstuff.block.ConvoyCacheEntity box) {
+        var a = new ConvoyVisitor("ScoutA", target);
+        var b = new ConvoyVisitor("ScoutB", target);
+        var hit = new net.minecraft.world.phys.BlockHitResult(target.getCenter(), Direction.UP, target, false);
+        var diary = box.route().paper(true);
+        a.setItemInHand(InteractionHand.MAIN_HAND, diary);
+        diary.use(level, a, InteractionHand.MAIN_HAND);
+        var map = new ItemStack(WItems.RECON_MAP.get());
+        a.setItemInHand(InteractionHand.OFF_HAND, map);
+        warstuff.item.ConvoyLog.transfer(a, map);
+        diary.use(level, a, InteractionHand.MAIN_HAND);
+        String key = Long.toString(box.route().wheel().asLong());
+        var hints = warstuff.item.ConvoyLog.routes(map);
+        boolean ok = hints.size() == 1 && hints.contains(key) && !hints.getCompound(key).contains("Found")
+                && ReconIntel.progress(map) == 0;
+        ok &= box.getBlockState().useWithoutItem(level, a, hit) == net.minecraft.world.InteractionResult.FAIL;
+        ok &= !box.getBlockState().getValue(warstuff.block.ConvoyCache.OPEN);
+        for (int i=1; i<=1+box.route().serial()%2; i++)
+            level.setBlock(target.above(i), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        ok &= box.getBlockState().useWithoutItem(level, a, hit).consumesAction();
+        ok &= box.getBlockState().useWithoutItem(level, b, hit).consumesAction();
+        if (!(a.containerMenu instanceof net.minecraft.world.inventory.ChestMenu)
+                || !(b.containerMenu instanceof net.minecraft.world.inventory.ChestMenu)) return false;
+        var tag = a.containerMenu.getSlot(13).remove(1);
+        ok &= tag.is(WItems.DOG_TAG.get()) && b.containerMenu.getSlot(13).remove(1).isEmpty();
+        var later = new ItemStack(WItems.RECON_MAP.get());
+        warstuff.item.ConvoyLog.transfer(b, later);
+        for (var m : List.of(map, later)) {
+            var t = warstuff.item.ConvoyLog.routes(m).getCompound(key);
+            ok &= t.contains("Found") && t.getLong("Found") == target.asLong() && ReconIntel.progress(m) == 0;
+        }
+        a.containerMenu.removed(a);
+        b.containerMenu.removed(b);
+        return ok;
+    }
+
+    private static void checkConvoy() {
+        var origin = landFixture(230, -150);
+        forceChunks(origin.offset(-23, 0, -23), origin.offset(23, 0, 23));
+        boolean blocked = true, loot = true, scan = true, saved = true, broken = true;
+        int placed = 0;
+        boolean visits = false;
+        for (Direction dir : Direction.Plane.HORIZONTAL) {
+            clearBox(origin, -22, 22, 0, 6, -22, 22);
+            for (BlockPos p : BlockPos.betweenClosed(origin.offset(-22, -4, -22), origin.offset(22, -1, 22))) {
+                level.setBlock(p, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+            var hole = origin.relative(dir, 7);
+            level.setBlock(hole, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
+            blocked &= !warstuff.worldgen.ConvoyTruckFeature.attempt(level, origin, dir)
+                    && level.isEmptyBlock(origin) && level.getBlockState(hole).is(Blocks.WATER);
+            level.setBlock(hole, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            if (!warstuff.worldgen.ConvoyTruckFeature.attempt(level, origin, dir)) continue;
+            var locker = origin.relative(dir, -1).relative(dir.getCounterClockWise(), -1).above(2);
+            if (!(level.getBlockEntity(locker) instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity barrel)) continue;
+            int serial = warstuff.worldgen.ConvoyRoute.serial(level.getSeed(), origin.getX(), origin.getZ());
+            var target = origin.relative(dir, 12 + serial % 9).below(2 + serial % 2);
+            if (!(level.getBlockEntity(target) instanceof warstuff.block.ConvoyCacheEntity box) || box.route() == null) continue;
+            placed++;
+            loot &= ItemStack.matches(barrel.getItem(11), box.route().paper(true))
+                    && barrel.getItem(13).is(WItems.METAL_DETECTOR.get()) && barrel.getItem(15).is(WItems.ENTRENCHING_TOOL.get())
+                    && ItemStack.matches(box.getItem(13), box.route().paper(false)) && box.route().right() == dir;
+            int[] radii = {13, 12, 6, 2, 0};
+            for (int i = 0; i < radii.length; i++) {
+                scan &= warstuff.item.MetalDetector.scan(level, target.relative(dir, -radii[i]).atY(origin.getY())) == i;
+            }
+            if (placed == 1) visits = checkVisits(target, box);
+            else box.removeItemNoUpdate(13);
+            var nbt = box.saveWithoutMetadata(level.registryAccess());
+            var copy = new warstuff.block.ConvoyCacheEntity(target, box.getBlockState());
+            copy.loadWithComponents(nbt, level.registryAccess());
+            copy.stock(box.route());
+            saved &= copy.route().equals(box.route()) && copy.getItem(13).isEmpty() && copy.getItem(10).is(WItems.MRE.get());
+            level.setBlockAndUpdate(target, box.getBlockState().setValue(warstuff.block.ConvoyCache.OPEN, true));
+            scan &= warstuff.item.MetalDetector.scan(level, target) == 0 && box.getItem(13).isEmpty();
+            level.destroyBlock(target, true);
+            broken &= warstuff.worldgen.ConvoyHistory.get(level).destroyed(origin.asLong())
+                    && warstuff.item.MetalDetector.scan(level, target) == 0;
+        }
+        System.out.println("WARSTUFF-AUDIT smoke convoy_visitors " + visits);
+        System.out.println("WARSTUFF-AUDIT smoke convoy " + (placed == 4 && blocked && loot && scan && saved && broken)
+                + " (placed=" + placed + ",blocked=" + blocked + ",loot=" + loot + ",scan=" + scan
+                + ",saved=" + saved + ",broken=" + broken + ")");
     }
 
     private static void checkFieldMedicalPost() {

@@ -22,6 +22,10 @@ public final class WBlockEntities {
             BLOCK_ENTITIES.register("backpack", () -> BlockEntityType.Builder.of(BackpackBlockEntity::new,
                     WBlocks.FOREST_PACK.get(), WBlocks.DESERT_PACK.get(), WBlocks.SNOW_PACK.get()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<warstuff.block.ConvoyCacheEntity>> CONVOY_CACHE =
+            BLOCK_ENTITIES.register("convoy_cache", () -> BlockEntityType.Builder.of(
+                    warstuff.block.ConvoyCacheEntity::new, WBlocks.CONVOY_CACHE.get()).build(null));
+
     private WBlockEntities() {
     }
 }

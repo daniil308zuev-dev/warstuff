@@ -13,6 +13,20 @@ final class SiteLayout {
 
     private SiteLayout() {}
 
+    // Only this parity group is eligible. The nearest other slot in the same
+    // group is at least 68 chunks away, even across independently shifted rows.
+    static boolean allowsTruck(String type) {
+        return "military_base".equals(type) || "radio_tower".equals(type) || "underground_complex".equals(type);
+    }
+
+    static int wheelOffset(int step) {
+        return switch (step & 3) { case 0 -> -3; case 1 -> 1; case 2 -> -7; default -> -1; };
+    }
+
+    static int lateralOffset(int step) {
+        return switch (step >> 2) { case 0 -> 0; case 1 -> -6; case 2 -> 6; default -> 3; };
+    }
+
     static String selectType(long seed, int chunkX, int chunkZ) {
         // Фаза по Z общая для мира, по X общая для ряда. Ближайшие края чанков
         // разделены 34×16−15 = 529 блоками, для одной группы 68×16−15 = 1073.

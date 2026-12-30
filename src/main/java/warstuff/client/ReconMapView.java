@@ -247,6 +247,64 @@ public final class ReconMapView {
         }
     }
 
+    private static boolean hideFound;
+
+    private static void convoyMarks(PoseStack pose, MultiBufferSource buffers, ReconPaper p,
+                                    ItemStack stack, int light, List<Icon> existing) {
+        var routes = warstuff.item.ConvoyLog.routes(stack);
+        if (routes.isEmpty()) return;
+        List<Icon> occupied = new ArrayList<>(existing);
+        for (String key : routes.getAllKeys()) {
+            var tag = routes.getCompound(key);
+            boolean found = tag.contains("Found");
+            if (found && hideFound) continue;
+            var route = warstuff.item.ConvoyLog.Route.load(tag);
+            var point = found ? net.minecraft.core.BlockPos.of(tag.getLong("Found")) : route.wheel();
+            int x = p.px(point.getX()), y = p.py(point.getZ());
+            int radius = 48 / p.scale;
+            if (x < ReconPaper.LEFT - radius || x >= ReconPaper.RIGHT + radius
+                    || y < ReconPaper.TOP - radius || y >= ReconPaper.BOTTOM + radius) continue;
+            if (!found && p.scale < 3) {
+                int dx = route.right().getStepX(), dz = route.right().getStepZ();
+                for (int i = -radius; i <= radius; i++) {
+                    for (int j = -radius; j <= radius; j++) {
+                        int a = dx*i + dz*j, b = dx*j - dz*i;
+                        int d = i*i + j*j;
+                        if (a < 0 || d > radius*radius || 3*b*b > a*a || !ReconPaper.inside(x+i, y+j)) continue;
+                        boolean edge = d >= (radius-1)*(radius-1) || a - Math.abs(b)*1.732 < 2;
+                        if (edge || (i+j)%5 == 0)
+                            strip(pose, buffers, x+i, y+j, 1, light, edge ? 0xff973b20 : 0xb0ca611e);
+                    }
+                }
+            }
+            if (!ReconPaper.inside(x,y)) continue;
+            int tx = x, ty = y;
+            Icon anchor = position(occupied, null, tx, ty);
+            occupied.add(anchor);
+            x = anchor.x();
+            y = anchor.y();
+            int len = Math.max(Math.abs(tx-x),Math.abs(ty-y));
+            for (int n = 0; n < len; n++) {
+                strip(pose,buffers,tx+(x-tx)*n/len,ty+(y-ty)*n/len,1,light,0xff493a21);
+            }
+            String[] glyph = found ? CACHE_SIGN : TRUCK_SIGN;
+            for (int row = 0; row < glyph.length; row++) {
+                strip(pose, buffers, x-5, y-5+row, 11, light, found ? 0xff225043 : 0xff8c391c);
+                for (int col = 0; col < 9; col++) {
+                    if (glyph[row].charAt(col) == '#')
+                        strip(pose, buffers, x-4+col, y-5+row, 1, light, 0xffffedbf);
+                }
+            }
+        }
+    }
+
+    private static final String[] TRUCK_SIGN = {
+            ".........",".........","#####....","#####.##.","#####.#.#",
+            "#########","#########",".##...##.",".##...##.",".........","........."};
+    private static final String[] CACHE_SIGN = {
+            ".........",".........","#########","#.......#","#########",
+            "#...#...#","#.......#","#.......#","#########",".........","........."};
+
     private static void draw(PoseStack pose, MultiBufferSource buffers, ReconPaper p, LocalPlayer player,
                              ItemStack stack, int light, int mx, int my, boolean gui) {
         pose.pushPose();
@@ -264,6 +322,8 @@ public final class ReconMapView {
         var reports = ReconIntel.read(stack);
         drawn.keySet().removeIf(k -> k instanceof Lead lead && !reports.contains(lead));
         leads(pose, buffers, p, reports, player.tickCount, light);
+        var marks = layout(p, stack);
+        convoyMarks(pose, buffers, p, stack, light, marks);
         pose.translate(0, 0, layer);
         String coords = "X " + player.getBlockX() + "   Z " + player.getBlockZ();
         float coordScale = Math.min(1F, 96F / Minecraft.getInstance().font.width(coords));
@@ -275,7 +335,6 @@ public final class ReconMapView {
         label(pose, buffers, ReconIntel.progress(stack) + "/9", 246, 12, ReconPaper.RED, light);
         label(pose, buffers, String.format(Locale.ROOT,"%03d°", heading), 272, 12, ReconPaper.RED, light);
         label(pose, buffers, (p.scale * 32) + " " + tr("unit"), 114, 187, ink, light);
-        var marks = layout(p, stack);
         // Выноска сохраняет точное место цели, если два условных знака пришлось разнести.
         for (var icon : marks) {
             int x = p.px(icon.mark().x()), y = p.py(icon.mark().z());
@@ -353,23 +412,27 @@ public final class ReconMapView {
         for (var mark : ReconNotes.read(map)) {
             int x = paper.px(mark.x()), y = paper.py(mark.z());
             if (!ReconPaper.inside(x, y)) continue;
-            int sx = Mth.clamp(x, ReconPaper.LEFT + 8, ReconPaper.RIGHT - 8);
-            int sy = Mth.clamp(y, ReconPaper.TOP + 8, ReconPaper.BOTTOM - 8);
-            int best = Integer.MAX_VALUE;
-            int ax = sx, ay = sy;
-            for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) {
-                int u = sx + 16 * i, v = sy + 16 * j;
-                int cost = i*i + j*j;
-                if (cost >= best || u < 24 || u > 296 || v < 36 || v > 172
-                        || (u > 256 && v < 76) || Math.hypot(u - ReconPaper.CX, v - ReconPaper.CZ) < 16) continue;
-                if (icons.stream().anyMatch(sign -> Math.abs(sign.x() - u) < 16 && Math.abs(sign.y() - v) < 16)) continue;
-                best = cost;
-                ax = u;
-                ay = v;
-            }
-            icons.add(new Icon(mark, ax, ay));
+            icons.add(position(icons, mark, x, y));
         }
         return icons;
+    }
+
+    private static Icon position(List<Icon> icons, ReconNotes.Mark mark, int x, int y) {
+        int sx = Mth.clamp(x, ReconPaper.LEFT + 8, ReconPaper.RIGHT - 8);
+        int sy = Mth.clamp(y, ReconPaper.TOP + 8, ReconPaper.BOTTOM - 8);
+        int best = Integer.MAX_VALUE;
+        int ax = sx, ay = sy;
+        for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) {
+            int u = sx + 16 * i, v = sy + 16 * j;
+            int cost = i*i + j*j;
+            if (cost >= best || u < 24 || u > 296 || v < 36 || v > 172
+                    || (u > 256 && v < 76) || Math.hypot(u - ReconPaper.CX, v - ReconPaper.CZ) < 16) continue;
+            if (icons.stream().anyMatch(sign -> Math.abs(sign.x() - u) < 16 && Math.abs(sign.y() - v) < 16)) continue;
+            best = cost;
+            ax = u;
+            ay = v;
+        }
+        return new Icon(mark, ax, ay);
     }
 
     private static ReconNotes.Mark nearest(List<Icon> icons, double x, double y, boolean manual) {
@@ -426,6 +489,15 @@ public final class ReconMapView {
         }
 
         @Override public boolean isPauseScreen() { return false; }
+
+        @Override
+        public boolean keyPressed(int key, int scanCode, int modifiers) {
+            if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_H) {
+                hideFound = !hideFound;
+                return true;
+            }
+            return super.keyPressed(key, scanCode, modifiers);
+        }
 
         @Override
         public void tick() {

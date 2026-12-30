@@ -55,6 +55,10 @@ public final class ClientSetup {
 
     @SubscribeEvent
     public static void registerCaseProperty(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> ItemProperties.register(WItems.METAL_DETECTOR.get(),
+                ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "signal"),
+                (stack, level, entity, seed) -> entity != null && entity.getUseItem() == stack
+                        ? (1 + warstuff.item.MetalDetector.scan(entity.level(), entity.blockPosition())) / 5F : 0F));
         // ItemProperties clamps the result to [0,1]. Keep thresholds in sync with tools/cases.py.
         event.enqueueWork(() -> ItemProperties.register(WItems.WSUPPLYCRATE.get(),
                 ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "case_style"),

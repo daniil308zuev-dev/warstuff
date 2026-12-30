@@ -100,6 +100,7 @@ public final class WItems {
     public static DeferredItem<Item> FIELD_RADIO;
     public static DeferredItem<Item> BINOCULARS;
     public static DeferredItem<Item> RECON_MAP;
+    public static DeferredItem<Item> LOGBOOK, DOG_TAG, METAL_DETECTOR, ENTRENCHING_TOOL;
     public static final java.util.Map<KeycardItem.Tier, DeferredItem<KeycardItem>> CARDS =
             new java.util.EnumMap<>(KeycardItem.Tier.class);
     public static final java.util.Map<Sheet, DeferredItem<MilitaryPaper>> PAPERS = new java.util.EnumMap<>(Sheet.class);
@@ -169,6 +170,12 @@ public final class WItems {
             CARDS.put(tier, item(tier.id(), props -> new KeycardItem(props, tier)));
         }
         RECON_MAP = item("wreconmap", ReconMapItem::new);
+        LOGBOOK = item("convoy_log", p -> new warstuff.item.ConvoyLog(p, true));
+        DOG_TAG = item("driver_tag", p -> new warstuff.item.ConvoyLog(p, false));
+        METAL_DETECTOR = item("metal_detector", warstuff.item.MetalDetector::new);
+        ENTRENCHING_TOOL = item("entrenching_tool", p -> new net.minecraft.world.item.ShovelItem(
+                net.minecraft.world.item.Tiers.IRON, p.attributes(net.minecraft.world.item.ShovelItem.createAttributes(
+                net.minecraft.world.item.Tiers.IRON, 1.0F, -3.0F))));
         for (Sheet sheet : Sheet.values()) {
             PAPERS.put(sheet, item(sheet.id, props -> new MilitaryPaper(props, sheet)));
         }

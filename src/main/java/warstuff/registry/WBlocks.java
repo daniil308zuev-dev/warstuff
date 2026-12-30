@@ -121,6 +121,7 @@ public final class WBlocks {
     public static DeferredBlock<Block> WMINE;
     public static DeferredBlock<wSupplyCrateBlock> WSUPPLYCRATE;
     public static DeferredBlock<RadioStationBlock> RADIO_STATION;
+    public static DeferredBlock<warstuff.block.ConvoyCache> CONVOY_CACHE;
     public static DeferredBlock<BackpackBlock> FOREST_PACK, DESERT_PACK, SNOW_PACK;
     public static DeferredBlock<Block> WPARACHUTE;
     public static DeferredBlock<Block> FLASHLIGHT_LIGHT;
@@ -238,6 +239,9 @@ public final class WBlocks {
         FOREST_PACK = backpack("forest_backpack");
         DESERT_PACK = backpack("desert_backpack");
         SNOW_PACK = backpack("snow_backpack");
+        CONVOY_CACHE = add(WarStuff.BLOCKS.registerBlock("convoy_cache", warstuff.block.ConvoyCache::new,
+                BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.IRON_BLOCK)
+                        .strength(2.5F).noLootTable().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
         RADIO_STATION = add(WarStuff.BLOCKS.registerBlock("radio_station", RadioStationBlock::new,
                 BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
                         .strength(4F, 12F).noLootTable().noOcclusion()

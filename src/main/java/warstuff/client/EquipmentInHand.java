@@ -85,7 +85,9 @@ public final class EquipmentInHand {
     private static ItemDisplayContext place(PoseStack pose, Item item, int side, boolean forwardGrip) {
         var context = side > 0 ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
         if (forwardGrip) {
-            if (item instanceof FieldRadioItem) {
+            if (item == WItems.METAL_DETECTOR.get()) {
+                pose.translate(-side * .078F, .125F, .047F);
+            } else if (item instanceof FieldRadioItem) {
                 pose.translate(-side * .083F, .087F, .063F);
                 pose.mulPose(Axis.ZP.rotationDegrees(side > 0 ? -2F : 5F));
             }
@@ -105,13 +107,14 @@ public final class EquipmentInHand {
         } else {
             // Models without a custom grip use their centered block or sprite geometry.
             boolean block = item instanceof BlockItem;
-            boolean paper = item instanceof MilitaryPaper;
-            float height = block ? .46F : paper ? .43F : .379F;
+            boolean paper = item instanceof MilitaryPaper || item == WItems.LOGBOOK.get();
+            float height = block ? .46F : paper ? .43F : item == WItems.ENTRENCHING_TOOL.get() ? .432F : .379F;
             pose.translate(-side * .17F, height, -.11F);
             pose.mulPose(Axis.XP.rotationDegrees(block ? 12F : -16F));
             pose.mulPose(Axis.YP.rotationDegrees(-side * (block ? 8F : 24F)));
             if (!block) pose.mulPose(Axis.ZP.rotationDegrees(side * 9F));
-            float size = block ? .245F : paper ? .36F : .32F;
+            float size = block ? .245F : paper ? .36F
+                    : item == WItems.ENTRENCHING_TOOL.get() ? .50F : .32F;
             pose.scale(size, size, size);
             return ItemDisplayContext.NONE;
         }
@@ -141,7 +144,8 @@ public final class EquipmentInHand {
         boolean knife = item instanceof wKnifeItem;
         boolean flashlight = item == WItems.FLASHLIGHT.get();
         boolean pack = item instanceof BackpackItem;
-        boolean forwardGrip = knife || flashlight || pack || item instanceof wFlareGunItem || item instanceof FieldRadioItem;
+        boolean forwardGrip = knife || flashlight || pack || item instanceof wFlareGunItem
+                || item instanceof FieldRadioItem || item == WItems.METAL_DETECTOR.get();
         if (forwardGrip) {
             float swing = Mth.sin(Mth.sqrt(event.getSwingProgress()) * Mth.PI);
             if (item instanceof FieldRadioItem) {
@@ -161,7 +165,11 @@ public final class EquipmentInHand {
         if (player.isUsingItem() && player.getUsedItemHand() == event.getHand()
                 && player.getUseItem().is(item)) {
             float ticks = player.getTicksUsingItem() + event.getPartialTick();
-            if (throwable) {
+            if (item == WItems.METAL_DETECTOR.get()) {
+                float lift = Math.min(1F, ticks / 5F);
+                stack.translate(-side * .028F * lift, .048F * lift, -.085F * lift);
+                stack.mulPose(Axis.XP.rotationDegrees(-7F * lift));
+            } else if (throwable) {
                 float t = Mth.clamp(ticks / ThrowHelper.TICKS, 0, 1);
                 float draw = Mth.sin(t * Mth.PI);
                 if (knife) {

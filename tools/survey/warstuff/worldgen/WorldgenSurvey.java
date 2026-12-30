@@ -33,6 +33,8 @@ public final class WorldgenSurvey {
     private static final List<String> chunks = new ArrayList<>(List.of("cx\tcz\tbiome"));
     private static ChunkPos tile;
     private static int index;
+    private static final boolean TRUCKS = Boolean.getBoolean("warstuff.convoySurvey");
+    private static final List<String> trucks = new ArrayList<>(List.of("wheelX\twheelZ\tcacheX\tcacheY\tcacheZ\tserial\tintact"));
 
     // The first SLOTS cover all nearest candidates, regardless of type. Optional extra
     // loads search for missing types, without forcing placement or changing terrain.
@@ -40,10 +42,13 @@ public final class WorldgenSurvey {
         int sx = spawn.getX() >> 4, sz = spawn.getZ() >> 4;
         for (int x = sx - 400; x < sx + 400; x++) {
             for (int z = sz - 400; z < sz + 400; z++) {
-                if (SiteLayout.selectType(seed, x, z) != null) targets.add(new ChunkPos(x, z));
+                var kind = SiteLayout.selectType(seed, x, z);
+                if (kind == null || TRUCKS && !SiteLayout.allowsTruck(kind)) continue;
+                targets.add(new ChunkPos(x, z));
             }
         }
         targets.sort(Comparator.comparingDouble(c -> Math.hypot(c.x - sx, c.z - sz)));
+        if (TRUCKS && targets.size() < SLOTS) throw new IllegalArgumentException("Too many convoy slots");
     }
 
     private static boolean next(long seed) {
@@ -91,6 +96,24 @@ public final class WorldgenSurvey {
             if (source.getChunkNow(p.x, p.z) == null) return;
         }
         for (var p : area) {
+            if (TRUCKS) {
+                var chunk = source.getChunkNow(p.x, p.z);
+                for (var entity : chunk.getBlockEntities().values()) {
+                    if (!(entity instanceof warstuff.block.ConvoyCacheEntity box)) continue;
+                    var q = box.getBlockPos();
+                    var r = java.util.Objects.requireNonNull(box.route(), "Cache has no route");
+                    var w = r.wheel();
+                    var expected = w.relative(r.right(), r.distance());
+                    var locker = w.relative(r.right(), -1).relative(r.right().getCounterClockWise(), -1).above(2);
+                    boolean intact = q.getX() == expected.getX() && q.getZ() == expected.getZ()
+                            && net.minecraft.world.item.ItemStack.matches(box.getItem(13), r.paper(false))
+                            && level.getBlockEntity(locker) instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity barrel
+                            && net.minecraft.world.item.ItemStack.matches(barrel.getItem(11), r.paper(true))
+                            && !level.isEmptyBlock(q.above());
+                    trucks.add(w.getX()+"\t"+w.getZ()+"\t"+q.getX()+"\t"+q.getY()+"\t"+q.getZ()+"\t"+r.serial()+"\t"+intact);
+                    WarStuff.LOGGER.info("SURVEY truck {} intact={}", w, intact);
+                }
+            }
             int x = p.getMiddleBlockX(), z = p.getMiddleBlockZ();
             int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
             var biome = level.getBiome(new BlockPos(x, y, z)).unwrapKey().orElseThrow().location();
@@ -107,6 +130,7 @@ public final class WorldgenSurvey {
             Files.writeString(Path.of("spawn.tsv"), "seed\tx\tz\n" + level.getSeed() + "\t"
                     + spawn.getX() + "\t" + spawn.getZ() + "\n");
             Files.write(Path.of("chunks.tsv"), chunks);
+            if (TRUCKS) Files.write(Path.of("trucks.tsv"), trucks);
             Files.writeString(Path.of("attempts.tsv"), "site\tx\tz\tresult\n"
                     + String.join("\n", attempts.stream().sorted().toList()));
         } catch (IOException e) {

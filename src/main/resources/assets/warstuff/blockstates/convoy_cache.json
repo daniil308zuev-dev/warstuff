@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "open=false": {
+      "model": "warstuff:block/convoy_cache"
+    },
+    "open=true": {
+      "model": "warstuff:block/convoy_cache_opened"
+    }
+  }
+}

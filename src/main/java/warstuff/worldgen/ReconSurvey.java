@@ -154,7 +154,7 @@ public final class ReconSurvey extends SavedData {
             if (!point.closerThan(player.blockPosition(), radius)) continue;
             // Посещение личное, даже если на карте напарника уже есть отметка.
             String key = kind.name().toLowerCase(java.util.Locale.ROOT);
-            if (!kind.isManual() && kind != Kind.DROP) WTriggers.fire(player, "recon_visit", key);
+            if (kind.countsForRecon()) WTriggers.fire(player, "recon_visit", key);
             if (ReconNotes.add(map, kind, point.getX(), point.getZ())) {
                 ReconIntel.clear(map, kind, point.getX(), point.getZ());
                 ReconSites.pencil(player);
