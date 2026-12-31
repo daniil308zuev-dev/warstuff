@@ -38,6 +38,10 @@ public final class WBlockEntities {
             BLOCK_ENTITIES.register("complex_safe", () -> BlockEntityType.Builder.of(
                     warstuff.block.ComplexSafeBlockEntity::new, WBlocks.COMPLEX_SAFE.get()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<warstuff.block.HazardBarrelBlockEntity>> HAZARD_BARREL =
+            BLOCK_ENTITIES.register("hazard_barrel", () -> BlockEntityType.Builder.of(
+                    warstuff.block.HazardBarrelBlockEntity::new, WBlocks.HAZARD_BARREL.get()).build(null));
+
     private WBlockEntities() {
     }
 }

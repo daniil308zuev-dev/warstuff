@@ -70,6 +70,7 @@ public final class FieldArmorModels {
         }, WItems.WF_HELMET.get(), WItems.WF_BODY.get(), WItems.WF_LEGS.get(), WItems.WF_BOOTS.get(),
                 WItems.WD_HELMET.get(), WItems.WD_BODY.get(), WItems.WD_LEGS.get(), WItems.WD_BOOTS.get(),
                 WItems.WS_HELMET.get(), WItems.WS_BODY.get(), WItems.WS_LEGS.get(), WItems.WS_BOOTS.get(),
+                WItems.HAZMAT_BODY.get(), WItems.HAZMAT_LEGS.get(), WItems.HAZMAT_BOOTS.get(),
                 WItems.GAS_MASK.get(), WItems.NIGHT_VISION.get());
     }
 

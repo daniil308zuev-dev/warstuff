@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " I ",
+    "PCP",
+    " I "
+  ],
+  "key": {
+    "I": { "item": "minecraft:iron_ingot" },
+    "P": { "item": "minecraft:paper" },
+    "C": { "tag": "minecraft:coals" }
+  },
+  "result": {
+    "id": "warstuff:gas_filter",
+    "count": 1
+  }
+}

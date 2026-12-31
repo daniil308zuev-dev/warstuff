@@ -9,6 +9,7 @@ from patterns import PALETTE
 from cases import STYLES
 from truck_models import TRUCK_TEXTURES
 from complex_models import COMPLEX_TEXTURES
+from hazard_models import HAZARD_TEXTURES
 
 TEXTURES = Path(__file__).resolve().parents[1] / 'src/main/resources/assets/warstuff/textures/block'
 PRESERVED_TEXTURES = {
@@ -19,6 +20,7 @@ PRESERVED_TEXTURES = {
     *(name + '_case' for name in STYLES),
     *TRUCK_TEXTURES,
     *COMPLEX_TEXTURES,
+    *HAZARD_TEXTURES,
 }
 CLOTH = {'f': 'efghi', 'd': 'ABCDE', 's': '34567'}
 STEEL = '#01234'

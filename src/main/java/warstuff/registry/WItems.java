@@ -42,6 +42,10 @@ import warstuff.item.MilitaryPaper.Sheet;
 import warstuff.item.FieldRadioItem;
 import warstuff.item.BinocularsItem;
 import warstuff.item.NightVisionItem;
+import warstuff.item.AntidoteItem;
+import warstuff.item.GasAnalyzerItem;
+import warstuff.item.GasFilterItem;
+import warstuff.item.HazmatArmorItem;
 
 /**
  * 42 предмета и 57 block item'ов WarStuff (плюс новые 2.1-3.1: детектор, противогаз,
@@ -69,6 +73,12 @@ public final class WItems {
     public static DeferredItem<ArmorItem> WS_BOOTS;
     public static DeferredItem<ArmorItem> GAS_MASK;
     public static DeferredItem<NightVisionItem> NIGHT_VISION;
+    public static DeferredItem<ArmorItem> HAZMAT_BODY;
+    public static DeferredItem<ArmorItem> HAZMAT_LEGS;
+    public static DeferredItem<ArmorItem> HAZMAT_BOOTS;
+    public static DeferredItem<Item> GAS_FILTER;
+    public static DeferredItem<Item> GAS_ANALYZER;
+    public static DeferredItem<Item> ANTIDOTE;
     public static DeferredItem<BlockItem> WMINE;
     public static DeferredItem<Item> FLARE_GUN;
     public static DeferredItem<BlockItem> WSUPPLYCRATE;
@@ -143,6 +153,12 @@ public final class WItems {
         WS_BOOTS = armor("wsboots", WMaterials.SNOW_ARMOR, ArmorItem.Type.BOOTS, wArmorItem.SNOW_KEY);
         GAS_MASK = gasMask("wgasmask");
         NIGHT_VISION = item("wnvg", NightVisionItem::new);
+        HAZMAT_BODY = hazmatArmor("hazmat_body", ArmorItem.Type.CHESTPLATE);
+        HAZMAT_LEGS = hazmatArmor("hazmat_legs", ArmorItem.Type.LEGGINGS);
+        HAZMAT_BOOTS = hazmatArmor("hazmat_boots", ArmorItem.Type.BOOTS);
+        GAS_FILTER = item("gas_filter", GasFilterItem::new);
+        GAS_ANALYZER = item("gas_analyzer", GasAnalyzerItem::new);
+        ANTIDOTE = item("antidote", AntidoteItem::new);
 
         blockItem(WBlocks.FCAMO);
         blockItem(WBlocks.DCAMO);
@@ -309,6 +325,15 @@ public final class WItems {
         DeferredItem<ArmorItem> item = WarStuff.ITEMS.registerItem(name,
                 props -> new wGasMaskItem(WMaterials.GAS_MASK, ArmorItem.Type.HELMET,
                         props.durability(ArmorItem.Type.HELMET.getDurability(WMaterials.ARMOR_DURABILITY_MULTIPLIER))));
+        ALL.add(item);
+        return item;
+    }
+
+    /** Элемент костюма химзащиты (4.1.0): носится вместе с противогазом. */
+    private static DeferredItem<ArmorItem> hazmatArmor(String name, ArmorItem.Type type) {
+        DeferredItem<ArmorItem> item = WarStuff.ITEMS.registerItem(name,
+                props -> new HazmatArmorItem(WMaterials.HAZMAT_ARMOR, type,
+                        props.durability(type.getDurability(WMaterials.ARMOR_DURABILITY_MULTIPLIER))));
         ALL.add(item);
         return item;
     }

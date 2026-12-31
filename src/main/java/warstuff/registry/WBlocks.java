@@ -26,6 +26,7 @@ import warstuff.block.ComplexGeneratorBlock;
 import warstuff.block.ComplexLampBlock;
 import warstuff.block.ComplexSafeBlock;
 import warstuff.block.ComplexTerminalBlock;
+import warstuff.block.HazardBarrelBlock;
 import warstuff.block.ServerRackBlock;
 import warstuff.block.TruckPartBlock;
 
@@ -160,6 +161,9 @@ public final class WBlocks {
     public static DeferredBlock<ComplexTerminalBlock> COMPLEX_TERMINAL;
     public static DeferredBlock<ServerRackBlock> COMPLEX_RACK;
     public static DeferredBlock<ComplexSafeBlock> COMPLEX_SAFE;
+
+    // Зона заражения (4.1.0): повреждённая химическая бочка с облаком токсичного газа.
+    public static DeferredBlock<HazardBarrelBlock> HAZARD_BARREL;
 
     private WBlocks() {
     }
@@ -371,6 +375,11 @@ public final class WBlocks {
                 BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
                         .strength(8.0F, 50.0F).noLootTable().noOcclusion()
                         .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+        HAZARD_BARREL = add(WarStuff.BLOCKS.registerBlock("hazard_barrel", HazardBarrelBlock::new,
+                BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).sound(SoundType.METAL)
+                        .strength(3.0F, 15.0F).noLootTable().noOcclusion()
+                        .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+                        .lightLevel(state -> state.getValue(HazardBarrelBlock.LEAKING) ? 3 : 0)));
     }
 
     private static DeferredBlock<Block> ground(String name, float hardness) {

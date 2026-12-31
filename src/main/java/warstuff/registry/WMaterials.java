@@ -35,6 +35,8 @@ public final class WMaterials {
     /** Противогаз (2.11): отдельный шлем, не входит в комплекты брони. */
     public static DeferredHolder<ArmorMaterial, ArmorMaterial> GAS_MASK;
     public static DeferredHolder<ArmorMaterial, ArmorMaterial> NIGHT_VISION;
+    /** Костюм химзащиты (4.1.0): лёгкая защита + полный иммунитет к газу в связке с противогазом. */
+    public static DeferredHolder<ArmorMaterial, ArmorMaterial> HAZMAT_ARMOR;
 
     /** Ножи: EnumHelper.addToolMaterial(level 3, uses, speed, damage, enchantability 12). */
     public static final Tier COMBAT_KNIFE = new KnifeTier(512, 8.0F, 3.0F, 12);
@@ -53,6 +55,18 @@ public final class WMaterials {
                 Map.of(ArmorItem.Type.HELMET, 0), 0, SoundEvents.ARMOR_EQUIP_LEATHER, () -> Ingredient.EMPTY,
                 List.of(new ArmorMaterial.Layer(ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "wnvg"))),
                 0F, 0F));
+        HAZMAT_ARMOR = WarStuff.ARMOR_MATERIALS.register("whazmat", () -> new ArmorMaterial(
+                Map.of(
+                        ArmorItem.Type.HELMET, 1,
+                        ArmorItem.Type.CHESTPLATE, 3,
+                        ArmorItem.Type.LEGGINGS, 2,
+                        ArmorItem.Type.BOOTS, 1),
+                ARMOR_ENCHANTMENT_VALUE,
+                SoundEvents.ARMOR_EQUIP_LEATHER,
+                () -> Ingredient.EMPTY,
+                List.of(new ArmorMaterial.Layer(ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "whazmat"))),
+                0.0F,
+                0.0F));
     }
 
     private static DeferredHolder<ArmorMaterial, ArmorMaterial> register(String id, String layerTexture) {

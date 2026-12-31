@@ -18,6 +18,8 @@ import warstuff.client.FlashRingParticle;
 import warstuff.client.FlashStarParticle;
 import warstuff.client.ShrapnelParticle;
 import warstuff.client.SmokeCloudParticle;
+import warstuff.client.ToxicGasParticle;
+import warstuff.item.GasAnalyzerItem;
 import warstuff.registry.WEntities;
 import warstuff.client.SupplyDropRenderer;
 import warstuff.client.SupplyCrateRenderer;
@@ -59,6 +61,10 @@ public final class ClientSetup {
                 ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "signal"),
                 (stack, level, entity, seed) -> entity != null && entity.getUseItem() == stack
                         ? (1 + warstuff.item.MetalDetector.scan(entity.level(), entity.blockPosition())) / 5F : 0F));
+        event.enqueueWork(() -> ItemProperties.register(WItems.GAS_ANALYZER.get(),
+                ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "hazard_level"),
+                (stack, level, entity, seed) -> entity != null && entity.level() != null
+                        ? GasAnalyzerItem.propertyValue(entity.level(), entity.blockPosition()) : 0F));
         // ItemProperties clamps the result to [0,1]. Keep thresholds in sync with tools/cases.py.
         event.enqueueWork(() -> ItemProperties.register(WItems.WSUPPLYCRATE.get(),
                 ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "case_style"),
@@ -71,6 +77,7 @@ public final class ClientSetup {
         event.registerSpriteSet(WParticles.SMOKE.get(), SmokeCloudParticle.Provider::new);
         event.registerSpriteSet(WParticles.FLASH_RING.get(), FlashRingParticle.Provider::new);
         event.registerSpriteSet(WParticles.FLASH_STAR.get(), FlashStarParticle.Provider::new);
+        event.registerSpriteSet(WParticles.TOXIC_GAS.get(), ToxicGasParticle.Provider::new);
     }
 
     /** Слой экранной вспышки флешбанга: рисуется поверх всего интерфейса. */

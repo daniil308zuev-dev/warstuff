@@ -19,6 +19,8 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ButtonBlock;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.Rotation;
@@ -26,8 +28,10 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
@@ -44,6 +48,7 @@ import warstuff.block.ComplexSafeBlock;
 import warstuff.block.ComplexSafeBlockEntity;
 import warstuff.block.ComplexTerminalBlock;
 import warstuff.block.ComplexTerminalBlockEntity;
+import warstuff.block.HazardBarrelBlock;
 import warstuff.block.ServerRackBlock;
 import warstuff.block.wSupplyCrateBlock.Style;
 import warstuff.block.wSupplyCrateBlockEntity;
@@ -67,6 +72,9 @@ public final class UndergroundComplexFeature extends SiteFeature {
     public static final ResourceKey<LootTable> ARMORY_CRATE_LOOT = loot("complex_armory_crate");
     public static final ResourceKey<LootTable> ARMORY_SAFE_LOOT = loot("complex_armory_safe");
     public static final ResourceKey<LootTable> COMMAND_SAFE_LOOT = loot("complex_command_safe");
+    public static final ResourceKey<LootTable> LAB_PREP_LOOT = loot("complex_lab_prep");
+    public static final ResourceKey<LootTable> LAB_LOCKER_LOOT = loot("complex_lab_locker");
+    public static final ResourceKey<LootTable> LAB_CRATE_LOOT = loot("complex_lab_crate");
 
     private static final BlockPos STORAGE_CHEST = new BlockPos(-6, -11, -6);
     private static final BlockPos WORKSHOP_CHEST = new BlockPos(7, -10, -4);
@@ -92,6 +100,20 @@ public final class UndergroundComplexFeature extends SiteFeature {
     public static final BlockPos COMMAND_DOOR_POS = new BlockPos(-2, FLOOR2 + 1, -5);
     private static final int[][] EXIT_CANDIDATES = {{-10, 9}, {-10, 10}, {-9, 9}, {-11, 9}, {-10, 8}};
 
+    // Ярус B3 (4.1.0 — химическая лаборатория с зоной заражения и санпропускником).
+    public static final int FLOOR3 = -25;
+    public static final int CEILING3 = -20;
+    public static final BlockPos LAB_HATCH_POS = new BlockPos(4, FLOOR2, 6);
+    public static final BlockPos LAB_AIRLOCK_DOOR_POS = new BlockPos(3, FLOOR3 + 1, 5);
+    public static final BlockPos LAB_PREP_POS = new BlockPos(9, FLOOR3 + 1, 8);
+    public static final BlockPos LAB_LOCKER_POS = new BlockPos(-9, FLOOR3 + 1, 8);
+    public static final BlockPos LAB_CRATE_POS = new BlockPos(-9, FLOOR3 + 1, -8);
+    public static final BlockPos LAB_BARREL_1 = new BlockPos(-5, FLOOR3 + 1, -4);
+    public static final BlockPos LAB_BARREL_2 = new BlockPos(6, FLOOR3 + 1, 1);
+    public static final BlockPos LAB_BARREL_3 = new BlockPos(1, FLOOR3 + 1, 1);
+    public static final BlockPos LAB_BARREL_4 = new BlockPos(-5, FLOOR3 + 1, 7);
+    public static final BlockPos LAB_BARREL_SEALED = new BlockPos(9, FLOOR3 + 1, -8);
+
     static BlockPos hatchFromStorage(BlockPos chest, Direction forward) {
         BlockPos offset = HATCH.subtract(STORAGE_CHEST);
         return chest.relative(forward, offset.getZ()).relative(forward.getCounterClockWise(), offset.getX())
@@ -110,7 +132,7 @@ public final class UndergroundComplexFeature extends SiteFeature {
         BlockPos entrance = origin.offset(new BlockPos(0, 0, ENTRANCE).rotate(rotation));
         int surface = level.getHeight(Heightmap.Types.OCEAN_FLOOR, entrance.getX(), entrance.getZ());
         BlockPos base = origin.atY(surface);
-        if (surface + FLOOR2 < level.getMinBuildHeight() + 4 || surface + 2 >= level.getMaxBuildHeight()) {
+        if (surface + FLOOR3 < level.getMinBuildHeight() + 4 || surface + 2 >= level.getMaxBuildHeight()) {
             return Result.HEIGHT;
         }
         if (!CampsiteGround.isLandBiome(level, entrance.atY(surface))) {
@@ -148,6 +170,9 @@ public final class UndergroundComplexFeature extends SiteFeature {
         int[] exitSpec = findEmergencyExit(level, base, rotation);
         emergencyExit(plan, exitSpec);
 
+        // Ярус B3 (4.1.0): санпропускник и химическая лаборатория с повреждёнными бочками.
+        chemicalLabB3(plan);
+
         for (BlockPos local : plan.keySet()) {
             BlockState state = level.getBlockState(worldPos(base, rotation, local));
             boolean forbiddenFluid = local.getY() > CEILING2
@@ -184,9 +209,17 @@ public final class UndergroundComplexFeature extends SiteFeature {
         fillChest(level, worldPos(base, rotation, ARMORY_CRATE_POS), ARMORY_CRATE_LOOT,
                 "complex_armory_crate", rand);
 
-        // Привязка генератора, терминалов и сейфов.
+        // Кейсы химической лаборатории B3 (4.1.0).
+        fillChest(level, worldPos(base, rotation, LAB_PREP_POS), LAB_PREP_LOOT,
+                "complex_lab_prep", rand);
+        fillChest(level, worldPos(base, rotation, LAB_LOCKER_POS), LAB_LOCKER_LOOT,
+                "complex_lab_locker", rand);
+        fillChest(level, worldPos(base, rotation, LAB_CRATE_POS), LAB_CRATE_LOOT,
+                "complex_lab_crate", rand);
+
+        // Привязка генератора, терминалов и сейфов (включая освещение B3).
         if (level.getBlockEntity(worldPos(base, rotation, GENERATOR_POS)) instanceof ComplexGeneratorBlockEntity gen) {
-            BlockPos cornerA = worldPos(base, rotation, new BlockPos(-13, FLOOR2, -13));
+            BlockPos cornerA = worldPos(base, rotation, new BlockPos(-13, FLOOR3, -13));
             BlockPos cornerB = worldPos(base, rotation, new BlockPos(13, CEILING2, 12));
             gen.bindRegion(cornerA, cornerB);
         }
@@ -270,6 +303,18 @@ public final class UndergroundComplexFeature extends SiteFeature {
         for (int x = -13; x <= 13; x++) {
             for (int z = -13; z <= 12; z++) {
                 for (int y = FLOOR2; y <= CEILING2; y++) {
+                    BlockState state = level.getBlockState(worldPos(base, rotation, new BlockPos(x, y, z)));
+                    if (state.getFluidState().is(FluidTags.LAVA) || state.hasBlockEntity()
+                            || !(state.canBeReplaced() || isNaturalTerrain(state))) {
+                        return false;
+                    }
+                }
+            }
+        }
+        // Проверка объёма яруса B3 (химическая лаборатория): водонепроницаемая оболочка отсекает пещеры и воду, но не лаву.
+        for (int x = -11; x <= 11; x++) {
+            for (int z = -10; z <= 10; z++) {
+                for (int y = FLOOR3; y <= CEILING3; y++) {
                     BlockState state = level.getBlockState(worldPos(base, rotation, new BlockPos(x, y, z)));
                     if (state.getFluidState().is(FluidTags.LAVA) || state.hasBlockEntity()
                             || !(state.canBeReplaced() || isNaturalTerrain(state))) {
@@ -1031,6 +1076,166 @@ public final class UndergroundComplexFeature extends SiteFeature {
         put(plan, ex + 1, relSurf + 1, ez, Blocks.AIR);
         // Маркерный бордюр на поверхности.
         put(plan, ex - 1, relSurf, ez, Blocks.MOSSY_STONE_BRICK_SLAB);
+    }
+
+    // ==================== ЯРУС B3 (4.1.0 — ХИМИЧЕСКАЯ ЛАБОРАТОРИЯ) ====================
+
+    /**
+     * Ярус B3 (y = -25..-20, x = -11..11, z = -10..10):
+     * безопасный санпропускник (спуск из генераторной B2 через биолюк), смотровые окна
+     * из защитного стекла, гермодверь-шлюз, основная химлаборатория с повреждёнными
+     * бочками и склад костюмов химзащиты.
+     */
+    private static void chemicalLabB3(Map<BlockPos, BlockState> plan) {
+        Block reinforced = WBlocks.WREINFORCEDSTONE.get();
+        Block steel = WBlocks.WREINFORCEDIRON.get();
+        Block whiteWall = WBlocks.WCARBONWALLINGWHITE.get();
+        Block grayWall = WBlocks.WCARBONWALLINGGRAY.get();
+        Block yellowWall = WBlocks.WCARBONWALLINGYELLOW.get();
+        Block hazGlass = WBlocks.WHAZARDGLASS.get();
+
+        // 1. Водонепроницаемая бетонная оболочка и внутренние перегородки B3.
+        for (int x = -11; x <= 11; x++) {
+            for (int z = -10; z <= 10; z++) {
+                boolean outer = Math.abs(x) == 11 || Math.abs(z) == 10;
+                boolean southSplit = z == 5 && !outer;
+                boolean airlockWestWall = x == 1 && z >= 6 && z <= 9;
+                Block floor = (z >= 6 && x >= 2)
+                        ? ((x + z) % 2 == 0 ? Blocks.SMOOTH_QUARTZ : Blocks.POLISHED_ANDESITE)
+                        : ((x + z) % 2 == 0 ? Blocks.POLISHED_DEEPSLATE : Blocks.SMOOTH_QUARTZ);
+                put(plan, x, FLOOR3, z, outer ? reinforced : floor);
+                put(plan, x, CEILING3, z, reinforced);
+                for (int y = FLOOR3 + 1; y < CEILING3; y++) {
+                    Block b = Blocks.AIR;
+                    if (outer) {
+                        b = y == FLOOR3 + 1 ? yellowWall : (y == CEILING3 - 1 ? grayWall : whiteWall);
+                    } else if (southSplit || airlockWestWall) {
+                        b = y == FLOOR3 + 1 || y == CEILING3 - 1 ? steel : whiteWall;
+                    }
+                    put(plan, x, y, z, b);
+                }
+            }
+        }
+
+        // 2. Спуск из генераторной B2 (4, -19, 6) в безопасный санпропускник B3.
+        put(plan, 3, FLOOR2, 6, WBlocks.WKEEPCLEAR1.get());
+        put(plan, 5, FLOOR2, 6, WBlocks.WKEEPCLEAR1.get());
+        put(plan, 4, FLOOR2, 7, WBlocks.WKEEPCLEAR2.get());
+        plan.put(LAB_HATCH_POS, Blocks.WAXED_WEATHERED_COPPER_TRAPDOOR.defaultBlockState()
+                .setValue(TrapDoorBlock.FACING, Direction.SOUTH)
+                .setValue(TrapDoorBlock.HALF, Half.TOP));
+        BlockState shaftLadder = Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.SOUTH);
+        for (int y = FLOOR3 + 1; y <= CEILING3; y++) {
+            put(plan, 4, y, 5, steel);
+            plan.put(new BlockPos(4, y, 6), shaftLadder);
+        }
+
+        // 3. Герметичная шлюзовая дверь между санпропускником (z = 6..9) и лабораторией (z = -9..4).
+        put(plan, 3, FLOOR3, 5, WBlocks.WKEEPCLEAR1.get());
+        BlockState airlockLower = Blocks.IRON_DOOR.defaultBlockState()
+                .setValue(DoorBlock.FACING, Direction.NORTH)
+                .setValue(DoorBlock.HINGE, DoorHingeSide.LEFT)
+                .setValue(DoorBlock.OPEN, false)
+                .setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER);
+        plan.put(LAB_AIRLOCK_DOOR_POS, airlockLower);
+        plan.put(LAB_AIRLOCK_DOOR_POS.above(), airlockLower.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+        // Кнопки открытия шлюза с обеих сторон (невозможно оказаться запертым).
+        plan.put(new BlockPos(2, FLOOR3 + 2, 6), Blocks.STONE_BUTTON.defaultBlockState()
+                .setValue(ButtonBlock.FACE, AttachFace.WALL)
+                .setValue(ButtonBlock.FACING, Direction.SOUTH));
+        plan.put(new BlockPos(2, FLOOR3 + 2, 4), Blocks.STONE_BUTTON.defaultBlockState()
+                .setValue(ButtonBlock.FACE, AttachFace.WALL)
+                .setValue(ButtonBlock.FACING, Direction.NORTH));
+
+        // Большое смотровое окно химзащиты из санпропускника в задымлённую лабораторию (x = 5..8, z = 5).
+        for (int x = 5; x <= 8; x++) {
+            put(plan, x, FLOOR3 + 2, 5, hazGlass);
+            put(plan, x, FLOOR3 + 3, 5, hazGlass);
+        }
+        // Боковое смотровое окно на запад в склад костюмов химзащиты (x = 1, z = 7..8).
+        for (int z = 7; z <= 8; z++) {
+            put(plan, 1, FLOOR3 + 2, z, hazGlass);
+            put(plan, 1, FLOOR3 + 3, z, hazGlass);
+        }
+
+        // 4. Оборудование санпропускника (x = 2..10, z = 6..9): дезактивация + шкафчик экипировки.
+        put(plan, 8, FLOOR3, 7, Blocks.WAXED_WEATHERED_COPPER_GRATE);
+        put(plan, 9, FLOOR3 + 1, 6, Blocks.WATER_CAULDRON);
+        put(plan, 9, FLOOR3 + 3, 6, Blocks.IRON_TRAPDOOR);
+        put(plan, 6, FLOOR3 + 1, 9, Blocks.QUARTZ_SLAB);
+        put(plan, 7, FLOOR3 + 1, 9, Blocks.QUARTZ_BLOCK);
+        put(plan, 7, FLOOR3 + 2, 9, Blocks.BREWING_STAND);
+        plan.put(LAB_PREP_POS, Style.MEDICAL.facing(Direction.WEST));
+        // Дежурный светильник санпропускника (яркий чистый свет) + секционная лампа от генератора.
+        plan.put(new BlockPos(6, CEILING3 - 1, 7), Blocks.WAXED_COPPER_BULB.defaultBlockState()
+                .setValue(BlockStateProperties.LIT, true));
+        placeLamp(plan, 4, CEILING3 - 1, 8, Direction.NORTH, 2);
+
+        // 5. Основная химическая лаборатория (x = -10..10, z = -9..4): столы, реактивы и протекающие бочки.
+        // Проход в склад костюмов химзащиты (x = -3..-2, z = 5).
+        for (int x : new int[]{-3, -2}) {
+            put(plan, x, FLOOR3, 5, WBlocks.WKEEPCLEAR1.get());
+            put(plan, x, FLOOR3 + 1, 5, Blocks.AIR);
+            put(plan, x, FLOOR3 + 2, 5, Blocks.AIR);
+            put(plan, x, CEILING3 - 1, 5, yellowWall);
+        }
+        // Дренажные решётки вдоль прохода лаборатории.
+        for (int x = -8; x <= 8; x += 4) {
+            put(plan, x, FLOOR3, 0, Blocks.WAXED_WEATHERED_COPPER_GRATE);
+            put(plan, x, FLOOR3, -6, Blocks.WAXED_WEATHERED_COPPER_GRATE);
+        }
+        // Центральный химический остров (x = -1..2, z = -4..-2).
+        for (int x = -1; x <= 2; x++) {
+            for (int z = -4; z <= -2; z++) {
+                put(plan, x, FLOOR3 + 1, z, (x == 0 && z == -3) ? Blocks.WATER_CAULDRON : Blocks.SMOOTH_QUARTZ);
+            }
+        }
+        put(plan, -1, FLOOR3 + 2, -3, Blocks.BREWING_STAND);
+        put(plan, 2, FLOOR3 + 2, -3, Blocks.BREWING_STAND);
+        put(plan, 1, FLOOR3 + 2, -2, Blocks.IRON_BARS);
+
+        // Северный аналитический стенд (x = -6..-1, z = -9).
+        for (int x = -6; x <= -1; x++) {
+            put(plan, x, FLOOR3 + 1, -9, x % 2 == 0 ? Blocks.SMOOTH_QUARTZ : Blocks.QUARTZ_SLAB);
+        }
+        put(plan, -5, FLOOR3 + 2, -9, Blocks.BREWING_STAND);
+        put(plan, -2, FLOOR3 + 2, -9, Blocks.WATER_CAULDRON);
+
+        // Повреждённые бочки с локальными облаками токсичного газа!
+        placeBarrel(plan, LAB_BARREL_1, Direction.EAST, true);
+        placeBarrel(plan, LAB_BARREL_2, Direction.SOUTH, true);
+        placeBarrel(plan, LAB_BARREL_3, Direction.SOUTH, true);
+        // Целая (неповреждённая) бочка в углу у стеллажей для контраста.
+        placeBarrel(plan, LAB_BARREL_SEALED, Direction.WEST, false);
+        put(plan, 10, FLOOR3 + 1, -8, steel);
+        put(plan, 10, FLOOR3 + 2, -8, WBlocks.WCARBONWALLINGLIME.get());
+
+        // Контейнер ценных реагентов и наград в глубине заражённого зала.
+        plan.put(LAB_CRATE_POS, Style.SIGNALS.facing(Direction.EAST));
+
+        // Освещение лаборатории: дежурный светильник над островом + мощные лампы секции 4 от генератора.
+        plan.put(new BlockPos(0, CEILING3 - 1, -3), Blocks.WAXED_COPPER_BULB.defaultBlockState()
+                .setValue(BlockStateProperties.LIT, true));
+        placeLamp(plan, 0, CEILING3 - 1, -7, Direction.NORTH, 4);
+        placeLamp(plan, 0, CEILING3 - 1, 2, Direction.NORTH, 4);
+        placeLamp(plan, -6, CEILING3 - 1, -4, Direction.NORTH, 4);
+        placeLamp(plan, 6, CEILING3 - 1, -4, Direction.NORTH, 4);
+        placeLamp(plan, -6, CEILING3 - 1, 2, Direction.NORTH, 4);
+        placeLamp(plan, 6, CEILING3 - 1, 2, Direction.NORTH, 4);
+
+        // 6. Склад костюмов химзащиты и реагентов (x = -10..0, z = 6..9).
+        for (int z = 6; z <= 9; z++) {
+            put(plan, -10, FLOOR3 + 1, z, z == 8 ? steel : WBlocks.WCARBONWALLINGYELLOW.get());
+        }
+        placeBarrel(plan, LAB_BARREL_4, Direction.EAST, true);
+        plan.put(LAB_LOCKER_POS, Style.STORAGE.facing(Direction.EAST));
+        placeLamp(plan, -6, CEILING3 - 1, 7, Direction.EAST, 4);
+    }
+
+    private static void placeBarrel(Map<BlockPos, BlockState> plan, BlockPos pos, Direction facing, boolean leaking) {
+        plan.put(pos, WBlocks.HAZARD_BARREL.get().defaultBlockState()
+                .setValue(HazardBarrelBlock.FACING, facing)
+                .setValue(HazardBarrelBlock.LEAKING, leaking));
     }
 
     private static void placeLamp(Map<BlockPos, BlockState> plan, int x, int y, int z, Direction facing, int section) {

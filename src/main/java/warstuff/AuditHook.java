@@ -104,6 +104,10 @@ import warstuff.entity.EntityPlaneShadow;
 import warstuff.entity.ThrowStats;
 import warstuff.item.wThrowable;
 import warstuff.item.wGasMaskItem;
+import warstuff.item.AntidoteItem;
+import warstuff.item.GasAnalyzerItem;
+import warstuff.item.GasFilterItem;
+import warstuff.item.HazmatArmorItem;
 import warstuff.item.NightVisionItem;
 import warstuff.item.ReconNotes;
 import warstuff.item.ReconIntel;
@@ -125,6 +129,8 @@ import warstuff.block.ComplexSafeBlock;
 import warstuff.block.ComplexSafeBlockEntity;
 import warstuff.block.ComplexTerminalBlock;
 import warstuff.block.ComplexTerminalBlockEntity;
+import warstuff.block.HazardBarrelBlock;
+import warstuff.block.HazardBarrelBlockEntity;
 import warstuff.block.ServerRackBlock;
 import warstuff.item.KeycardItem.Tier;
 import warstuff.block.wSupplyCrateBlock;
@@ -175,6 +181,7 @@ public final class AuditHook {
     private static final List<String> ADVANCEMENT_IDS = List.of(
             "convoy_read", "convoy_found", "convoy_tags",
             "complex_power", "complex_terminal", "complex_safe",
+            "hazard_detect", "hazard_suited", "hazard_antidote",
             "root", "armor_first", "armor_forest", "armor_desert", "armor_snow", "armor_all", "gas_mask",
             "knife_first", "knives_all", "knife_kill", "knife_throw", "knife_throw_kill",
             "medkit_any", "medkit_big", "medkit_bandage", "mre", "canteen",
@@ -189,6 +196,7 @@ public final class AuditHook {
             "convoy_read", "convoy_found", "convoy_tag:driver", "convoy_tag:commander",
             "convoy_tag:signal", "convoy_tag:scout",
             "complex_power", "complex_terminal", "complex_safe",
+            "hazard_detect", "hazard_suited", "hazard_antidote",
             "recon_read", "recon_read:worder", "recon_read:wsignallog", "recon_read:wpatrolroute",
             "recon_read:wflightlog", "recon_read:wclassified", "recon_assembled", "recon_intercept",
             "recon_visit", "recon_visit:camp", "recon_visit:bunker", "recon_visit:medical",
@@ -206,6 +214,7 @@ public final class AuditHook {
             "convoy_read", "convoy_found", "convoy_tag:driver", "convoy_tag:commander",
             "convoy_tag:signal", "convoy_tag:scout",
             "complex_power", "complex_terminal", "complex_safe",
+            "hazard_detect", "hazard_suited", "hazard_antidote",
             "recon_read", "recon_read:worder", "recon_assembled",
             "camp_built", "camp_built:small_tent", "camp_built:big_tent",
             "camp_folded", "camp_looted", "bunker_found", "bunker_looted",
@@ -2097,7 +2106,7 @@ public final class AuditHook {
 
     private static boolean checkComplexRotation(BlockPos origin, long seed, Rotation rotation, boolean testRadio) {
         clearBox(origin, -14, 14, 0, 4, -14, 14);
-        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-14, -20, -14), origin.offset(14, -1, 14))) {
+        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-14, -26, -14), origin.offset(14, -1, 14))) {
             level.setBlock(pos, (pos.getY() == origin.getY() - 1 ? Blocks.GRASS_BLOCK : Blocks.STONE)
                     .defaultBlockState(), Block.UPDATE_CLIENTS);
         }
@@ -2240,6 +2249,7 @@ public final class AuditHook {
         if (testRadio) {
             checkFieldRadio(hatchPos);
             okSecretComplex(origin, rotation);
+            okHazardZone(origin, rotation);
         }
         return blocked && wet && buried && placed && access && climbable && ruin && decor
                 && hiddenEntrance && exterior && lighting && storageLoot && workshopLoot;
@@ -2422,6 +2432,247 @@ public final class AuditHook {
                 + ", doorLock=" + doorLockedOutside + ", doorOverride=" + doorOverrideInside
                 + ", cascade=" + powerCascade + ", terminalsSafes=" + terminalsAndSafes
                 + ", shutdownExit=" + shutdownAndExit + ")");
+    }
+
+    /**
+     * Полная проверка яруса B3 «Зона заражения» (4.1.0):
+     * лаборатория с бочками, герметичность санпропускника, газоанализатор через стены,
+     * урон без защиты, иммунитет в противогазе+костюме и расход фильтра, сохранение
+     * защиты пустого противогаза от дыма/вспышки, замена фильтра, антидот и герметизация лентой.
+     */
+    private static void okHazardZone(BlockPos origin, Rotation rotation) {
+        FakePlayer player = fakePlayer();
+        boolean prevCreative = player.getAbilities().instabuild;
+        player.getAbilities().instabuild = false;
+        player.getInventory().clearContent();
+        player.removeAllEffects();
+        player.getPersistentData().remove("warstuff_antidote_until");
+        player.getPersistentData().remove("warstuff_gas_drain_tick");
+        player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+        player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        player.setItemSlot(EquipmentSlot.LEGS, ItemStack.EMPTY);
+        player.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
+
+        try {
+            BlockPos hatchPos = origin.offset(UndergroundComplexFeature.LAB_HATCH_POS.rotate(rotation));
+            BlockPos airlockDoor = origin.offset(UndergroundComplexFeature.LAB_AIRLOCK_DOOR_POS.rotate(rotation));
+            BlockPos prepPos = origin.offset(UndergroundComplexFeature.LAB_PREP_POS.rotate(rotation));
+            BlockPos lockerPos = origin.offset(UndergroundComplexFeature.LAB_LOCKER_POS.rotate(rotation));
+            BlockPos cratePos = origin.offset(UndergroundComplexFeature.LAB_CRATE_POS.rotate(rotation));
+            BlockPos b1 = origin.offset(UndergroundComplexFeature.LAB_BARREL_1.rotate(rotation));
+            BlockPos b2 = origin.offset(UndergroundComplexFeature.LAB_BARREL_2.rotate(rotation));
+            BlockPos b3 = origin.offset(UndergroundComplexFeature.LAB_BARREL_3.rotate(rotation));
+            BlockPos b4 = origin.offset(UndergroundComplexFeature.LAB_BARREL_4.rotate(rotation));
+            BlockPos bSealed = origin.offset(UndergroundComplexFeature.LAB_BARREL_SEALED.rotate(rotation));
+
+            boolean labRooms = level.getBlockState(hatchPos).is(Blocks.WAXED_WEATHERED_COPPER_TRAPDOOR)
+                    && level.getBlockState(hatchPos.below()).is(Blocks.LADDER)
+                    && level.getBlockState(airlockDoor).is(Blocks.IRON_DOOR)
+                    && level.getBlockState(b1).is(WBlocks.HAZARD_BARREL.get())
+                    && level.getBlockState(b1).getValue(HazardBarrelBlock.LEAKING)
+                    && level.getBlockState(b2).is(WBlocks.HAZARD_BARREL.get())
+                    && level.getBlockState(b2).getValue(HazardBarrelBlock.LEAKING)
+                    && level.getBlockState(b3).is(WBlocks.HAZARD_BARREL.get())
+                    && level.getBlockState(b3).getValue(HazardBarrelBlock.LEAKING)
+                    && level.getBlockState(b4).is(WBlocks.HAZARD_BARREL.get())
+                    && level.getBlockState(b4).getValue(HazardBarrelBlock.LEAKING)
+                    && level.getBlockState(bSealed).is(WBlocks.HAZARD_BARREL.get())
+                    && !level.getBlockState(bSealed).getValue(HazardBarrelBlock.LEAKING);
+
+            var prepLoot = unlockedCrateLoot(prepPos, rotation.rotate(Direction.WEST),
+                    Style.MEDICAL, UndergroundComplexFeature.LAB_PREP_LOOT);
+            var lockerLoot = unlockedCrateLoot(lockerPos, rotation.rotate(Direction.EAST),
+                    Style.STORAGE, UndergroundComplexFeature.LAB_LOCKER_LOOT);
+            var crateLoot = unlockedCrateLoot(cratePos, rotation.rotate(Direction.EAST),
+                    Style.SIGNALS, UndergroundComplexFeature.LAB_CRATE_LOOT);
+            boolean labLoot = prepLoot.getOrDefault(WItems.GAS_ANALYZER.get(), 0) == 1
+                    && prepLoot.getOrDefault(WItems.GAS_FILTER.get(), 0) >= 1
+                    && prepLoot.getOrDefault(WItems.ANTIDOTE.get(), 0) >= 1
+                    && prepLoot.getOrDefault(WItems.HAZARD_TAPE.get(), 0) >= 1
+                    && lockerLoot.getOrDefault(WItems.HAZMAT_BODY.get(), 0) == 1
+                    && lockerLoot.getOrDefault(WItems.HAZMAT_LEGS.get(), 0) == 1
+                    && lockerLoot.getOrDefault(WItems.HAZMAT_BOOTS.get(), 0) == 1
+                    && !crateLoot.isEmpty();
+
+            // 1. Герметичность санпропускника B3: реальное стекло WHAZARDGLASS блокирует газ на дистанции 2 блока!
+            BlockPos probeBarrel = origin.offset(new BlockPos(6, UndergroundComplexFeature.FLOOR3 + 1, 4).rotate(rotation));
+            BlockPos behindGlass = origin.offset(new BlockPos(6, UndergroundComplexFeature.FLOOR3 + 1, 6).rotate(rotation));
+            BlockState prevProbe = level.getBlockState(probeBarrel);
+            level.setBlock(probeBarrel, WBlocks.HAZARD_BARREL.get().defaultBlockState()
+                    .setValue(HazardBarrelBlock.LEAKING, true), Block.UPDATE_ALL);
+            player.setPos(behindGlass.getX() + 0.5, behindGlass.getY(), behindGlass.getZ() + 0.5);
+            player.removeAllEffects();
+            boolean airlockSafe = !HazardBarrelBlockEntity.exposeEntity(level, probeBarrel, player)
+                    && !player.hasEffect(WEffects.TOXIC_GAS)
+                    && !player.hasEffect(MobEffects.CONFUSION);
+            level.setBlock(probeBarrel, prevProbe, Block.UPDATE_ALL);
+
+            // 2. Газоанализатор: засекает утечку через закрытый шлюз и поднимает hazard_detect.
+            BlockPos airlockStand = origin.offset(new BlockPos(3, UndergroundComplexFeature.FLOOR3 + 1, 6).rotate(rotation));
+            player.setPos(airlockStand.getX() + 0.5, airlockStand.getY(), airlockStand.getZ() + 0.5);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(WItems.GAS_ANALYZER.get()));
+            var reading = GasAnalyzerItem.scan(level, player.blockPosition());
+            float propVal = GasAnalyzerItem.propertyValue(level, player.blockPosition());
+            player.getCooldowns().removeCooldown(WItems.GAS_ANALYZER.get());
+            WItems.GAS_ANALYZER.get().use(level, player, InteractionHand.MAIN_HAND);
+            boolean analyzerOk = reading.level() >= 2 && propVal >= 0.70F && WTriggers.fired("hazard_detect") > 0;
+
+            // 3. Проверка живого AABB-поиска exposeNearby в тикающем спавн-чанке:
+            // открытый зомби получает TOXIC_GAS (amp 1) + тошноту + урон, а зомби за WHAZARDGLASS защищён!
+            BlockPos aabbPad = platform(nearSpawn(12, 16));
+            BlockPos aabbBarrel = aabbPad.above();
+            level.setBlock(aabbBarrel, WBlocks.HAZARD_BARREL.get().defaultBlockState()
+                    .setValue(HazardBarrelBlock.LEAKING, true), Block.UPDATE_ALL);
+            level.setBlock(aabbBarrel.west(), WBlocks.WHAZARDGLASS.get().defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(aabbBarrel.west().above(), WBlocks.WHAZARDGLASS.get().defaultBlockState(), Block.UPDATE_ALL);
+            Zombie exposed = new Zombie(EntityType.ZOMBIE, level);
+            exposed.setPos(aabbBarrel.getX() + 2.5, aabbBarrel.getY(), aabbBarrel.getZ() + 0.5);
+            level.addFreshEntity(exposed);
+            Zombie shielded = new Zombie(EntityType.ZOMBIE, level);
+            shielded.setPos(aabbBarrel.getX() - 1.5, aabbBarrel.getY(), aabbBarrel.getZ() + 0.5);
+            level.addFreshEntity(shielded);
+            float hpBefore = exposed.getHealth();
+            HazardBarrelBlockEntity.exposeNearby(level, aabbBarrel);
+            var toxicInst = exposed.getEffect(WEffects.TOXIC_GAS);
+            boolean gotGas = toxicInst != null && toxicInst.getAmplifier() == 1
+                    && exposed.hasEffect(MobEffects.CONFUSION)
+                    && !shielded.hasEffect(WEffects.TOXIC_GAS);
+            WEffects.TOXIC_GAS.value().applyEffectTick(exposed, 1);
+            boolean tookDamage = exposed.getHealth() < hpBefore;
+            exposed.discard();
+            shielded.discard();
+            level.removeBlock(aabbBarrel, false);
+            level.removeBlock(aabbBarrel.west(), false);
+            level.removeBlock(aabbBarrel.west().above(), false);
+
+            // 4. Полная защита в B3: Противогаз (с активным фильтром) + полный Костюм химзащиты = 100% иммунитет + расход фильтра + hazard_suited!
+            BlockPos inCloud = origin.offset(new BlockPos(1, UndergroundComplexFeature.FLOOR3 + 1, 2).rotate(rotation));
+            ItemStack mask = new ItemStack(WItems.GAS_MASK.get());
+            player.setItemSlot(EquipmentSlot.HEAD, mask);
+            player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(WItems.HAZMAT_BODY.get()));
+            player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(WItems.HAZMAT_LEGS.get()));
+            player.setItemSlot(EquipmentSlot.FEET, new ItemStack(WItems.HAZMAT_BOOTS.get()));
+            player.removeAllEffects();
+            player.getPersistentData().putLong("warstuff_gas_drain_tick", level.getGameTime() - 25L);
+            player.setPos(inCloud.getX() + 0.5, inCloud.getY(), inCloud.getZ() + 0.5);
+            boolean fullSuitOk = HazardBarrelBlockEntity.exposeEntity(level, b3, player)
+                    && HazmatArmorItem.isFullSuit(player)
+                    && WArmorSets.wornBy(player) == WArmorSets.SetType.NONE
+                    && !player.hasEffect(WEffects.TOXIC_GAS)
+                    && !player.hasEffect(MobEffects.CONFUSION)
+                    && wGasMaskItem.filterCharge(mask) == wGasMaskItem.FILTER_CAPACITY - 1
+                    && WTriggers.fired("hazard_suited") > 0;
+
+            // 5. Разряженный фильтр (0 сек): в газе лаборатории НЕ защищает, НО вне лаборатории защищает от дыма и флешбанга!
+            wGasMaskItem.setFilterCharge(mask, 0);
+            player.removeAllEffects();
+            HazardBarrelBlockEntity.exposeEntity(level, b3, player);
+            boolean emptyFailsGas = !wGasMaskItem.hasActiveFilter(player)
+                    && wGasMaskItem.isWornBy(player)
+                    && player.hasEffect(WEffects.TOXIC_GAS)
+                    && player.hasEffect(MobEffects.CONFUSION);
+
+            // Проверка сохранения защиты противогаза с пустым фильтром от дыма и флешбанга вне лаборатории!
+            BlockPos legacyPad = platform(nearSpawn(12, 10));
+            EntitySmokeGrenade legacySmoke = new EntitySmokeGrenade(level, fakePlayer(),
+                    ((wThrowable) WItems.SMOKE_GRENADE.get()).stats());
+            legacySmoke.setPos(legacyPad.getX() + 0.5, legacyPad.getY() + 1.0, legacyPad.getZ() + 0.5);
+            level.addFreshEntity(legacySmoke);
+            ArmorStand emptyMaskStand = new ArmorStand(EntityType.ARMOR_STAND, level);
+            emptyMaskStand.setPos(legacyPad.getX() + 1.5, legacyPad.getY() + 1.0, legacyPad.getZ() + 0.5);
+            ItemStack emptyMaskCopy = new ItemStack(WItems.GAS_MASK.get());
+            wGasMaskItem.setFilterCharge(emptyMaskCopy, 0);
+            emptyMaskStand.setItemSlot(EquipmentSlot.HEAD, emptyMaskCopy);
+            level.addFreshEntity(emptyMaskStand);
+            for (int i = 0; i < 75; i++) legacySmoke.tick();
+            boolean legacySmokeSafe = !emptyMaskStand.hasEffect(MobEffects.BLINDNESS)
+                    && !emptyMaskStand.hasEffect(WEffects.SMOKED);
+            legacySmoke.discard();
+            EntityFlashbang legacyFlash = new EntityFlashbang(level, fakePlayer(),
+                    ((wThrowable) WItems.FLASHBANG.get()).stats());
+            legacyFlash.setPos(legacyPad.getX() + 0.5, legacyPad.getY() + 1.0, legacyPad.getZ() + 0.5);
+            legacyFlash.setDeltaMovement(0.0, 0.0, 0.0);
+            level.addFreshEntity(legacyFlash);
+            for (int i = 0; i < 60 && !legacyFlash.isRemoved(); i++) legacyFlash.tick();
+            boolean legacyFlashSafe = !emptyMaskStand.hasEffect(MobEffects.BLINDNESS);
+            legacyFlash.discard();
+            emptyMaskStand.discard();
+
+            // 6. Замена фильтра: ПКМ фильтром при надетом противогазе восстанавливает 180 сек и тратит 1 фильтр.
+            ItemStack filters = new ItemStack(WItems.GAS_FILTER.get(), 2);
+            player.setItemInHand(InteractionHand.MAIN_HAND, filters);
+            WItems.GAS_FILTER.get().use(level, player, InteractionHand.MAIN_HAND);
+            boolean filterSwapOk = wGasMaskItem.filterCharge(mask) == wGasMaskItem.FILTER_CAPACITY
+                    && filters.getCount() == 1;
+
+            // 7. Антидот: снимает TOXIC_GAS/POISON/CONFUSION, даёт 20 с иммунитета даже без брони и поднимает hazard_antidote.
+            player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+            player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+            player.setItemSlot(EquipmentSlot.LEGS, ItemStack.EMPTY);
+            player.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
+            player.addEffect(new MobEffectInstance(WEffects.TOXIC_GAS, 100, 1));
+            player.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 0));
+            player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 100, 0));
+            ItemStack antidotes = new ItemStack(WItems.ANTIDOTE.get(), 2);
+            player.setItemInHand(InteractionHand.MAIN_HAND, antidotes);
+            player.getCooldowns().removeCooldown(WItems.ANTIDOTE.get());
+            WItems.ANTIDOTE.get().use(level, player, InteractionHand.MAIN_HAND);
+            boolean cured = !player.hasEffect(WEffects.TOXIC_GAS)
+                    && !player.hasEffect(MobEffects.POISON)
+                    && !player.hasEffect(MobEffects.CONFUSION)
+                    && player.hasEffect(MobEffects.ABSORPTION)
+                    && AntidoteItem.isImmune(player)
+                    && antidotes.getCount() == 1
+                    && WTriggers.fired("hazard_antidote") > 0;
+            HazardBarrelBlockEntity.exposeEntity(level, b3, player);
+            boolean antidoteImmune = cured && !player.hasEffect(WEffects.TOXIC_GAS);
+            player.getPersistentData().remove("warstuff_antidote_until");
+
+            // 8. Герметизация бочки сигнальной лентой останавливает утечку.
+            ItemStack tape = new ItemStack(WItems.HAZARD_TAPE.get(), 2);
+            player.setItemInHand(InteractionHand.MAIN_HAND, tape);
+            level.getBlockState(b3).useItemOn(tape, level, player, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(b3), Direction.UP, b3, false));
+            boolean sealedState = !level.getBlockState(b3).getValue(HazardBarrelBlock.LEAKING)
+                    && tape.getCount() == 1;
+            player.removeAllEffects();
+            boolean sealedSafe = sealedState
+                    && !HazardBarrelBlockEntity.exposeEntity(level, b3, player)
+                    && !player.hasEffect(WEffects.TOXIC_GAS);
+
+            // 9. Тултипы 4.1.0 + сохранённые старые строки противогаза.
+            boolean tooltipsOk = hasAll(tooltipKeys(new ItemStack(WItems.GAS_MASK.get())),
+                            wGasMaskItem.SMOKE_KEY, wGasMaskItem.FLASH_KEY, wGasMaskItem.SLOT_KEY,
+                            wGasMaskItem.FILTER_KEY, wGasMaskItem.FILTER_SWAP_KEY)
+                    && hasAll(tooltipKeys(new ItemStack(WItems.GAS_FILTER.get())), GasFilterItem.TOOLTIP_KEY)
+                    && hasAll(tooltipKeys(new ItemStack(WItems.GAS_ANALYZER.get())), GasAnalyzerItem.TOOLTIP_KEY)
+                    && hasAll(tooltipKeys(new ItemStack(WItems.ANTIDOTE.get())), AntidoteItem.TOOLTIP_KEY)
+                    && hasAll(tooltipKeys(new ItemStack(WItems.HAZMAT_BODY.get())), HazmatArmorItem.TOOLTIP_KEY)
+                    && hasAll(tooltipKeys(new ItemStack(WItems.HAZMAT_LEGS.get())), HazmatArmorItem.TOOLTIP_KEY)
+                    && hasAll(tooltipKeys(new ItemStack(WItems.HAZMAT_BOOTS.get())), HazmatArmorItem.TOOLTIP_KEY);
+
+            boolean ok = labRooms && labLoot && airlockSafe && analyzerOk && gotGas && tookDamage
+                    && fullSuitOk && emptyFailsGas && legacySmokeSafe && legacyFlashSafe
+                    && filterSwapOk && antidoteImmune && sealedSafe && tooltipsOk;
+            System.out.println("WARSTUFF-AUDIT smoke hazard_zone " + ok
+                    + " (labRooms=" + labRooms + ", labLoot=" + labLoot + ", airlockSafe=" + airlockSafe
+                    + ", analyzer=" + analyzerOk + ", exposed=" + (gotGas && tookDamage)
+                    + ", fullSuit=" + fullSuitOk + ", emptyFailsGas=" + emptyFailsGas
+                    + ", legacySmokeFlash=" + (legacySmokeSafe && legacyFlashSafe)
+                    + ", filterSwap=" + filterSwapOk + ", antidote=" + antidoteImmune
+                    + ", sealed=" + sealedSafe + ", tooltips=" + tooltipsOk + ")");
+        } finally {
+            player.getAbilities().instabuild = prevCreative;
+            player.removeAllEffects();
+            player.getPersistentData().remove("warstuff_antidote_until");
+            player.getPersistentData().remove("warstuff_gas_drain_tick");
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+            player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+            player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+            player.setItemSlot(EquipmentSlot.LEGS, ItemStack.EMPTY);
+            player.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
+        }
     }
 
     private static void checkFieldRadio(BlockPos hatch) {

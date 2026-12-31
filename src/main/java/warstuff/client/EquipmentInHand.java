@@ -107,6 +107,15 @@ public final class EquipmentInHand {
         } else if (item == WItems.FUEL_CANISTER.get()) {
             pose.translate(-side * .078F, .215F, -.090F);
             pose.mulPose(Axis.YP.rotationDegrees(-side * 14F));
+        } else if (item == WItems.GAS_ANALYZER.get()) {
+            pose.translate(-side * .082F, .218F, -.085F);
+            pose.mulPose(Axis.YP.rotationDegrees(-side * 12F));
+        } else if (item == WItems.GAS_FILTER.get()) {
+            pose.translate(-side * .084F, .248F, -.082F);
+            pose.mulPose(Axis.YP.rotationDegrees(-side * 10F));
+        } else if (item == WItems.ANTIDOTE.get()) {
+            pose.translate(-side * .080F, .245F, -.082F);
+            pose.mulPose(Axis.YP.rotationDegrees(-side * 10F));
         } else if (item instanceof BunkerLocatorItem) {
             pose.translate(-side * .105F, .228F, -.09F);
             pose.mulPose(Axis.YP.rotationDegrees(-side * 10F));

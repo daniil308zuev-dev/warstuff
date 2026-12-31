@@ -1,0 +1,27 @@
+{
+  "criteria": {
+    "hazard_suited": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "hazard_suited"
+      }
+    }
+  },
+  "parent": "warstuff:hazard_detect",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:hazmat_body"
+    },
+    "title": {
+      "translate": "advancements.warstuff.hazard_suited.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.hazard_suited.description"
+    },
+    "frame": "goal"
+  },
+  "rewards": {
+    "experience": 25
+  }
+}

@@ -8,6 +8,7 @@ import warstuff.WarStuff;
 import warstuff.effect.BurningMobEffect;
 import warstuff.effect.FlashedMobEffect;
 import warstuff.effect.SmokedMobEffect;
+import warstuff.effect.ToxicGasMobEffect;
 
 /** Эффекты мода. */
 public final class WEffects {
@@ -25,6 +26,10 @@ public final class WEffects {
     /** Оглушение после флешбанга: удары слабее на 20%, пока звенит в ушах. */
     public static final DeferredHolder<MobEffect, MobEffect> FLASHED =
             EFFECTS.register("flashed", FlashedMobEffect::new);
+
+    /** Токсичный газ химической лаборатории (4.1.0). */
+    public static final DeferredHolder<MobEffect, MobEffect> TOXIC_GAS =
+            EFFECTS.register("toxic_gas", ToxicGasMobEffect::new);
 
     private WEffects() {
     }

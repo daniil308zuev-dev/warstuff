@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "facing=north,leaking=false": {
+      "model": "warstuff:block/hazard_barrel_sealed",
+      "y": 0
+    },
+    "facing=east,leaking=false": {
+      "model": "warstuff:block/hazard_barrel_sealed",
+      "y": 90
+    },
+    "facing=south,leaking=false": {
+      "model": "warstuff:block/hazard_barrel_sealed",
+      "y": 180
+    },
+    "facing=west,leaking=false": {
+      "model": "warstuff:block/hazard_barrel_sealed",
+      "y": 270
+    },
+    "facing=north,leaking=true": {
+      "model": "warstuff:block/hazard_barrel_leaking",
+      "y": 0
+    },
+    "facing=east,leaking=true": {
+      "model": "warstuff:block/hazard_barrel_leaking",
+      "y": 90
+    },
+    "facing=south,leaking=true": {
+      "model": "warstuff:block/hazard_barrel_leaking",
+      "y": 180
+    },
+    "facing=west,leaking=true": {
+      "model": "warstuff:block/hazard_barrel_leaking",
+      "y": 270
+    }
+  }
+}

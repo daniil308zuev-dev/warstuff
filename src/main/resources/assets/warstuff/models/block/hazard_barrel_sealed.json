@@ -1,0 +1,6 @@
+{
+  "parent": "warstuff:block/hazard_barrel_leaking",
+  "textures": {
+    "front": "warstuff:block/hazard_barrel_tape"
+  }
+}

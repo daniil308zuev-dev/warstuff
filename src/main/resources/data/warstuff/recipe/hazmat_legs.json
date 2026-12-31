@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "YLY",
+    "L L",
+    "Y Y"
+  ],
+  "key": {
+    "L": { "item": "minecraft:leather" },
+    "Y": { "item": "minecraft:yellow_wool" }
+  },
+  "result": {
+    "id": "warstuff:hazmat_legs",
+    "count": 1
+  }
+}
