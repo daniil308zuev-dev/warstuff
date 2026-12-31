@@ -1,0 +1,27 @@
+{
+  "criteria": {
+    "coop_beacon": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "coop_beacon"
+      }
+    }
+  },
+  "parent": "warstuff:coop_signal",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:squad_beacon"
+    },
+    "title": {
+      "translate": "advancements.warstuff.coop_beacon.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.coop_beacon.description"
+    },
+    "frame": "task"
+  },
+  "rewards": {
+    "experience": 20
+  }
+}

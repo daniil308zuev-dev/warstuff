@@ -144,8 +144,12 @@ import warstuff.block.GearRackBlockEntity;
 import warstuff.block.HazardBarrelBlock;
 import warstuff.block.HazardBarrelBlockEntity;
 import warstuff.block.ServerRackBlock;
+import warstuff.block.SquadBeaconBlock;
+import warstuff.block.SquadBeaconBlockEntity;
 import warstuff.block.WallReconMapBlock;
 import warstuff.block.WallReconMapBlockEntity;
+import warstuff.coop.SquadRadioState;
+import warstuff.item.wMedKit;
 import warstuff.item.KeycardItem.Tier;
 import warstuff.block.wSupplyCrateBlock;
 import warstuff.block.wSupplyCrateBlock.Style;
@@ -197,6 +201,7 @@ public final class AuditHook {
             "complex_power", "complex_terminal", "complex_safe",
             "hazard_detect", "hazard_suited", "hazard_antidote",
             "field_base_hq", "field_base_rack", "field_base_map",
+            "coop_signal", "coop_beacon", "coop_medic",
             "root", "armor_first", "armor_forest", "armor_desert", "armor_snow", "armor_all", "gas_mask",
             "knife_first", "knives_all", "knife_kill", "knife_throw", "knife_throw_kill",
             "medkit_any", "medkit_big", "medkit_bandage", "mre", "canteen",
@@ -213,6 +218,7 @@ public final class AuditHook {
             "complex_power", "complex_terminal", "complex_safe",
             "hazard_detect", "hazard_suited", "hazard_antidote",
             "field_base_hq", "field_base_rack", "field_base_map",
+            "coop_signal", "coop_beacon", "coop_medic",
             "recon_read", "recon_read:worder", "recon_read:wsignallog", "recon_read:wpatrolroute",
             "recon_read:wflightlog", "recon_read:wclassified", "recon_assembled", "recon_intercept",
             "recon_visit", "recon_visit:camp", "recon_visit:bunker", "recon_visit:medical",
@@ -232,6 +238,7 @@ public final class AuditHook {
             "complex_power", "complex_terminal", "complex_safe",
             "hazard_detect", "hazard_suited", "hazard_antidote",
             "field_base_hq", "field_base_rack", "field_base_map",
+            "coop_signal", "coop_beacon", "coop_medic",
             "recon_read", "recon_read:worder", "recon_assembled",
             "camp_built", "camp_built:small_tent", "camp_built:big_tent",
             "camp_folded", "camp_looted", "bunker_found", "bunker_looted",
@@ -333,6 +340,7 @@ public final class AuditHook {
         checkFlashbang();
         checkConvoy();
         checkFieldBase();
+        checkCoopRecon();
         checkAdvancements();
     }
 
@@ -4632,6 +4640,212 @@ public final class AuditHook {
             player.setItemSlot(EquipmentSlot.LEGS, ItemStack.EMPTY);
             player.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
             clearBox(base, -8, 16, 1, 8, -8, 10);
+        }
+    }
+
+    /**
+     * Совместная разведка (4.3.0): радиоканалы отряда, фильтр приёма и мьют отправителей,
+     * временные сигналы через бинокль (45 с) и вызов помощи SOS (60 с) с истечением срока,
+     * передача выбранной отметки по подтверждению без выдачи личных достижений,
+     * переносной радиомаячок, выход из группы, отключение игрока и лечение товарища аптечкой/антидотом.
+     */
+    private static void checkCoopRecon() {
+        BlockPos pad = platform(nearSpawn(-76, -24));
+        forceChunks(pad.offset(-8, 0, -8), pad.offset(8, 0, 8));
+        clearBox(pad, -4, 4, 1, 5, -4, 4);
+        for (int x = -4; x <= 4; x++) {
+            for (int z = -4; z <= 4; z++) {
+                level.setBlock(pad.offset(x, 0, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+
+        FakePlayer alpha = FakePlayerFactory.get(level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("warstuff_coop_alpha".getBytes()), "ScoutAlpha"));
+        FakePlayer bravo = FakePlayerFactory.get(level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("warstuff_coop_bravo".getBytes()), "MedicBravo"));
+        FakePlayer charlie = FakePlayerFactory.get(level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("warstuff_coop_charlie".getBytes()), "SniperCharlie"));
+        SquadRadioState state = SquadRadioState.get(level);
+
+        for (FakePlayer fp : new FakePlayer[]{alpha, bravo, charlie}) {
+            fp.getAbilities().instabuild = false;
+            fp.getInventory().clearContent();
+            fp.setShiftKeyDown(false);
+            fp.setHealth(fp.getMaxHealth());
+            fp.removeAllEffects();
+            fp.setPos(pad.getX() + 0.5, pad.getY() + 1, pad.getZ() + 0.5);
+        }
+
+        try {
+            long now = level.getServer().overworld().getGameTime();
+
+            // 1. Радиоканалы отряда, глобальный приём и индивидуальный мьют отправителя.
+            state.joinChannel(level, alpha, 7);
+            state.joinChannel(level, bravo, 7);
+            state.joinChannel(level, charlie, 7);
+            state.setMuted(level, charlie, alpha.getUUID(), "ScoutAlpha", true);
+
+            BlockPos pingPos = pad.offset(32, 0, -18);
+            boolean pingSent = state.sendBinocularPing(level, alpha, pingPos);
+            boolean bravoSeesPing = state.visibleSignalsFor(bravo.getUUID(), now).size() == 1
+                    && state.visibleSignalsFor(bravo.getUUID(), now).get(0).pos().equals(pingPos);
+            boolean charlieMuted = state.visibleSignalsFor(charlie.getUUID(), now).isEmpty()
+                    && !state.canReceiveFrom(charlie.getUUID(), alpha.getUUID(), 7);
+            state.setAcceptSignals(level, bravo, false);
+            boolean bravoSilenced = state.visibleSignalsFor(bravo.getUUID(), now).isEmpty();
+            state.setAcceptSignals(level, bravo, true);
+            boolean bravoRestored = state.visibleSignalsFor(bravo.getUUID(), now).size() == 1;
+            boolean channelsAndPrivacy = state.channelOf(alpha.getUUID()) == 7
+                    && pingSent && bravoSeesPing && charlieMuted && bravoSilenced && bravoRestored
+                    && WTriggers.fired("coop_signal") > 0;
+
+            // 2. Вызов помощи (SOS) и истечение временных отметок (45 с пинг, 60 с SOS).
+            boolean sosSent = state.sendDistressSos(level, alpha);
+            boolean bothVisible = state.visibleSignalsFor(bravo.getUUID(), now).size() == 2;
+            state.expireSignals(level, now + SquadRadioState.PING_DURATION_TICKS);
+            List<SquadRadioState.Signal> afterPingExp = state.visibleSignalsFor(bravo.getUUID(), now + SquadRadioState.PING_DURATION_TICKS);
+            boolean pingExpiredOnly = afterPingExp.size() == 1
+                    && afterPingExp.get(0).kind() == SquadRadioState.SignalKind.DISTRESS_SOS;
+            state.expireSignals(level, now + SquadRadioState.SOS_DURATION_TICKS);
+            boolean sosExpired = state.visibleSignalsFor(bravo.getUUID(), now + SquadRadioState.SOS_DURATION_TICKS).isEmpty();
+            boolean sosAndExpiry = sosSent && bothVisible && pingExpiredOnly && sosExpired;
+
+            // 3. Передача ОДНОЙ выбранной отметки, подтверждение/отклонение получателем, 0 утечек достижений.
+            ItemStack mapAlpha = new ItemStack(WItems.RECON_MAP.get());
+            ReconNotes.add(mapAlpha, ReconNotes.Kind.BASE, pad.getX() + 180, pad.getZ() - 90);
+            ReconNotes.add(mapAlpha, ReconNotes.Kind.COMPLEX, pad.getX() - 220, pad.getZ() + 160);
+            alpha.getInventory().setItem(0, mapAlpha);
+
+            ItemStack mapBravo = new ItemStack(WItems.RECON_MAP.get());
+            bravo.getInventory().setItem(0, mapBravo);
+
+            int visitsBefore = WTriggers.fired("recon_visit");
+            int delivered = state.shareMark(level, alpha, ReconNotes.Kind.BASE.ordinal(),
+                    pad.getX() + 180, pad.getZ() - 90, false, List.of(bravo, charlie));
+            List<SquadRadioState.SharedMarkOffer> bravoOffers = state.pendingOffersFor(bravo.getUUID(), now);
+            boolean onlyUnmutedGotOffer = delivered == 1 && bravoOffers.size() == 1
+                    && state.pendingOffersFor(charlie.getUUID(), now).isEmpty();
+            boolean accepted = state.respondOffer(level, bravo, bravoOffers.get(0).id(), true);
+            List<ReconNotes.Mark> bravoMarks = ReconNotes.read(mapBravo);
+            boolean exactMarkAdded = bravoMarks.size() == 1
+                    && bravoMarks.get(0).kind() == ReconNotes.Kind.BASE
+                    && bravoMarks.get(0).x() == pad.getX() + 180
+                    && WTriggers.fired("recon_visit") == visitsBefore;
+
+            // Проверка отклонения входящей отметки (COMPLEX).
+            int delivered2 = state.shareMark(level, alpha, ReconNotes.Kind.COMPLEX.ordinal(),
+                    pad.getX() - 220, pad.getZ() + 160, false, List.of(bravo));
+            List<SquadRadioState.SharedMarkOffer> bravoOffers2 = state.pendingOffersFor(bravo.getUUID(), now);
+            boolean declined = delivered2 == 1 && bravoOffers2.size() == 1
+                    && state.respondOffer(level, bravo, bravoOffers2.get(0).id(), false)
+                    && ReconNotes.read(mapBravo).size() == 1
+                    && state.pendingOffersFor(bravo.getUUID(), now).isEmpty();
+            boolean markShareNoLeak = onlyUnmutedGotOffer && accepted && exactMarkAdded && declined;
+
+            // 4. Переносной маячок: установка -> привязка к каналу -> пауза/возобновление -> Shift+ПКМ упаковка.
+            BlockPos beaconPos = pad.offset(1, 1, 0);
+            BlockState beaconState = WBlocks.SQUAD_BEACON.get().defaultBlockState()
+                    .setValue(SquadBeaconBlock.FACING, Direction.NORTH)
+                    .setValue(SquadBeaconBlock.ACTIVE, true);
+            level.setBlock(beaconPos, beaconState, Block.UPDATE_ALL);
+            WBlocks.SQUAD_BEACON.get().setPlacedBy(level, beaconPos, beaconState, alpha,
+                    new ItemStack(WItems.SQUAD_BEACON.get()));
+            boolean beaconActive = level.getBlockEntity(beaconPos) instanceof SquadBeaconBlockEntity be
+                    && be.channel() == 7
+                    && state.visibleSignalsFor(bravo.getUUID(), now).stream()
+                            .anyMatch(s -> s.kind() == SquadRadioState.SignalKind.PORTABLE_BEACON && s.pos().equals(beaconPos))
+                    && WTriggers.fired("coop_beacon") > 0;
+            // Выключаем ПКМ -> сигнал исчезает; включаем обратно -> возвращается.
+            level.getBlockState(beaconPos).useWithoutItem(level, alpha,
+                    new BlockHitResult(Vec3.atCenterOf(beaconPos), Direction.UP, beaconPos, false));
+            boolean beaconStandby = !level.getBlockState(beaconPos).getValue(SquadBeaconBlock.ACTIVE)
+                    && state.visibleSignalsFor(bravo.getUUID(), now).isEmpty();
+            level.getBlockState(beaconPos).useWithoutItem(level, alpha,
+                    new BlockHitResult(Vec3.atCenterOf(beaconPos), Direction.UP, beaconPos, false));
+            boolean beaconResumed = level.getBlockState(beaconPos).getValue(SquadBeaconBlock.ACTIVE)
+                    && state.visibleSignalsFor(bravo.getUUID(), now).size() == 1;
+            // Shift + ПКМ сворачивает маячок обратно в инвентарь и удаляет ориентир.
+            alpha.setShiftKeyDown(true);
+            level.getBlockState(beaconPos).useWithoutItem(level, alpha,
+                    new BlockHitResult(Vec3.atCenterOf(beaconPos), Direction.UP, beaconPos, false));
+            alpha.setShiftKeyDown(false);
+            boolean beaconPacked = level.getBlockState(beaconPos).isAir()
+                    && alpha.getInventory().countItem(WItems.SQUAD_BEACON.get()) == 1
+                    && state.visibleSignalsFor(bravo.getUUID(), now).isEmpty();
+            boolean beaconOk = beaconActive && beaconStandby && beaconResumed && beaconPacked;
+
+            // 5. Отключение игрока и выход из группы.
+            level.setBlock(beaconPos, beaconState, Block.UPDATE_ALL);
+            WBlocks.SQUAD_BEACON.get().setPlacedBy(level, beaconPos, beaconState, alpha,
+                    new ItemStack(WItems.SQUAD_BEACON.get()));
+            state.sendBinocularPing(level, alpha, pad.offset(-20, 0, 15));
+            boolean preDisconnect = state.visibleSignalsFor(bravo.getUUID(), now).size() == 2;
+            state.onDisconnect(level, alpha.getUUID());
+            List<SquadRadioState.Signal> afterDisconnect = state.visibleSignalsFor(bravo.getUUID(), now);
+            // После дисконнекта временный пинг очищен, а физический маячок в мире остался.
+            boolean disconnectClearedTemp = afterDisconnect.size() == 1
+                    && afterDisconnect.get(0).kind() == SquadRadioState.SignalKind.PORTABLE_BEACON;
+            state.sendDistressSos(level, alpha);
+            state.leaveChannel(level, alpha);
+            boolean leaveClearedAll = state.channelOf(alpha.getUUID()) == 0
+                    && state.visibleSignalsFor(bravo.getUUID(), now).isEmpty();
+            boolean leaveAndDisconnect = preDisconnect && disconnectClearedTemp && leaveClearedAll;
+            level.setBlock(beaconPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+
+            // 6. Применение аптечки, обезболивающего и антидота к товарищу.
+            bravo.setHealth(8.0F);
+            bravo.addEffect(new MobEffectInstance(MobEffects.POISON, 200));
+            ItemStack bigMed = new ItemStack(WItems.BIG_MEDKIT.get(), 1);
+            alpha.setItemInHand(InteractionHand.MAIN_HAND, bigMed);
+            InteractionResult medRes = ((wMedKit) WItems.BIG_MEDKIT.get())
+                    .interactLivingEntity(bigMed, alpha, bravo, InteractionHand.MAIN_HAND);
+            boolean healedAlly = medRes.consumesAction()
+                    && bravo.getHealth() > 8.0F
+                    && !bravo.hasEffect(MobEffects.POISON)
+                    && bravo.hasEffect(MobEffects.REGENERATION)
+                    && bigMed.isEmpty()
+                    && WTriggers.fired("coop_medic") > 0;
+
+            ItemStack painkiller = new ItemStack(WItems.PAINKILLER.get(), 2);
+            alpha.setItemInHand(InteractionHand.MAIN_HAND, painkiller);
+            ((wMedKit) WItems.PAINKILLER.get()).interactLivingEntity(painkiller, alpha, bravo, InteractionHand.MAIN_HAND);
+            boolean painkillerAlly = bravo.hasEffect(MobEffects.ABSORPTION) && painkiller.getCount() == 1;
+
+            bravo.addEffect(new MobEffectInstance(WEffects.TOXIC_GAS, 200));
+            ItemStack antidote = new ItemStack(WItems.ANTIDOTE.get(), 2);
+            alpha.setItemInHand(InteractionHand.MAIN_HAND, antidote);
+            ((AntidoteItem) WItems.ANTIDOTE.get()).interactLivingEntity(antidote, alpha, bravo, InteractionHand.MAIN_HAND);
+            boolean antidoteAlly = !bravo.hasEffect(WEffects.TOXIC_GAS)
+                    && AntidoteItem.isImmune(bravo)
+                    && antidote.getCount() == 1;
+            boolean allyHeal = healedAlly && painkillerAlly && antidoteAlly;
+
+            // 7. Команда /wssquad и тултипы 4.3.0.
+            boolean commandTree = level.getServer().getCommands().getDispatcher()
+                    .getRoot().getChild("wssquad") != null;
+            boolean tooltipsOk = hasAll(tooltipKeys(new ItemStack(WItems.SQUAD_BEACON.get())), "tooltip.warstuff.squad_beacon")
+                    && hasAll(tooltipKeys(new ItemStack(WItems.FIELD_RADIO.get())), "tooltip.warstuff.radio_squad")
+                    && hasAll(tooltipKeys(new ItemStack(WItems.SMALL_MEDKIT.get())), "tooltip.warstuff.medkit_ally")
+                    && hasAll(tooltipKeys(new ItemStack(WItems.ANTIDOTE.get())), "tooltip.warstuff.medkit_ally");
+
+            boolean ok = channelsAndPrivacy && sosAndExpiry && markShareNoLeak && beaconOk
+                    && leaveAndDisconnect && allyHeal && commandTree && tooltipsOk;
+            System.out.println("WARSTUFF-AUDIT smoke coop_recon " + ok
+                    + " (channels=" + channelsAndPrivacy + ", sosExpiry=" + sosAndExpiry
+                    + ", markShare=" + markShareNoLeak + ", beacon=" + beaconOk
+                    + ", leaveDisc=" + leaveAndDisconnect + ", allyHeal=" + allyHeal
+                    + ", cmd=" + commandTree + ", tooltips=" + tooltipsOk + ")");
+        } finally {
+            state.leaveChannel(level, alpha);
+            state.leaveChannel(level, bravo);
+            state.leaveChannel(level, charlie);
+            for (FakePlayer fp : new FakePlayer[]{alpha, bravo, charlie}) {
+                fp.setShiftKeyDown(false);
+                fp.getInventory().clearContent();
+                fp.removeAllEffects();
+                fp.setHealth(fp.getMaxHealth());
+            }
+            clearBox(pad, -4, 4, 1, 5, -4, 4);
         }
     }
 }

@@ -114,7 +114,7 @@ public final class WItems {
     public static DeferredItem<Item> LOGBOOK, DOG_TAG, METAL_DETECTOR, ENTRENCHING_TOOL;
     public static DeferredItem<Item> POWER_FUSE, FUEL_CANISTER;
     public static DeferredItem<BlockItem> FIELD_COT, FIELD_TABLE, ARMY_LOCKER, GEAR_RACK,
-            FIELD_FLOODLIGHT, FIELD_TRANSMITTER, WALL_RECON_MAP;
+            FIELD_FLOODLIGHT, FIELD_TRANSMITTER, WALL_RECON_MAP, SQUAD_BEACON;
     public static DeferredItem<Item> CAMO_NET_SMALL, CAMO_NET_MEDIUM, CAMO_NET_LARGE;
     public static final java.util.Map<KeycardItem.Tier, DeferredItem<KeycardItem>> CARDS =
             new java.util.EnumMap<>(KeycardItem.Tier.class);
@@ -209,6 +209,7 @@ public final class WItems {
         CAMO_NET_LARGE = item("camo_net_large", p -> new CamoNetKitItem(p, 5));
         FIELD_TRANSMITTER = blockItem(WBlocks.FIELD_TRANSMITTER, "tooltip.warstuff.field_transmitter");
         WALL_RECON_MAP = blockItem(WBlocks.WALL_RECON_MAP, "tooltip.warstuff.wall_recon_map");
+        SQUAD_BEACON = blockItem(WBlocks.SQUAD_BEACON, "tooltip.warstuff.squad_beacon");
         for (Sheet sheet : Sheet.values()) {
             PAPERS.put(sheet, item(sheet.id, props -> new MilitaryPaper(props, sheet)));
         }

@@ -35,6 +35,7 @@ import warstuff.block.FieldTransmitterBlock;
 import warstuff.block.GearRackBlock;
 import warstuff.block.HazardBarrelBlock;
 import warstuff.block.ServerRackBlock;
+import warstuff.block.SquadBeaconBlock;
 import warstuff.block.TruckPartBlock;
 import warstuff.block.WallReconMapBlock;
 
@@ -182,6 +183,9 @@ public final class WBlocks {
     public static DeferredBlock<CamoNetCanopyBlock> CAMO_NET_CANOPY;
     public static DeferredBlock<FieldTransmitterBlock> FIELD_TRANSMITTER;
     public static DeferredBlock<WallReconMapBlock> WALL_RECON_MAP;
+
+    // Совместная разведка (4.3.0): переносной радиомаячок отряда.
+    public static DeferredBlock<SquadBeaconBlock> SQUAD_BEACON;
 
     private WBlocks() {
     }
@@ -429,6 +433,10 @@ public final class WBlocks {
                 BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).sound(SoundType.WOOD)
                         .strength(1.5F, 6.0F).noOcclusion()
                         .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+        SQUAD_BEACON = add(WarStuff.BLOCKS.registerBlock("squad_beacon", SquadBeaconBlock::new,
+                BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
+                        .strength(1.5F, 6.0F).noOcclusion()
+                        .lightLevel(state -> state.getValue(SquadBeaconBlock.ACTIVE) ? 9 : 0)));
     }
 
     private static DeferredBlock<Block> ground(String name, float hardness) {

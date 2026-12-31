@@ -25,5 +25,7 @@ public final class WNetwork {
         event.registrar("1").playToServer(SafeUnlockPayload.TYPE, SafeUnlockPayload.STREAM_CODEC, SafeUnlockPayload::handle);
         event.registrar("1").playToClient(WallMapOpenPayload.TYPE, WallMapOpenPayload.STREAM_CODEC, WallMapOpenPayload::handle);
         event.registrar("1").playToServer(WallMapTargetPayload.TYPE, WallMapTargetPayload.STREAM_CODEC, WallMapTargetPayload::handle);
+        event.registrar("1").playToClient(SquadSyncPayload.TYPE, SquadSyncPayload.STREAM_CODEC, SquadSyncPayload::handle);
+        event.registrar("1").playToServer(SquadActionPayload.TYPE, SquadActionPayload.STREAM_CODEC, SquadActionPayload::handle);
     }
 }

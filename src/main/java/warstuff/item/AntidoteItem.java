@@ -2,11 +2,14 @@ package warstuff.item;
 
 import java.util.List;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -67,8 +70,44 @@ public final class AntidoteItem extends Item {
     }
 
     @Override
+    public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
+        if (!(target instanceof Player ally) || ally == player || !ally.isAlive()) {
+            return InteractionResult.PASS;
+        }
+        if (player instanceof ServerPlayer medic) {
+            treatAlly(medic, ally, stack);
+        }
+        return InteractionResult.sidedSuccess(player.level().isClientSide);
+    }
+
+    /** Введение антидота товарищу (4.3.0). */
+    public boolean treatAlly(ServerPlayer medic, Player ally, ItemStack stack) {
+        if (!ally.isAlive() || stack.isEmpty()) return false;
+        apply(ally);
+        if (!medic.getAbilities().instabuild) {
+            stack.shrink(1);
+        }
+        medic.getCooldowns().addCooldown(this, 20);
+        if (medic.level() instanceof ServerLevel sl) {
+            sl.sendParticles(ParticleTypes.HEART, ally.getX(), ally.getY() + 1.4, ally.getZ(),
+                    5, 0.35, 0.3, 0.35, 0.02);
+            sl.playSound(null, ally.blockPosition(), SoundEvents.BREWING_STAND_BREW,
+                    SoundSource.PLAYERS, 0.7F, 1.35F);
+        }
+        Component itemName = getDescription();
+        medic.displayClientMessage(Component.translatable("message.warstuff.medkit.treated_ally",
+                ally.getDisplayName(), itemName).withStyle(ChatFormatting.GREEN), true);
+        ally.displayClientMessage(Component.translatable("message.warstuff.medkit.treated_by",
+                medic.getDisplayName(), itemName).withStyle(ChatFormatting.GREEN), true);
+        WTriggers.fire(medic, "hazard_antidote");
+        WTriggers.fire(medic, "coop_medic");
+        return true;
+    }
+
+    @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
         tooltip.add(WTooltip.stat(TOOLTIP_KEY));
+        tooltip.add(WTooltip.hint("tooltip.warstuff.medkit_ally"));
     }
 }

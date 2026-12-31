@@ -32,6 +32,12 @@ public final class FieldRadioItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        if (player.isShiftKeyDown()) {
+            if (level instanceof ServerLevel server && player instanceof net.minecraft.server.level.ServerPlayer sp) {
+                warstuff.coop.SquadRadioState.get(server).syncPlayer(server, sp, true);
+            }
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        }
         if (!(level instanceof ServerLevel server)) {
             return InteractionResultHolder.sidedSuccess(stack, true);
         }
@@ -102,5 +108,6 @@ public final class FieldRadioItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(WTooltip.hint("tooltip.warstuff.radio"));
+        tooltip.add(WTooltip.hint("tooltip.warstuff.radio_squad"));
     }
 }

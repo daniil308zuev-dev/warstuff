@@ -14,6 +14,7 @@ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import warstuff.client.ThrownEquipmentRenderer;
 import warstuff.client.FlashOverlay;
+import warstuff.client.SquadSignalHud;
 import warstuff.client.FlashRingParticle;
 import warstuff.client.FlashStarParticle;
 import warstuff.client.ShrapnelParticle;
@@ -84,9 +85,10 @@ public final class ClientSetup {
         event.registerSpriteSet(WParticles.TOXIC_GAS.get(), ToxicGasParticle.Provider::new);
     }
 
-    /** Слой экранной вспышки флешбанга: рисуется поверх всего интерфейса. */
+    /** Слои интерфейса: HUD сигналов отряда и экранная вспышка флешбанга. */
     @SubscribeEvent
     public static void registerGuiLayers(RegisterGuiLayersEvent event) {
+        event.registerAboveAll(SquadSignalHud.layerId(), SquadSignalHud::render);
         event.registerAboveAll(FlashOverlay.layerId(), FlashOverlay::render);
     }
 }

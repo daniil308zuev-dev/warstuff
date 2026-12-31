@@ -46,6 +46,7 @@ import warstuff.item.ReconIntel.Lead;
 import warstuff.item.ReconNotes;
 import warstuff.item.ReconNotes.Kind;
 import warstuff.network.ReconPayload;
+import warstuff.network.SquadActionPayload;
 import warstuff.network.SurveyPayload;
 import warstuff.registry.WItems;
 
@@ -554,9 +555,14 @@ public final class ReconMapView {
                 pose.popPose();
                 y += LEGEND_STEP;
             }
-            g.drawString(font, tr("pin_help"), 10, 222, 0xfff8ecd0, false);
-            g.drawString(font, tr("erase_help"), 151, 222, 0xfff8ecd0, false);
-            g.drawString(font, tr("zoom_help"), 297, 222, 0xfff8ecd0, false);
+            String footer = tr("pin_help") + "   ·   " + tr("erase_help") + "   ·   "
+                    + tr("zoom_help") + "   ·   " + tr("share_help");
+            float footScale = Math.min(1F, 428F / Math.max(1, font.width(footer)));
+            pose.pushPose();
+            pose.translate(8, 225 - 4 * footScale, 0);
+            pose.scale(footScale, footScale, 1);
+            g.drawString(font, footer, 0, 0, 0xfff8ecd0, false);
+            pose.popPose();
             g.flush();
             pose.popPose();
             int line = (localY(mouseY) - 23) / LEGEND_STEP;
@@ -577,8 +583,33 @@ public final class ReconMapView {
         @Override
         public boolean mouseClicked(double x, double y, int button) {
             int u = localX(x), v = localY(y);
-            if (page == null || !ReconPaper.inside(u, v) || button > 1) return false;
-            var target = nearest(layout(page, minecraft.player.getItemInHand(hand)), u, v, true);
+            if (page == null || !ReconPaper.inside(u, v) || button > 2) return false;
+            ItemStack stack = minecraft.player.getItemInHand(hand);
+            if ((button == 0 && Screen.hasShiftDown()) || button == 2) {
+                var selected = nearest(layout(page, stack), u, v, false);
+                if (selected != null) {
+                    PacketDistributor.sendToServer(SquadActionPayload.shareMark(
+                            selected.kind().ordinal(), selected.x(), selected.z(), false));
+                    return true;
+                }
+                double maxR = Math.max(18.0, 94.0 / page.scale);
+                Lead nearestLead = null;
+                double bestLead = maxR;
+                for (var lead : ReconIntel.read(stack)) {
+                    double d = Math.hypot(page.px(lead.x()) - u, page.py(lead.z()) - v);
+                    if (d < bestLead) {
+                        bestLead = d;
+                        nearestLead = lead;
+                    }
+                }
+                if (nearestLead != null) {
+                    PacketDistributor.sendToServer(SquadActionPayload.shareMark(
+                            nearestLead.kind().ordinal(), nearestLead.x(), nearestLead.z(), true));
+                }
+                return true;
+            }
+            if (button > 1) return false;
+            var target = nearest(layout(page, stack), u, v, true);
             if (button == 1) {
                 if (target != null) send(ReconNotes.ACTION_REMOVE, target.x(), target.z());
             } else {

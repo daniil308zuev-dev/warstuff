@@ -1,0 +1,6 @@
+{
+  "parent": "warstuff:block/squad_beacon_off",
+  "textures": {
+    "lens": "warstuff:block/squad_beacon_lens_on"
+  }
+}

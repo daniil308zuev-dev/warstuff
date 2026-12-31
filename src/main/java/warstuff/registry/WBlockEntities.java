@@ -62,6 +62,10 @@ public final class WBlockEntities {
             BLOCK_ENTITIES.register("wall_recon_map", () -> BlockEntityType.Builder.of(
                     warstuff.block.WallReconMapBlockEntity::new, WBlocks.WALL_RECON_MAP.get()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<warstuff.block.SquadBeaconBlockEntity>> SQUAD_BEACON =
+            BLOCK_ENTITIES.register("squad_beacon", () -> BlockEntityType.Builder.of(
+                    warstuff.block.SquadBeaconBlockEntity::new, WBlocks.SQUAD_BEACON.get()).build(null));
+
     private WBlockEntities() {
     }
 }

@@ -1,10 +1,16 @@
 package warstuff.item;
 
 import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -72,6 +78,41 @@ public class wMedKit extends Item {
         return stack;
     }
 
+    @Override
+    public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
+        if (!(target instanceof Player ally) || ally == player || !ally.isAlive() || !canUse(ally)) {
+            return InteractionResult.PASS;
+        }
+        if (player instanceof ServerPlayer medic) {
+            treatAlly(medic, ally, stack);
+        }
+        return InteractionResult.sidedSuccess(player.level().isClientSide);
+    }
+
+    /** Применение аптечки, бинта или обезболивающего к раненому товарищу (4.3.0). */
+    public boolean treatAlly(ServerPlayer medic, Player ally, ItemStack stack) {
+        if (!ally.isAlive() || !canUse(ally) || stack.isEmpty()) {
+            return false;
+        }
+        applyEffects(ally);
+        stack.shrink(1);
+        if (medic.level() instanceof ServerLevel sl) {
+            sl.sendParticles(ParticleTypes.HEART, ally.getX(), ally.getY() + 1.4, ally.getZ(),
+                    5, 0.35, 0.3, 0.35, 0.02);
+            sl.playSound(null, ally.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
+                    SoundSource.PLAYERS, 0.65F, 1.25F);
+        }
+        Component itemName = getDescription();
+        medic.displayClientMessage(Component.translatable("message.warstuff.medkit.treated_ally",
+                ally.getDisplayName(), itemName).withStyle(ChatFormatting.GREEN), true);
+        ally.displayClientMessage(Component.translatable("message.warstuff.medkit.treated_by",
+                medic.getDisplayName(), itemName).withStyle(ChatFormatting.GREEN), true);
+        String detail = BuiltInRegistries.ITEM.getKey(this).getPath();
+        WTriggers.fire(medic, "medkit_used", detail);
+        WTriggers.fire(medic, "coop_medic");
+        return true;
+    }
+
     private boolean canUse(Player player) {
         if (this.treatment == Treatment.PAINKILLER) {
             return !player.hasEffect(MobEffects.ABSORPTION) && player.getAbsorptionAmount() <= 0.0F;
@@ -80,18 +121,22 @@ public class wMedKit extends Item {
                 || (this.treatment == Treatment.BIG && player.hasEffect(MobEffects.POISON));
     }
 
-    private void applyTreatment(ServerPlayer player, ItemStack stack) {
+    private void applyEffects(Player target) {
         if (this.treatment == Treatment.PAINKILLER) {
-            player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, ABSORPTION_TICKS));
+            target.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, ABSORPTION_TICKS));
         } else {
-            player.heal(this.treatment.heal);
+            target.heal(this.treatment.heal);
             if (this.treatment.regeneration > 0) {
-                player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, this.treatment.regeneration));
+                target.addEffect(new MobEffectInstance(MobEffects.REGENERATION, this.treatment.regeneration));
             }
             if (this.treatment == Treatment.BIG) {
-                player.removeEffect(MobEffects.POISON);
+                target.removeEffect(MobEffects.POISON);
             }
         }
+    }
+
+    private void applyTreatment(ServerPlayer player, ItemStack stack) {
+        applyEffects(player);
         // Сохраняем расход при успешном применении, в том числе в творческом режиме.
         stack.shrink(1);
         String detail = BuiltInRegistries.ITEM.getKey(this).getPath();
@@ -116,5 +161,6 @@ public class wMedKit extends Item {
         tooltip.add(this.treatment.useTicks > 0
                 ? WTooltip.hint("tooltip.warstuff.medical_hold", WTooltip.num(this.treatment.useTicks / 20.0))
                 : WTooltip.hint("tooltip.warstuff.use"));
+        tooltip.add(WTooltip.hint("tooltip.warstuff.medkit_ally"));
     }
 }
