@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "alt=false,facing=north": {
+      "model": "warstuff:block/truck_pillar"
+    },
+    "alt=false,facing=east": {
+      "model": "warstuff:block/truck_pillar",
+      "y": 90
+    },
+    "alt=false,facing=south": {
+      "model": "warstuff:block/truck_pillar",
+      "y": 180
+    },
+    "alt=false,facing=west": {
+      "model": "warstuff:block/truck_pillar",
+      "y": 270
+    },
+    "alt=true,facing=north": {
+      "model": "warstuff:block/truck_pillar_alt"
+    },
+    "alt=true,facing=east": {
+      "model": "warstuff:block/truck_pillar_alt",
+      "y": 90
+    },
+    "alt=true,facing=south": {
+      "model": "warstuff:block/truck_pillar_alt",
+      "y": 180
+    },
+    "alt=true,facing=west": {
+      "model": "warstuff:block/truck_pillar_alt",
+      "y": 270
+    }
+  }
+}

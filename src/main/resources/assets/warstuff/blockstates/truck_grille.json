@@ -1,0 +1,94 @@
+{
+  "variants": {
+    "facing=north,lower=false,section=left": {
+      "model": "warstuff:block/truck_grille_left"
+    },
+    "facing=east,lower=false,section=left": {
+      "model": "warstuff:block/truck_grille_left",
+      "y": 90
+    },
+    "facing=south,lower=false,section=left": {
+      "model": "warstuff:block/truck_grille_left",
+      "y": 180
+    },
+    "facing=west,lower=false,section=left": {
+      "model": "warstuff:block/truck_grille_left",
+      "y": 270
+    },
+    "facing=north,lower=true,section=left": {
+      "model": "warstuff:block/truck_grille_left_lower"
+    },
+    "facing=east,lower=true,section=left": {
+      "model": "warstuff:block/truck_grille_left_lower",
+      "y": 90
+    },
+    "facing=south,lower=true,section=left": {
+      "model": "warstuff:block/truck_grille_left_lower",
+      "y": 180
+    },
+    "facing=west,lower=true,section=left": {
+      "model": "warstuff:block/truck_grille_left_lower",
+      "y": 270
+    },
+    "facing=north,lower=false,section=center": {
+      "model": "warstuff:block/truck_grille_center"
+    },
+    "facing=east,lower=false,section=center": {
+      "model": "warstuff:block/truck_grille_center",
+      "y": 90
+    },
+    "facing=south,lower=false,section=center": {
+      "model": "warstuff:block/truck_grille_center",
+      "y": 180
+    },
+    "facing=west,lower=false,section=center": {
+      "model": "warstuff:block/truck_grille_center",
+      "y": 270
+    },
+    "facing=north,lower=true,section=center": {
+      "model": "warstuff:block/truck_grille_center_lower"
+    },
+    "facing=east,lower=true,section=center": {
+      "model": "warstuff:block/truck_grille_center_lower",
+      "y": 90
+    },
+    "facing=south,lower=true,section=center": {
+      "model": "warstuff:block/truck_grille_center_lower",
+      "y": 180
+    },
+    "facing=west,lower=true,section=center": {
+      "model": "warstuff:block/truck_grille_center_lower",
+      "y": 270
+    },
+    "facing=north,lower=false,section=right": {
+      "model": "warstuff:block/truck_grille_right"
+    },
+    "facing=east,lower=false,section=right": {
+      "model": "warstuff:block/truck_grille_right",
+      "y": 90
+    },
+    "facing=south,lower=false,section=right": {
+      "model": "warstuff:block/truck_grille_right",
+      "y": 180
+    },
+    "facing=west,lower=false,section=right": {
+      "model": "warstuff:block/truck_grille_right",
+      "y": 270
+    },
+    "facing=north,lower=true,section=right": {
+      "model": "warstuff:block/truck_grille_right_lower"
+    },
+    "facing=east,lower=true,section=right": {
+      "model": "warstuff:block/truck_grille_right_lower",
+      "y": 90
+    },
+    "facing=south,lower=true,section=right": {
+      "model": "warstuff:block/truck_grille_right_lower",
+      "y": 180
+    },
+    "facing=west,lower=true,section=right": {
+      "model": "warstuff:block/truck_grille_right_lower",
+      "y": 270
+    }
+  }
+}

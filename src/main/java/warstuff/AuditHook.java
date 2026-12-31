@@ -1171,6 +1171,7 @@ public final class AuditHook {
     private static boolean checkVisits(BlockPos target, warstuff.block.ConvoyCacheEntity box) {
         var a = new ConvoyVisitor("ScoutA", target);
         var b = new ConvoyVisitor("ScoutB", target);
+        var c = new ConvoyVisitor("ScoutC", target);
         var hit = new net.minecraft.world.phys.BlockHitResult(target.getCenter(), Direction.UP, target, false);
         var diary = box.route().paper(true);
         a.setItemInHand(InteractionHand.MAIN_HAND, diary);
@@ -1179,13 +1180,20 @@ public final class AuditHook {
         a.setItemInHand(InteractionHand.OFF_HAND, map);
         warstuff.item.ConvoyLog.transfer(a, map);
         diary.use(level, a, InteractionHand.MAIN_HAND);
+        // Hand-off: Player B receives and reads Player A's diary before arriving at the cache.
+        b.setItemInHand(InteractionHand.MAIN_HAND, diary.copy());
+        var mapB = new ItemStack(WItems.RECON_MAP.get());
+        b.setItemInHand(InteractionHand.OFF_HAND, mapB);
+        b.getMainHandItem().use(level, b, InteractionHand.MAIN_HAND);
         String key = Long.toString(box.route().wheel().asLong());
         var hints = warstuff.item.ConvoyLog.routes(map);
+        var hintsB = warstuff.item.ConvoyLog.routes(mapB);
         boolean ok = hints.size() == 1 && hints.contains(key) && !hints.getCompound(key).contains("Found")
+                && hintsB.size() == 1 && hintsB.contains(key) && !hintsB.getCompound(key).contains("Found")
                 && ReconIntel.progress(map) == 0;
         ok &= box.getBlockState().useWithoutItem(level, a, hit) == net.minecraft.world.InteractionResult.FAIL;
         ok &= !box.getBlockState().getValue(warstuff.block.ConvoyCache.OPEN);
-        for (int i=1; i<=1+box.route().serial()%2; i++)
+        for (int i = 1; i <= 1 + box.route().serial() % 2; i++)
             level.setBlock(target.above(i), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         ok &= box.getBlockState().useWithoutItem(level, a, hit).consumesAction();
         ok &= box.getBlockState().useWithoutItem(level, b, hit).consumesAction();
@@ -1193,28 +1201,37 @@ public final class AuditHook {
                 || !(b.containerMenu instanceof net.minecraft.world.inventory.ChestMenu)) return false;
         var tag = a.containerMenu.getSlot(13).remove(1);
         ok &= tag.is(WItems.DOG_TAG.get()) && b.containerMenu.getSlot(13).remove(1).isEmpty();
+        // Late arrival: Player C inspects an already opened & looted cache — marks Found with no duplicate loot.
+        ok &= box.getBlockState().useWithoutItem(level, c, hit).consumesAction();
+        ok &= c.containerMenu instanceof net.minecraft.world.inventory.ChestMenu
+                && c.containerMenu.getSlot(13).getItem().isEmpty();
         var later = new ItemStack(WItems.RECON_MAP.get());
         warstuff.item.ConvoyLog.transfer(b, later);
-        for (var m : List.of(map, later)) {
+        var mapC = new ItemStack(WItems.RECON_MAP.get());
+        warstuff.item.ConvoyLog.transfer(c, mapC);
+        for (var m : List.of(map, mapB, later, mapC)) {
             var t = warstuff.item.ConvoyLog.routes(m).getCompound(key);
             ok &= t.contains("Found") && t.getLong("Found") == target.asLong() && ReconIntel.progress(m) == 0;
         }
         a.containerMenu.removed(a);
         b.containerMenu.removed(b);
+        c.containerMenu.removed(c);
         return ok;
     }
 
     private static void checkConvoy() {
-        var origin = landFixture(230, -150);
-        forceChunks(origin.offset(-23, 0, -23), origin.offset(23, 0, 23));
+        var baseOrigin = landFixture(230, -150);
+        forceChunks(baseOrigin.offset(-26, 0, -26), baseOrigin.offset(26, 0, 26));
         boolean blocked = true, loot = true, scan = true, saved = true, broken = true;
         int placed = 0;
         boolean visits = false;
         boolean roles = true;
-        var collector = new ConvoyVisitor("Collector", origin);
+        var collector = new ConvoyVisitor("Collector", baseOrigin);
         int index = 0;
         for (Direction dir : Direction.Plane.HORIZONTAL) {
-            var role = warstuff.item.ConvoyLog.Role.values()[index++];
+            var role = warstuff.item.ConvoyLog.Role.values()[index];
+            var origin = baseOrigin.offset(index++, 0, 0);
+            collector.setPos(origin.getX() + 0.5, origin.getY() + 1, origin.getZ() + 0.5);
             clearBox(origin, -22, 22, 0, 10, -22, 22);
             for (BlockPos p : BlockPos.betweenClosed(origin.offset(-22, -4, -22), origin.offset(22, -1, 22))) {
                 level.setBlock(p, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -1242,16 +1259,35 @@ public final class AuditHook {
             collector.setItemInHand(InteractionHand.MAIN_HAND, badge.copy());
             collector.getMainHandItem().use(level, collector, InteractionHand.MAIN_HAND);
             roles &= box.route().role() == role && switch (role) {
-                case DRIVER -> box.getItem(16).is(WItems.WATER_CANTEEN_FULL.get());
+                case DRIVER -> box.getItem(16).is(WItems.WATER_CANTEEN_FULL.get())
+                        && level.getBlockState(origin).is(WBlocks.TRUCK_WHEEL.get());
                 case COMMANDER -> box.getItem(16).is(Items.IRON_INGOT)
-                        && level.getBlockState(origin.relative(dir, -7)).is(Blocks.BLACK_CONCRETE);
-                case SIGNAL -> box.getItem(16).is(Items.COPPER_INGOT) && box.getItem(15).is(Items.REDSTONE)
-                        && barrel.getItem(22).is(WItems.FIELD_RADIO.get());
+                        && level.getBlockState(origin).is(WBlocks.TRUCK_WHEEL.get())
+                        && level.getBlockState(origin.relative(dir, -7)).is(WBlocks.TRUCK_WHEEL.get());
+                case SIGNAL -> {
+                    boolean nearRelay = warstuff.item.ConvoyLog.relay(collector, barrel.getItem(11));
+                    collector.setPos(origin.getX() + 90.5, origin.getY() + 1, origin.getZ() + 0.5);
+                    boolean farBlocked = !warstuff.item.ConvoyLog.relay(collector, barrel.getItem(11));
+                    collector.setPos(origin.getX() + 0.5, origin.getY() + 1, origin.getZ() + 0.5);
+                    yield box.getItem(16).is(Items.COPPER_INGOT) && box.getItem(15).is(Items.REDSTONE)
+                            && barrel.getItem(22).is(WItems.FIELD_RADIO.get())
+                            && level.getBlockState(origin).is(WBlocks.TRUCK_WHEEL.get())
+                            && nearRelay && farBlocked;
+                }
                 case SCOUT -> box.getItem(16).is(Items.SPYGLASS)
+                        && barrel.getItem(22).is(WItems.BINOCULARS.get())
                         && level.getBlockState(origin.above()).is(Blocks.YELLOW_TERRACOTTA);
             };
+            var staleReader = new ConvoyVisitor("StaleReader", origin);
+            var staleMap = new ItemStack(WItems.RECON_MAP.get());
+            staleReader.setItemInHand(InteractionHand.MAIN_HAND, barrel.getItem(11).copy());
+            staleReader.setItemInHand(InteractionHand.OFF_HAND, staleMap);
             if (placed == 1) visits = checkVisits(target, box);
-            else box.removeItemNoUpdate(13);
+            else {
+                // Record unfound sector on staleMap before breaking the cache to verify cleanup after destruction.
+                staleReader.getMainHandItem().use(level, staleReader, InteractionHand.MAIN_HAND);
+                box.removeItemNoUpdate(13);
+            }
             var nbt = box.saveWithoutMetadata(level.registryAccess());
             var copy = new warstuff.block.ConvoyCacheEntity(target, box.getBlockState());
             copy.loadWithComponents(nbt, level.registryAccess());
@@ -1260,8 +1296,11 @@ public final class AuditHook {
             level.setBlockAndUpdate(target, box.getBlockState().setValue(warstuff.block.ConvoyCache.OPEN, true));
             scan &= warstuff.item.MetalDetector.scan(level, target) == 0 && box.getItem(13).isEmpty();
             level.destroyBlock(target, true);
+            warstuff.item.ConvoyLog.transfer(staleReader, staleMap);
             broken &= warstuff.worldgen.ConvoyHistory.get(level).destroyed(origin.asLong())
-                    && warstuff.item.MetalDetector.scan(level, target) == 0;
+                    && warstuff.item.MetalDetector.scan(level, target) == 0
+                    && (placed == 1 || warstuff.item.ConvoyLog.routes(staleMap).isEmpty())
+                    && (role != warstuff.item.ConvoyLog.Role.SIGNAL || !warstuff.item.ConvoyLog.relay(collector, barrel.getItem(11)));
         }
         System.out.println("WARSTUFF-AUDIT smoke convoy_visitors " + visits);
         System.out.println("WARSTUFF-AUDIT smoke convoy_roles " + (roles && placed == 4));

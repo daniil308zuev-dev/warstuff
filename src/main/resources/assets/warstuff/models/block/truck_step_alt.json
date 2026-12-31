@@ -1,0 +1,16 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "body": "warstuff:block/truck_body",
+    "bed": "warstuff:block/truck_bed",
+    "steel": "warstuff:block/truck_chassis",
+    "particle": "#steel"
+  },
+  "elements": [
+    {"from":[0,11.2,0],"to":[16,14.8,12.5],"faces":{"north":{"texture":"#body"},"south":{"texture":"#body"},"east":{"texture":"#body"},"west":{"texture":"#body"},"up":{"texture":"#bed"},"down":{"texture":"#body"}}},
+    {"from":[0,10.4,0],"to":[16,11.2,3.0],"faces":{"north":{"texture":"#steel"},"south":{"texture":"#steel"},"east":{"texture":"#steel"},"west":{"texture":"#steel"},"up":{"texture":"#steel"},"down":{"texture":"#steel"}}},
+    {"from":[0,11.2,12.5],"to":[16,14.8,14.2],"faces":{"north":{"texture":"#steel"},"south":{"texture":"#steel"},"east":{"texture":"#steel"},"west":{"texture":"#steel"},"up":{"texture":"#steel"},"down":{"texture":"#steel"}}},
+    {"from":[1.5,14.8,0.5],"to":[3.0,15.4,12.5],"faces":{"north":{"texture":"#steel"},"south":{"texture":"#steel"},"east":{"texture":"#steel"},"west":{"texture":"#steel"},"up":{"texture":"#steel"},"down":{"texture":"#steel"}}},
+    {"from":[13.0,14.8,0.5],"to":[14.5,15.4,12.5],"faces":{"north":{"texture":"#steel"},"south":{"texture":"#steel"},"east":{"texture":"#steel"},"west":{"texture":"#steel"},"up":{"texture":"#steel"},"down":{"texture":"#steel"}}}
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "warstuff:block/truck_body",
+    "side": "warstuff:block/truck_body_stripe"
+  }
+}

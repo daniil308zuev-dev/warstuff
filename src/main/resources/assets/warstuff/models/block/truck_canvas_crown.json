@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "canvas": "warstuff:block/truck_canvas",
+    "steel": "warstuff:block/truck_chassis",
+    "particle": "#canvas"
+  },
+  "elements": [
+    {"from":[0,9.2,0],"to":[16,12.2,16],"faces":{"north":{"texture":"#canvas"},"south":{"texture":"#canvas"},"east":{"texture":"#canvas"},"west":{"texture":"#canvas"},"up":{"texture":"#canvas"},"down":{"texture":"#canvas"}}},
+    {"from":[0,8.0,1.8],"to":[16,9.2,3.2],"faces":{"north":{"texture":"#steel"},"south":{"texture":"#steel"},"east":{"texture":"#steel"},"west":{"texture":"#steel"},"up":{"texture":"#steel"},"down":{"texture":"#steel"}}},
+    {"from":[0,8.0,12.8],"to":[16,9.2,14.2],"faces":{"north":{"texture":"#steel"},"south":{"texture":"#steel"},"east":{"texture":"#steel"},"west":{"texture":"#steel"},"up":{"texture":"#steel"},"down":{"texture":"#steel"}}}
+  ]
+}

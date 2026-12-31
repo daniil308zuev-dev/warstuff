@@ -21,6 +21,7 @@ import warstuff.block.FortificationBlock;
 import warstuff.block.FlashlightLightBlock;
 import warstuff.block.RadioStationBlock;
 import warstuff.block.BackpackBlock;
+import warstuff.block.TruckPartBlock;
 
 /**
  * 55 блоков WarStuff 1.7.10 + 9 блоков лагерей (2.2/2.3): ткань стен, скаты крыши,
@@ -125,6 +126,26 @@ public final class WBlocks {
     public static DeferredBlock<BackpackBlock> FOREST_PACK, DESERT_PACK, SNOW_PACK;
     public static DeferredBlock<Block> WPARACHUTE;
     public static DeferredBlock<Block> FLASHLIGHT_LIGHT;
+
+    // Элементы армейского грузовика M35A2 (3.9.0): только в мире, без предметов и без дропа.
+    public static DeferredBlock<TruckPartBlock> TRUCK_WHEEL;
+    public static DeferredBlock<TruckPartBlock.Grille> TRUCK_GRILLE;
+    public static DeferredBlock<TruckPartBlock.Triple> TRUCK_BUMPER;
+    public static DeferredBlock<TruckPartBlock.Triple> TRUCK_HOOD;
+    public static DeferredBlock<TruckPartBlock.Panel> TRUCK_BODY;
+    public static DeferredBlock<Block> TRUCK_BED;
+    public static DeferredBlock<Block> TRUCK_SHELTER;
+    public static DeferredBlock<TruckPartBlock> TRUCK_DOOR;
+    public static DeferredBlock<TruckPartBlock.Variant> TRUCK_DASH;
+    public static DeferredBlock<TruckPartBlock> TRUCK_WINDSHIELD;
+    public static DeferredBlock<TruckPartBlock.Triple> TRUCK_ROOF;
+    public static DeferredBlock<TruckPartBlock> TRUCK_SLATS;
+    public static DeferredBlock<TruckPartBlock.Canopy> TRUCK_CANVAS;
+    public static DeferredBlock<TruckPartBlock.Triple> TRUCK_FENDER;
+    public static DeferredBlock<TruckPartBlock.Variant> TRUCK_PILLAR;
+    public static DeferredBlock<TruckPartBlock.Triple> TRUCK_CHASSIS;
+    public static DeferredBlock<TruckPartBlock.Variant> TRUCK_STEP;
+    public static DeferredBlock<TruckPartBlock> TRUCK_SEAT;
 
     private WBlocks() {
     }
@@ -241,12 +262,70 @@ public final class WBlocks {
         SNOW_PACK = backpack("snow_backpack");
         CONVOY_CACHE = add(WarStuff.BLOCKS.registerBlock("convoy_cache", warstuff.block.ConvoyCache::new,
                 BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.IRON_BLOCK)
-                        .strength(2.5F).noLootTable().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+                        .strength(2.5F).noLootTable().noOcclusion()
+                        .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
         RADIO_STATION = add(WarStuff.BLOCKS.registerBlock("radio_station", RadioStationBlock::new,
                 BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
                         .strength(4F, 12F).noLootTable().noOcclusion()
                         .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
                         .lightLevel(state -> state.getValue(RadioStationBlock.STAGE) == 2 ? 8 : 0)));
+
+        TRUCK_WHEEL = add(WarStuff.BLOCKS.registerBlock("truck_wheel",
+                props -> new TruckPartBlock(props, Block.box(0, 0, 1, 16, 16, 16)),
+                truckMetal().mapColor(MapColor.COLOR_BLACK).sound(SoundType.DEEPSLATE).noOcclusion()));
+        TRUCK_GRILLE = add(WarStuff.BLOCKS.registerBlock("truck_grille",
+                props -> new TruckPartBlock.Grille(props, Block.box(0, 0, 0, 16, 16, 16)),
+                truckMetal().noOcclusion()));
+        TRUCK_BUMPER = add(WarStuff.BLOCKS.registerBlock("truck_bumper",
+                props -> new TruckPartBlock.Triple(props, Block.box(0, 6, 8, 16, 15, 16)),
+                truckMetal().mapColor(MapColor.COLOR_GRAY).noOcclusion()));
+        TRUCK_HOOD = add(WarStuff.BLOCKS.registerBlock("truck_hood",
+                props -> new TruckPartBlock.Triple(props, Block.box(0, 0, 0, 16, 11, 16)),
+                truckMetal().noOcclusion()));
+        TRUCK_BODY = add(WarStuff.BLOCKS.registerBlock("truck_body", TruckPartBlock.Panel::new, truckMetal()));
+        TRUCK_BED = add(WarStuff.BLOCKS.registerSimpleBlock("truck_bed",
+                truckMetal().mapColor(MapColor.WOOD).sound(SoundType.WOOD)));
+        TRUCK_SHELTER = add(WarStuff.BLOCKS.registerSimpleBlock("truck_shelter",
+                truckMetal().mapColor(MapColor.COLOR_CYAN)));
+        TRUCK_DOOR = add(WarStuff.BLOCKS.registerBlock("truck_door",
+                props -> new TruckPartBlock(props, Block.box(0, 0, 0, 16, 16, 5)),
+                truckMetal().noOcclusion()));
+        TRUCK_DASH = add(WarStuff.BLOCKS.registerBlock("truck_dash",
+                props -> new TruckPartBlock.Variant(props, Block.box(0, 0, 0, 16, 14, 16)),
+                truckMetal().noOcclusion()));
+        TRUCK_WINDSHIELD = add(WarStuff.BLOCKS.registerBlock("truck_windshield",
+                props -> new TruckPartBlock(props, Block.box(0, 0, 5, 16, 16, 11)),
+                BlockBehaviour.Properties.of().mapColor(MapColor.NONE).sound(SoundType.GLASS)
+                        .strength(1.5F, 6.0F).noLootTable().noOcclusion()
+                        .isViewBlocking((s, g, p) -> false).isSuffocating((s, g, p) -> false)));
+        TRUCK_ROOF = add(WarStuff.BLOCKS.registerBlock("truck_roof",
+                props -> new TruckPartBlock.Triple(props, Block.box(0, 0, 0, 16, 6, 16)),
+                truckMetal().noOcclusion()));
+        TRUCK_SLATS = add(WarStuff.BLOCKS.registerBlock("truck_slats",
+                props -> new TruckPartBlock(props, Block.box(0, 0, 0, 16, 16, 5.5)),
+                truckMetal().sound(SoundType.WOOD).noOcclusion()));
+        TRUCK_CANVAS = add(WarStuff.BLOCKS.registerBlock("truck_canvas",
+                props -> new TruckPartBlock.Canopy(props, Block.box(0, 0, 0, 16, 12, 16)),
+                BlockBehaviour.Properties.of().mapColor(MapColor.WOOL).sound(SoundType.WOOL)
+                        .strength(1.0F, 5.0F).noLootTable().noOcclusion()));
+        TRUCK_FENDER = add(WarStuff.BLOCKS.registerBlock("truck_fender",
+                props -> new TruckPartBlock.Triple(props, Block.box(0, 0, 0, 16, 12, 16)),
+                truckMetal().noOcclusion()));
+        TRUCK_PILLAR = add(WarStuff.BLOCKS.registerBlock("truck_pillar",
+                props -> new TruckPartBlock.Variant(props, Block.box(0, 0, 0, 16, 16, 16)),
+                truckMetal().noOcclusion()));
+        TRUCK_CHASSIS = add(WarStuff.BLOCKS.registerBlock("truck_chassis",
+                props -> new TruckPartBlock.Triple(props, Block.box(0, 4, 0, 16, 16, 16)),
+                truckMetal().mapColor(MapColor.COLOR_GRAY).noOcclusion()));
+        TRUCK_STEP = add(WarStuff.BLOCKS.registerBlock("truck_step",
+                props -> new TruckPartBlock.Variant(props, net.minecraft.world.phys.shapes.Shapes.or(
+                        Block.box(0, 0, 0, 16, 8, 16), Block.box(0, 8, 0, 16, 16, 8))),
+                truckMetal().mapColor(MapColor.COLOR_GRAY).noOcclusion()));
+        TRUCK_SEAT = add(WarStuff.BLOCKS.registerBlock("truck_seat",
+                props -> new TruckPartBlock(props, net.minecraft.world.phys.shapes.Shapes.or(
+                        Block.box(1, 0, 1, 15, 7, 15), Block.box(1, 7, 11, 15, 16, 15))),
+                BlockBehaviour.Properties.of().mapColor(MapColor.WOOL).sound(SoundType.WOOL)
+                        .strength(1.0F, 5.0F).noLootTable().noOcclusion()));
     }
 
     private static DeferredBlock<Block> ground(String name, float hardness) {
@@ -337,6 +416,14 @@ public final class WBlocks {
                 .sound(SoundType.GRAVEL)
                 .destroyTime(hardness)
                 .explosionResistance(hardness * 5.0F);
+    }
+
+    private static BlockBehaviour.Properties truckMetal() {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_GREEN)
+                .sound(SoundType.METAL)
+                .strength(3.5F, 10.0F)
+                .noLootTable();
     }
 
     private static DeferredBlock<BackpackBlock> backpack(String name) {

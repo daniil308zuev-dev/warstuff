@@ -86,13 +86,21 @@ public final class EquipmentInHand {
         var context = side > 0 ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
         if (forwardGrip) {
             if (item == WItems.METAL_DETECTOR.get()) {
-                pose.translate(-side * .078F, .125F, .047F);
+                pose.translate(-side * .082F, .155F, .025F);
+            } else if (item == WItems.ENTRENCHING_TOOL.get()) {
+                pose.translate(-side * .055F, .115F, -.065F);
             } else if (item instanceof FieldRadioItem) {
                 pose.translate(-side * .083F, .087F, .063F);
                 pose.mulPose(Axis.ZP.rotationDegrees(side > 0 ? -2F : 5F));
             }
         } else if (item instanceof KeycardItem) {
             pose.translate(-side * .18F, .41F, -.09F);
+        } else if (item == WItems.LOGBOOK.get()) {
+            pose.translate(-side * .085F, .235F, -.085F);
+            pose.mulPose(Axis.YP.rotationDegrees(-side * 10F));
+        } else if (item == WItems.DOG_TAG.get()) {
+            pose.translate(-side * .085F, .245F, -.080F);
+            pose.mulPose(Axis.YP.rotationDegrees(-side * 8F));
         } else if (item instanceof BunkerLocatorItem) {
             pose.translate(-side * .105F, .228F, -.09F);
             pose.mulPose(Axis.YP.rotationDegrees(-side * 10F));
@@ -107,14 +115,13 @@ public final class EquipmentInHand {
         } else {
             // Models without a custom grip use their centered block or sprite geometry.
             boolean block = item instanceof BlockItem;
-            boolean paper = item instanceof MilitaryPaper || item == WItems.LOGBOOK.get();
-            float height = block ? .46F : paper ? .43F : item == WItems.ENTRENCHING_TOOL.get() ? .432F : .379F;
+            boolean paper = item instanceof MilitaryPaper;
+            float height = block ? .46F : paper ? .43F : .379F;
             pose.translate(-side * .17F, height, -.11F);
             pose.mulPose(Axis.XP.rotationDegrees(block ? 12F : -16F));
             pose.mulPose(Axis.YP.rotationDegrees(-side * (block ? 8F : 24F)));
             if (!block) pose.mulPose(Axis.ZP.rotationDegrees(side * 9F));
-            float size = block ? .245F : paper ? .36F
-                    : item == WItems.ENTRENCHING_TOOL.get() ? .50F : .32F;
+            float size = block ? .245F : paper ? .36F : .32F;
             pose.scale(size, size, size);
             return ItemDisplayContext.NONE;
         }
@@ -145,7 +152,8 @@ public final class EquipmentInHand {
         boolean flashlight = item == WItems.FLASHLIGHT.get();
         boolean pack = item instanceof BackpackItem;
         boolean forwardGrip = knife || flashlight || pack || item instanceof wFlareGunItem
-                || item instanceof FieldRadioItem || item == WItems.METAL_DETECTOR.get();
+                || item instanceof FieldRadioItem || item == WItems.METAL_DETECTOR.get()
+                || item == WItems.ENTRENCHING_TOOL.get();
         if (forwardGrip) {
             float swing = Mth.sin(Mth.sqrt(event.getSwingProgress()) * Mth.PI);
             if (item instanceof FieldRadioItem) {
@@ -154,6 +162,8 @@ public final class EquipmentInHand {
             } else if (item == WItems.METAL_DETECTOR.get()) {
                 // Keep the grip low and close to the body in both hands.
                 stack.translate(0F, -.044F, .022F);
+            } else if (item == WItems.ENTRENCHING_TOOL.get()) {
+                stack.translate(side * .045F, -.025F, -.035F);
             } else if (pack) {
                 // Кисть держит верхнюю ручку. Корпус висит ниже и в стороне от прицела.
                 stack.translate(side * .625F, .126F, -.62F);

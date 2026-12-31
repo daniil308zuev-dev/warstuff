@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "warstuff:block/truck_slats"
+    },
+    "facing=east": {
+      "model": "warstuff:block/truck_slats",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "warstuff:block/truck_slats",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "warstuff:block/truck_slats",
+      "y": 270
+    }
+  }
+}

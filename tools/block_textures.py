@@ -7,13 +7,16 @@ from PIL import Image, ImageColor, ImageDraw
 
 from patterns import PALETTE
 from cases import STYLES
+from truck_models import TRUCK_TEXTURES
 
 TEXTURES = Path(__file__).resolve().parents[1] / 'src/main/resources/assets/warstuff/textures/block'
 PRESERVED_TEXTURES = {
     'wparachute_canopy', 'wparachute_rope',
     'wmine_side', 'wmine_top', 'wmine_top_armed',
     'wsupplycrate_side', 'wsupplycrate_top', 'wsupplycrate_bottom',
+    'convoy_cache', 'convoy_cache_top', 'convoy_cache_opened', 'convoy_cache_opened_top',
     *(name + '_case' for name in STYLES),
+    *TRUCK_TEXTURES,
 }
 CLOTH = {'f': 'efghi', 'd': 'ABCDE', 's': '34567'}
 STEEL = '#01234'

@@ -65,6 +65,7 @@ class ConvoyTest(unittest.TestCase):
 
     def test_assets(self):
         subprocess.run([sys.executable, str(ROOT/"tools/convoy.py"), "--test"], check=True)
+        subprocess.run([sys.executable, str(ROOT/"tools/truck_models.py"), "--test"], check=True)
         tag = json.loads((RES/"data/warstuff/tags/item/warstuff_items.json").read_text("utf-8"))
         for name in ("convoy_log", "metal_detector", "entrenching_tool", "driver_tag"):
             self.assertEqual(tag["values"].count("warstuff:"+name), 1)
