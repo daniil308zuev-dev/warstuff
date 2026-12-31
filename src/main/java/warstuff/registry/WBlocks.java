@@ -20,15 +20,23 @@ import warstuff.block.TentRoofBlock;
 import warstuff.block.FortificationBlock;
 import warstuff.block.FlashlightLightBlock;
 import warstuff.block.RadioStationBlock;
+import warstuff.block.ArmyLockerBlock;
 import warstuff.block.BackpackBlock;
 import warstuff.block.BlastDoorBlock;
+import warstuff.block.CamoNetCanopyBlock;
 import warstuff.block.ComplexGeneratorBlock;
 import warstuff.block.ComplexLampBlock;
 import warstuff.block.ComplexSafeBlock;
 import warstuff.block.ComplexTerminalBlock;
+import warstuff.block.FieldCotBlock;
+import warstuff.block.FieldFloodlightBlock;
+import warstuff.block.FieldTableBlock;
+import warstuff.block.FieldTransmitterBlock;
+import warstuff.block.GearRackBlock;
 import warstuff.block.HazardBarrelBlock;
 import warstuff.block.ServerRackBlock;
 import warstuff.block.TruckPartBlock;
+import warstuff.block.WallReconMapBlock;
 
 /**
  * 55 блоков WarStuff 1.7.10 + 9 блоков лагерей (2.2/2.3): ткань стен, скаты крыши,
@@ -164,6 +172,16 @@ public final class WBlocks {
 
     // Зона заражения (4.1.0): повреждённая химическая бочка с облаком токсичного газа.
     public static DeferredBlock<HazardBarrelBlock> HAZARD_BARREL;
+
+    // Полевая база (4.2.0): обустройство штаба и настенная разведкарта.
+    public static DeferredBlock<FieldCotBlock> FIELD_COT;
+    public static DeferredBlock<FieldTableBlock> FIELD_TABLE;
+    public static DeferredBlock<ArmyLockerBlock> ARMY_LOCKER;
+    public static DeferredBlock<GearRackBlock> GEAR_RACK;
+    public static DeferredBlock<FieldFloodlightBlock> FIELD_FLOODLIGHT;
+    public static DeferredBlock<CamoNetCanopyBlock> CAMO_NET_CANOPY;
+    public static DeferredBlock<FieldTransmitterBlock> FIELD_TRANSMITTER;
+    public static DeferredBlock<WallReconMapBlock> WALL_RECON_MAP;
 
     private WBlocks() {
     }
@@ -380,6 +398,37 @@ public final class WBlocks {
                         .strength(3.0F, 15.0F).noLootTable().noOcclusion()
                         .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
                         .lightLevel(state -> state.getValue(HazardBarrelBlock.LEAKING) ? 3 : 0)));
+
+        FIELD_COT = add(WarStuff.BLOCKS.registerBlock("field_cot", FieldCotBlock::new,
+                BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).sound(SoundType.WOOL)
+                        .strength(1.0F, 4.0F).noOcclusion()));
+        FIELD_TABLE = add(WarStuff.BLOCKS.registerBlock("field_table", FieldTableBlock::new,
+                BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).sound(SoundType.WOOD)
+                        .strength(2.0F, 6.0F).noOcclusion()));
+        ARMY_LOCKER = add(WarStuff.BLOCKS.registerBlock("army_locker", ArmyLockerBlock::new,
+                BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
+                        .strength(3.5F, 15.0F).noOcclusion()
+                        .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+        GEAR_RACK = add(WarStuff.BLOCKS.registerBlock("gear_rack", GearRackBlock::new,
+                BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
+                        .strength(2.5F, 10.0F).noOcclusion()
+                        .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+        FIELD_FLOODLIGHT = add(WarStuff.BLOCKS.registerBlock("field_floodlight", FieldFloodlightBlock::new,
+                BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
+                        .strength(1.5F, 6.0F).noOcclusion()
+                        .lightLevel(state -> state.getValue(FieldFloodlightBlock.LIT) ? 15 : 0)));
+        CAMO_NET_CANOPY = add(WarStuff.BLOCKS.registerBlock("camo_net_canopy", CamoNetCanopyBlock::new,
+                BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).sound(SoundType.GRASS)
+                        .strength(0.4F, 2.0F).noOcclusion().noLootTable()
+                        .isViewBlocking((s, g, p) -> false).isSuffocating((s, g, p) -> false)));
+        FIELD_TRANSMITTER = add(WarStuff.BLOCKS.registerBlock("field_transmitter", FieldTransmitterBlock::new,
+                BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
+                        .strength(2.5F, 10.0F).noOcclusion()
+                        .lightLevel(state -> state.getValue(FieldTransmitterBlock.ACTIVE) ? 6 : 0)));
+        WALL_RECON_MAP = add(WarStuff.BLOCKS.registerBlock("wall_recon_map", WallReconMapBlock::new,
+                BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).sound(SoundType.WOOD)
+                        .strength(1.5F, 6.0F).noOcclusion()
+                        .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
     }
 
     private static DeferredBlock<Block> ground(String name, float hardness) {

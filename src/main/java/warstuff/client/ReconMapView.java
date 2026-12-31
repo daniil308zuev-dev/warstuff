@@ -67,6 +67,7 @@ public final class ReconMapView {
 
     public static void receive(SurveyPayload payload) {
         last = payload;
+        WallReconMapScreen.cacheSurvey(payload);
     }
 
     @SubscribeEvent
@@ -75,6 +76,7 @@ public final class ReconMapView {
         sheetId = null;
         drawn.clear();
         ReconPaper.reset();
+        WallReconMapScreen.clearCache();
     }
 
     @SubscribeEvent

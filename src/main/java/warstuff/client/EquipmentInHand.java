@@ -116,6 +116,10 @@ public final class EquipmentInHand {
         } else if (item == WItems.ANTIDOTE.get()) {
             pose.translate(-side * .080F, .245F, -.082F);
             pose.mulPose(Axis.YP.rotationDegrees(-side * 10F));
+        } else if (item == WItems.CAMO_NET_SMALL.get() || item == WItems.CAMO_NET_MEDIUM.get()
+                || item == WItems.CAMO_NET_LARGE.get()) {
+            pose.translate(-side * .085F, .235F, -.085F);
+            pose.mulPose(Axis.YP.rotationDegrees(-side * 12F));
         } else if (item instanceof BunkerLocatorItem) {
             pose.translate(-side * .105F, .228F, -.09F);
             pose.mulPose(Axis.YP.rotationDegrees(-side * 10F));

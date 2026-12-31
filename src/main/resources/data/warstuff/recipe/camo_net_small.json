@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SNS",
+    " N "
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "N": {
+      "item": "warstuff:fcamonet"
+    }
+  },
+  "result": {
+    "id": "warstuff:camo_net_small",
+    "count": 1
+  }
+}

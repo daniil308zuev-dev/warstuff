@@ -99,6 +99,50 @@ public final class ReconSurvey extends SavedData {
         }
     }
 
+    /** Объединяет изученный рельеф двух карт (без загрузки чанков и без выдачи достижений). */
+    public static int merge(ServerLevel level, UUID sourceId, UUID targetId) {
+        if (sourceId == null || targetId == null || sourceId.equals(targetId)) return 0;
+        var src = level.getDataStorage().computeIfAbsent(FACTORY, "warstuff_survey_" + sourceId);
+        var dst = level.getDataStorage().computeIfAbsent(FACTORY, "warstuff_survey_" + targetId);
+        int added = 0;
+        for (var entry : src.tiles.entrySet()) {
+            if (!dst.tiles.containsKey(entry.getKey())) {
+                dst.tiles.put(entry.getKey(), entry.getValue().clone());
+                added++;
+            }
+        }
+        if (added > 0) dst.setDirty();
+        return added;
+    }
+
+    /** Снимает рельеф уже загруженных чанков вокруг точки (только рельеф, без открытий и достижений). */
+    public static void sampleTerrainOnly(ServerLevel level, UUID id, BlockPos center) {
+        var survey = level.getDataStorage().computeIfAbsent(FACTORY, "warstuff_survey_" + id);
+        int cx = center.getX() >> 4, cz = center.getZ() >> 4;
+        boolean dirty = false;
+        for (int dx = -4; dx <= 4; dx++) {
+            for (int dz = -4; dz <= 4; dz++) {
+                long key = ChunkPos.asLong(cx + dx, cz + dz);
+                if (survey.tiles.containsKey(key)) continue;
+                var chunk = level.getChunkSource().getChunkNow(cx + dx, cz + dz);
+                if (chunk == null) continue;
+                survey.tiles.put(key, sample(chunk));
+                dirty = true;
+            }
+        }
+        if (dirty) survey.setDirty();
+    }
+
+    /** Возвращает окно рельефа для показа на настенной разведкарте. */
+    public static SurveyPayload snapshot(ServerLevel level, UUID id, BlockPos center) {
+        var survey = level.getDataStorage().computeIfAbsent(FACTORY, "warstuff_survey_" + id);
+        return survey.window(id, center.getX() >> 4, center.getZ() >> 4);
+    }
+
+    public static int tileCount(ServerLevel level, UUID id) {
+        return level.getDataStorage().computeIfAbsent(FACTORY, "warstuff_survey_" + id).tiles.size();
+    }
+
     private SurveyPayload window(UUID id, int cx, int cz) {
         int w = SurveyPayload.WIDTH, h = SurveyPayload.HEIGHT;
         int startX = cx - w / 16, startZ = cz - h / 16;

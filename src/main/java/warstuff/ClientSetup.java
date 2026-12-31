@@ -23,6 +23,8 @@ import warstuff.item.GasAnalyzerItem;
 import warstuff.registry.WEntities;
 import warstuff.client.SupplyDropRenderer;
 import warstuff.client.SupplyCrateRenderer;
+import warstuff.client.GearRackRenderer;
+import warstuff.client.WallReconMapRenderer;
 import warstuff.client.PlaneShadowRenderer;
 import warstuff.client.SignalFlareRenderer;
 import warstuff.registry.WParticles;
@@ -46,6 +48,8 @@ public final class ClientSetup {
         event.registerEntityRenderer(WEntities.SIGNAL_FLARE.get(), SignalFlareRenderer::new);
         event.registerEntityRenderer(WEntities.SUPPLY_DROP.get(), SupplyDropRenderer::new);
         event.registerBlockEntityRenderer(WBlockEntities.SUPPLY_CRATE.get(), SupplyCrateRenderer::new);
+        event.registerBlockEntityRenderer(WBlockEntities.GEAR_RACK.get(), GearRackRenderer::new);
+        event.registerBlockEntityRenderer(WBlockEntities.WALL_RECON_MAP.get(), WallReconMapRenderer::new);
         event.registerEntityRenderer(WEntities.PLANE_SHADOW.get(), PlaneShadowRenderer::new);
         WarStuff.LOGGER.info("WarStuff: рендереры зарегистрированы (бомба, динамит, граната, молотов, дымовая, флешбанг, нож, красная сигнальная ракета, ящик с парашютом, тень самолёта)");
     }

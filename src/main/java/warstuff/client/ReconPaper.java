@@ -17,8 +17,11 @@ final class ReconPaper {
     private static final int[] TYPES = {0xdfcb9c, 0x78a9b2, 0xb9bf84, 0x789659,
             0xead193, 0xe1e1c6, 0xbdb28e, 0x957753};
     static final ResourceLocation PAPER = ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "dynamic/recon");
+    static final ResourceLocation WALL_PAPER = ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "dynamic/recon_wall");
     private static DynamicTexture texture;
     private static ReconPaper current;
+    private static DynamicTexture wallTexture;
+    private static ReconPaper wallCurrent;
 
     final int cx, cz, scale;
     private final SurveyPayload terrain;
@@ -51,10 +54,29 @@ final class ReconPaper {
         return current;
     }
 
+    static ReconPaper getWall(int x, int z, int scale, SurveyPayload terrain, ReconNotes.Bearing bearing, int range) {
+        int cx = Math.floorDiv(x + scale, scale * 2) * scale * 2;
+        int cz = Math.floorDiv(z + scale, scale * 2) * scale * 2;
+        if (wallCurrent == null || wallCurrent.cx != cx || wallCurrent.cz != cz || wallCurrent.scale != scale
+                || range != wallCurrent.range || terrain != wallCurrent.terrain || !java.util.Objects.equals(wallCurrent.bearing, bearing)) {
+            wallCurrent = new ReconPaper(cx, cz, scale, terrain, bearing, range);
+            if (wallTexture == null) {
+                wallTexture = new DynamicTexture(W, H, true);
+                Minecraft.getInstance().getTextureManager().register(WALL_PAPER, wallTexture);
+            }
+            wallCurrent.paint(wallTexture.getPixels());
+            wallTexture.upload();
+        }
+        return wallCurrent;
+    }
+
     static void reset() {
         current = null;
         if (texture != null) Minecraft.getInstance().getTextureManager().release(PAPER);
         texture = null;
+        wallCurrent = null;
+        if (wallTexture != null) Minecraft.getInstance().getTextureManager().release(WALL_PAPER);
+        wallTexture = null;
     }
 
     int worldX(double x) { return cx + (int)Math.round((x - CX) * scale * .5); }

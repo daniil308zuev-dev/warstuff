@@ -105,6 +105,7 @@ import warstuff.entity.ThrowStats;
 import warstuff.item.wThrowable;
 import warstuff.item.wGasMaskItem;
 import warstuff.item.AntidoteItem;
+import warstuff.item.CamoNetKitItem;
 import warstuff.item.GasAnalyzerItem;
 import warstuff.item.GasFilterItem;
 import warstuff.item.HazmatArmorItem;
@@ -120,8 +121,11 @@ import warstuff.item.wMineItem;
 import warstuff.item.wKnifeItem;
 import warstuff.item.wFlareGunItem;
 import warstuff.block.wSupplyCrateBlockEntity;
+import warstuff.block.ArmyLockerBlock;
+import warstuff.block.ArmyLockerBlockEntity;
 import warstuff.block.BackpackMenu;
 import warstuff.block.BlastDoorBlock;
+import warstuff.block.CamoNetCanopyBlock;
 import warstuff.block.ComplexGeneratorBlock;
 import warstuff.block.ComplexGeneratorBlockEntity;
 import warstuff.block.ComplexLampBlock;
@@ -129,9 +133,19 @@ import warstuff.block.ComplexSafeBlock;
 import warstuff.block.ComplexSafeBlockEntity;
 import warstuff.block.ComplexTerminalBlock;
 import warstuff.block.ComplexTerminalBlockEntity;
+import warstuff.block.FieldCotBlock;
+import warstuff.block.FieldFloodlightBlock;
+import warstuff.block.FieldFloodlightBlockEntity;
+import warstuff.block.FieldTableBlock;
+import warstuff.block.FieldTransmitterBlock;
+import warstuff.block.FieldTransmitterBlockEntity;
+import warstuff.block.GearRackBlock;
+import warstuff.block.GearRackBlockEntity;
 import warstuff.block.HazardBarrelBlock;
 import warstuff.block.HazardBarrelBlockEntity;
 import warstuff.block.ServerRackBlock;
+import warstuff.block.WallReconMapBlock;
+import warstuff.block.WallReconMapBlockEntity;
 import warstuff.item.KeycardItem.Tier;
 import warstuff.block.wSupplyCrateBlock;
 import warstuff.block.wSupplyCrateBlock.Style;
@@ -182,6 +196,7 @@ public final class AuditHook {
             "convoy_read", "convoy_found", "convoy_tags",
             "complex_power", "complex_terminal", "complex_safe",
             "hazard_detect", "hazard_suited", "hazard_antidote",
+            "field_base_hq", "field_base_rack", "field_base_map",
             "root", "armor_first", "armor_forest", "armor_desert", "armor_snow", "armor_all", "gas_mask",
             "knife_first", "knives_all", "knife_kill", "knife_throw", "knife_throw_kill",
             "medkit_any", "medkit_big", "medkit_bandage", "mre", "canteen",
@@ -197,6 +212,7 @@ public final class AuditHook {
             "convoy_tag:signal", "convoy_tag:scout",
             "complex_power", "complex_terminal", "complex_safe",
             "hazard_detect", "hazard_suited", "hazard_antidote",
+            "field_base_hq", "field_base_rack", "field_base_map",
             "recon_read", "recon_read:worder", "recon_read:wsignallog", "recon_read:wpatrolroute",
             "recon_read:wflightlog", "recon_read:wclassified", "recon_assembled", "recon_intercept",
             "recon_visit", "recon_visit:camp", "recon_visit:bunker", "recon_visit:medical",
@@ -215,6 +231,7 @@ public final class AuditHook {
             "convoy_tag:signal", "convoy_tag:scout",
             "complex_power", "complex_terminal", "complex_safe",
             "hazard_detect", "hazard_suited", "hazard_antidote",
+            "field_base_hq", "field_base_rack", "field_base_map",
             "recon_read", "recon_read:worder", "recon_assembled",
             "camp_built", "camp_built:small_tent", "camp_built:big_tent",
             "camp_folded", "camp_looted", "bunker_found", "bunker_looted",
@@ -315,6 +332,7 @@ public final class AuditHook {
         checkDeploySounds();
         checkFlashbang();
         checkConvoy();
+        checkFieldBase();
         checkAdvancements();
     }
 
@@ -4307,5 +4325,313 @@ public final class AuditHook {
         witness.discard();
         farWitness.discard();
         flash.discard();
+    }
+
+    /**
+     * Полевая база (4.2.0): складная кровать, соединяемые полевые столы, армейский шкафчик,
+     * стойка снаряжения с мгновенной сменой комплекта, переносной прожектор с лучом 14 м,
+     * маскировочные сети 2x2/3x3/5x5, штабной радиопередатчик и настенная разведкарта
+     * с общим просмотром и выбором цели без выдачи личных достижений разведки.
+     */
+    private static void checkFieldBase() {
+        BlockPos base = platform(nearSpawn(-56, 20));
+        forceChunks(base.offset(-16, 0, -16), base.offset(16, 0, 16));
+        clearBox(base, -8, 16, 1, 8, -8, 10);
+        for (int x = -8; x <= 16; x++) {
+            for (int z = -8; z <= 10; z++) {
+                level.setBlock(base.offset(x, 0, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+
+        FakePlayer player = fakePlayer();
+        boolean prevCreative = player.getAbilities().instabuild;
+        player.getAbilities().instabuild = false;
+        player.getInventory().clearContent();
+        player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+        player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        player.setItemSlot(EquipmentSlot.LEGS, ItemStack.EMPTY);
+        player.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
+        player.setShiftKeyDown(false);
+
+        try {
+            // 1. Складная кровать: 2 блока, точка возрождения и складывание через Shift+ПКМ.
+            BlockPos cotFoot = base.offset(-4, 1, 0);
+            BlockPos cotHead = cotFoot.north();
+            BlockState cotState = WBlocks.FIELD_COT.get().defaultBlockState()
+                    .setValue(FieldCotBlock.FACING, Direction.NORTH)
+                    .setValue(FieldCotBlock.PART, BedPart.FOOT);
+            level.setBlock(cotFoot, cotState, Block.UPDATE_ALL);
+            WBlocks.FIELD_COT.get().setPlacedBy(level, cotFoot, cotState, player, new ItemStack(WItems.FIELD_COT.get()));
+            boolean cotPlaced = level.getBlockState(cotFoot).is(WBlocks.FIELD_COT.get())
+                    && level.getBlockState(cotHead).is(WBlocks.FIELD_COT.get())
+                    && level.getBlockState(cotHead).getValue(FieldCotBlock.PART) == BedPart.HEAD
+                    && WBlocks.FIELD_COT.get().isBed(level.getBlockState(cotHead), level, cotHead, player)
+                    && WTriggers.fired("field_base_hq") > 0;
+            player.setPos(cotFoot.getX() + 0.5, cotFoot.getY(), cotFoot.getZ() + 1.5);
+            level.getBlockState(cotFoot).useWithoutItem(level, player,
+                    new BlockHitResult(Vec3.atCenterOf(cotFoot), Direction.UP, cotFoot, false));
+            boolean cotSpawn = cotHead.equals(player.getRespawnPosition());
+            if (player.isSleeping()) player.stopSleeping();
+            player.setShiftKeyDown(true);
+            level.getBlockState(cotFoot).useWithoutItem(level, player,
+                    new BlockHitResult(Vec3.atCenterOf(cotFoot), Direction.UP, cotFoot, false));
+            player.setShiftKeyDown(false);
+            boolean cotFolded = level.getBlockState(cotFoot).isAir() && level.getBlockState(cotHead).isAir()
+                    && player.getInventory().countItem(WItems.FIELD_COT.get()) == 1;
+            boolean cotOk = cotPlaced && cotSpawn && cotFolded;
+
+            // 2. Полевой стол: автоматическое соединение 3 столов в ряд + встроенный верстак.
+            BlockPos t1 = base.offset(-2, 1, 2);
+            BlockPos t2 = base.offset(-1, 1, 2);
+            BlockPos t3 = base.offset(0, 1, 2);
+            BlockState baseTable = WBlocks.FIELD_TABLE.get().defaultBlockState()
+                    .setValue(FieldTableBlock.FACING, Direction.NORTH);
+            level.setBlock(t1, baseTable, Block.UPDATE_ALL);
+            level.setBlock(t2, baseTable, Block.UPDATE_ALL);
+            level.setBlock(t3, baseTable, Block.UPDATE_ALL);
+            // Пересчёт соединений через updateShape.
+            for (BlockPos tp : new BlockPos[]{t1, t2, t3}) {
+                BlockState cur = level.getBlockState(tp);
+                cur = cur.updateShape(Direction.WEST, level.getBlockState(tp.west()), level, tp, tp.west());
+                cur = cur.updateShape(Direction.EAST, level.getBlockState(tp.east()), level, tp, tp.east());
+                level.setBlock(tp, cur, Block.UPDATE_ALL);
+            }
+            boolean tablesConnected = !level.getBlockState(t1).getValue(FieldTableBlock.LEFT)
+                    && level.getBlockState(t1).getValue(FieldTableBlock.RIGHT)
+                    && level.getBlockState(t2).getValue(FieldTableBlock.LEFT)
+                    && level.getBlockState(t2).getValue(FieldTableBlock.RIGHT)
+                    && level.getBlockState(t3).getValue(FieldTableBlock.LEFT)
+                    && !level.getBlockState(t3).getValue(FieldTableBlock.RIGHT);
+            var tableProvider = level.getBlockState(t2).getMenuProvider(level, t2);
+            var tableMenuInst = tableProvider != null ? tableProvider.createMenu(1, player.getInventory(), player) : null;
+            player.setPos(t2.getX() + 0.5, t2.getY(), t2.getZ() + 1.5);
+            boolean tableMenu = tableMenuInst != null && tableMenuInst.stillValid(player);
+            boolean tableOk = tablesConnected && tableMenu;
+
+            // 3. Армейский шкафчик: 2 блока, 27 слотов, синхронное OPEN и NBT.
+            BlockPos lockPos = base.offset(3, 1, 2);
+            BlockState lockState = WBlocks.ARMY_LOCKER.get().defaultBlockState()
+                    .setValue(ArmyLockerBlock.FACING, Direction.NORTH)
+                    .setValue(ArmyLockerBlock.HALF, DoubleBlockHalf.LOWER);
+            level.setBlock(lockPos, lockState, Block.UPDATE_ALL);
+            WBlocks.ARMY_LOCKER.get().setPlacedBy(level, lockPos, lockState, player, new ItemStack(WItems.ARMY_LOCKER.get()));
+            boolean lockerOk = false;
+            if (level.getBlockEntity(lockPos) instanceof ArmyLockerBlockEntity locker) {
+                locker.setItem(0, new ItemStack(WItems.MRE.get(), 4));
+                locker.setItem(26, new ItemStack(WItems.ANTIDOTE.get(), 2));
+                locker.startOpen(player);
+                boolean bothOpen = level.getBlockState(lockPos).getValue(ArmyLockerBlock.OPEN)
+                        && level.getBlockState(lockPos.above()).getValue(ArmyLockerBlock.OPEN);
+                locker.stopOpen(player);
+                boolean bothClosed = !level.getBlockState(lockPos).getValue(ArmyLockerBlock.OPEN)
+                        && !level.getBlockState(lockPos.above()).getValue(ArmyLockerBlock.OPEN);
+                CompoundTag saved = locker.saveWithoutMetadata(level.registryAccess());
+                ArmyLockerBlockEntity restored = new ArmyLockerBlockEntity(lockPos, level.getBlockState(lockPos));
+                restored.loadWithComponents(saved, level.registryAccess());
+                lockerOk = locker.getContainerSize() == 27 && bothOpen && bothClosed
+                        && restored.getItem(0).getCount() == 4 && restored.getItem(26).is(WItems.ANTIDOTE.get());
+                locker.clearContent();
+            }
+
+            // 4. Стойка для снаряжения: 2 блока, мгновенный обмен полных комплектов (Лесной <-> Химзащита) + NBT.
+            BlockPos rackPos = base.offset(5, 1, 2);
+            BlockState rackState = WBlocks.GEAR_RACK.get().defaultBlockState()
+                    .setValue(GearRackBlock.FACING, Direction.NORTH)
+                    .setValue(GearRackBlock.HALF, DoubleBlockHalf.LOWER);
+            level.setBlock(rackPos, rackState, Block.UPDATE_ALL);
+            WBlocks.GEAR_RACK.get().setPlacedBy(level, rackPos, rackState, player, new ItemStack(WItems.GEAR_RACK.get()));
+            boolean rackOk = false;
+            if (level.getBlockEntity(rackPos) instanceof GearRackBlockEntity rack) {
+                player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(WItems.WF_HELMET.get()));
+                player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(WItems.WF_BODY.get()));
+                player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(WItems.WF_LEGS.get()));
+                player.setItemSlot(EquipmentSlot.FEET, new ItemStack(WItems.WF_BOOTS.get()));
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(WItems.KNIFE.get()));
+                rack.swapLoadout(player);
+                boolean storedForest = player.getItemBySlot(EquipmentSlot.HEAD).isEmpty()
+                        && rack.getItem(GearRackBlockEntity.SLOT_HEAD).is(WItems.WF_HELMET.get())
+                        && rack.getItem(GearRackBlockEntity.SLOT_CHEST).is(WItems.WF_BODY.get())
+                        && rack.getItem(GearRackBlockEntity.SLOT_WEAPON).is(WItems.KNIFE.get())
+                        && WTriggers.fired("field_base_rack") > 0;
+                // Надеваем химзащиту + противогаз + газоанализатор и меняемся одним кликом!
+                player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(WItems.GAS_MASK.get()));
+                player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(WItems.HAZMAT_BODY.get()));
+                player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(WItems.HAZMAT_LEGS.get()));
+                player.setItemSlot(EquipmentSlot.FEET, new ItemStack(WItems.HAZMAT_BOOTS.get()));
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(WItems.GAS_ANALYZER.get()));
+                rack.swapLoadout(player);
+                boolean swappedKits = player.getItemBySlot(EquipmentSlot.HEAD).is(WItems.WF_HELMET.get())
+                        && player.getMainHandItem().is(WItems.KNIFE.get())
+                        && rack.getItem(GearRackBlockEntity.SLOT_HEAD).is(WItems.GAS_MASK.get())
+                        && rack.getItem(GearRackBlockEntity.SLOT_CHEST).is(WItems.HAZMAT_BODY.get())
+                        && rack.getItem(GearRackBlockEntity.SLOT_WEAPON).is(WItems.GAS_ANALYZER.get());
+                CompoundTag savedRack = rack.saveWithoutMetadata(level.registryAccess());
+                GearRackBlockEntity restoredRack = new GearRackBlockEntity(rackPos, level.getBlockState(rackPos));
+                restoredRack.loadWithComponents(savedRack, level.registryAccess());
+                rackOk = storedForest && swappedKits
+                        && restoredRack.getItem(GearRackBlockEntity.SLOT_HEAD).is(WItems.GAS_MASK.get())
+                        && restoredRack.getItem(GearRackBlockEntity.SLOT_WEAPON).is(WItems.GAS_ANALYZER.get());
+                rack.clearContent();
+                player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+                player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+                player.setItemSlot(EquipmentSlot.LEGS, ItemStack.EMPTY);
+                player.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
+                player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            }
+
+            // 5. Переносной прожектор: луч на 14 м, остановка стеной, переключение и упаковка.
+            BlockPos flPos = base.offset(0, 1, -4);
+            BlockState flState = WBlocks.FIELD_FLOODLIGHT.get().defaultBlockState()
+                    .setValue(FieldFloodlightBlock.FACING, Direction.EAST)
+                    .setValue(FieldFloodlightBlock.LIT, true);
+            level.setBlock(flPos, flState, Block.UPDATE_ALL);
+            BlockPos wallPos = flPos.east(8);
+            level.setBlock(wallPos, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+            FieldFloodlightBlockEntity.projectBeam(level, flPos, flState);
+            boolean beamWorks = level.getBlockState(flPos).getLightEmission(level, flPos) == 15
+                    && level.getBlockState(flPos.east(3)).is(WBlocks.FLASHLIGHT_LIGHT.get())
+                    && level.getBlockState(flPos.east(7)).is(WBlocks.FLASHLIGHT_LIGHT.get())
+                    && !level.getBlockState(flPos.east(11)).is(WBlocks.FLASHLIGHT_LIGHT.get());
+            level.getBlockState(flPos).useWithoutItem(level, player,
+                    new BlockHitResult(Vec3.atCenterOf(flPos), Direction.UP, flPos, false));
+            boolean toggledOff = !level.getBlockState(flPos).getValue(FieldFloodlightBlock.LIT);
+            player.getInventory().clearContent();
+            player.setShiftKeyDown(true);
+            level.getBlockState(flPos).useWithoutItem(level, player,
+                    new BlockHitResult(Vec3.atCenterOf(flPos), Direction.UP, flPos, false));
+            player.setShiftKeyDown(false);
+            boolean packedUp = level.getBlockState(flPos).isAir()
+                    && player.getInventory().countItem(WItems.FIELD_FLOODLIGHT.get()) == 1;
+            boolean floodlightOk = beamWorks && toggledOff && packedUp;
+
+            // 6. Маскировочные сети разных размеров (2x2, 3x3, 5x5): разворот и сворачивание без дюпа.
+            boolean camoNetsOk = true;
+            for (var entry : List.of(
+                    new Object[]{WItems.CAMO_NET_SMALL.get(), 4, base.offset(-5, 0, -4)},
+                    new Object[]{WItems.CAMO_NET_MEDIUM.get(), 9, base.offset(-5, 0, 5)},
+                    new Object[]{WItems.CAMO_NET_LARGE.get(), 25, base.offset(4, 0, 6)})) {
+                Item kit = (Item) entry[0];
+                int expectedTiles = (int) entry[1];
+                BlockPos ground = (BlockPos) entry[2];
+                player.getInventory().clearContent();
+                ItemStack stack = new ItemStack(kit, 1);
+                player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+                var ctx = new net.minecraft.world.item.context.UseOnContext(level, player, InteractionHand.MAIN_HAND, stack,
+                        new BlockHitResult(Vec3.atCenterOf(ground), Direction.UP, ground, false));
+                kit.useOn(ctx);
+                int found = 0;
+                BlockPos anyTile = null;
+                for (int dx = -3; dx <= 3; dx++) {
+                    for (int dz = -3; dz <= 3; dz++) {
+                        BlockPos p = ground.offset(dx, 3, dz);
+                        if (level.getBlockState(p).is(WBlocks.CAMO_NET_CANOPY.get())) {
+                            found++;
+                            anyTile = p;
+                        }
+                    }
+                }
+                boolean deployed = found == expectedTiles && stack.isEmpty() && anyTile != null;
+                boolean folded = false;
+                if (anyTile != null) {
+                    player.setShiftKeyDown(true);
+                    level.getBlockState(anyTile).useWithoutItem(level, player,
+                            new BlockHitResult(Vec3.atCenterOf(anyTile), Direction.DOWN, anyTile, false));
+                    player.setShiftKeyDown(false);
+                    int rem = 0;
+                    for (int dx = -3; dx <= 3; dx++) {
+                        for (int dz = -3; dz <= 3; dz++) {
+                            if (level.getBlockState(ground.offset(dx, 3, dz)).is(WBlocks.CAMO_NET_CANOPY.get())) rem++;
+                        }
+                    }
+                    folded = rem == 0 && player.getInventory().countItem(kit) == 1;
+                }
+                camoNetsOk &= deployed && folded;
+            }
+
+            // 7. Настенная разведкарта + штабной радиопередатчик + проверка "просмотр НЕ выдаёт личные достижения"!
+            BlockPos wallBack = base.offset(0, 2, -1);
+            level.setBlock(wallBack, Blocks.STONE_BRICKS.defaultBlockState(), Block.UPDATE_ALL);
+            BlockPos wallMapPos = wallBack.south();
+            level.setBlock(wallMapPos, WBlocks.WALL_RECON_MAP.get().defaultBlockState()
+                    .setValue(WallReconMapBlock.FACING, Direction.SOUTH), Block.UPDATE_ALL);
+            BlockPos txPos = base.offset(0, 2, 2);
+            level.setBlock(txPos, WBlocks.FIELD_TRANSMITTER.get().defaultBlockState()
+                    .setValue(FieldTransmitterBlock.FACING, Direction.SOUTH)
+                    .setValue(FieldTransmitterBlock.ACTIVE, true), Block.UPDATE_ALL);
+
+            boolean wallMapOk = false;
+            boolean noAchLeak = false;
+            boolean transmitterOk = false;
+            if (level.getBlockEntity(wallMapPos) instanceof WallReconMapBlockEntity wm
+                    && level.getBlockEntity(txPos) instanceof FieldTransmitterBlockEntity tx) {
+                int visitsBefore = WTriggers.fired("recon_visit");
+                ItemStack mapA = new ItemStack(WItems.RECON_MAP.get());
+                ReconNotes.add(mapA, ReconNotes.Kind.BASE, base.getX() + 120, base.getZ() - 80);
+                ReconNotes.add(mapA, ReconNotes.Kind.COMPLEX, base.getX() - 90, base.getZ() + 140);
+                ReconIntel.hint(mapA, ReconNotes.Kind.TOWER, base.getX() + 200, base.getZ() + 60);
+                player.setPos(wallMapPos.getX() + 0.5, base.getY() + 1, wallMapPos.getZ() + 1.5);
+                wm.syncWithItem(level, player, mapA);
+
+                // Второй игрок (без личных открытий!) просматривает настенную карту и выбирает цель.
+                FakePlayer viewer = FakePlayerFactory.get(level,
+                        new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("warstuff_hq_viewer".getBytes()), "HQViewer"));
+                viewer.setPos(wallMapPos.getX() + 0.5, base.getY() + 1, wallMapPos.getZ() + 1.5);
+                wm.openFor(level, viewer);
+                int visitsAfterView = WTriggers.fired("recon_visit");
+                wm.setTarget(level, viewer, false, base.getX() + 120, base.getZ() - 80, ReconNotes.Kind.BASE.ordinal());
+                int visitsAfterTarget = WTriggers.fired("recon_visit");
+
+                ItemStack board = wm.boardStack();
+                boolean merged = ReconNotes.read(board).size() == 2
+                        && ReconIntel.read(board).size() == 1
+                        && warstuff.worldgen.ReconSurvey.tileCount(level, wm.boardId()) > 0;
+                boolean targetSet = wm.hasTarget()
+                        && wm.targetX() == base.getX() + 120
+                        && wm.targetZ() == base.getZ() - 80
+                        && wm.targetKind() == ReconNotes.Kind.BASE.ordinal()
+                        && WTriggers.fired("field_base_map") > 0;
+
+                // Проверка сохранения настенной карты в NBT.
+                CompoundTag savedWm = wm.saveWithoutMetadata(level.registryAccess());
+                WallReconMapBlockEntity restoredWm = new WallReconMapBlockEntity(wallMapPos, level.getBlockState(wallMapPos));
+                restoredWm.loadWithComponents(savedWm, level.registryAccess());
+                boolean wmSaved = restoredWm.hasTarget() && restoredWm.targetX() == wm.targetX()
+                        && ReconNotes.read(restoredWm.boardStack()).size() == 2;
+
+                wallMapOk = merged && targetSet && wmSaved;
+                noAchLeak = visitsAfterView == visitsBefore && visitsAfterTarget == visitsBefore;
+
+                // Штабной радиопередатчик находит ближайшую настенную карту и транслирует цель!
+                transmitterOk = tx.findNearbyWallMap(level) == wm && tx.broadcastObjective(level, player);
+            }
+
+            // 8. Тултипы всех 10 предметов полевой базы.
+            boolean tooltipsOk = hasAll(tooltipKeys(new ItemStack(WItems.FIELD_COT.get())), "tooltip.warstuff.field_cot")
+                    && hasAll(tooltipKeys(new ItemStack(WItems.FIELD_TABLE.get())), "tooltip.warstuff.field_table")
+                    && hasAll(tooltipKeys(new ItemStack(WItems.ARMY_LOCKER.get())), "tooltip.warstuff.army_locker")
+                    && hasAll(tooltipKeys(new ItemStack(WItems.GEAR_RACK.get())), "tooltip.warstuff.gear_rack")
+                    && hasAll(tooltipKeys(new ItemStack(WItems.FIELD_FLOODLIGHT.get())), "tooltip.warstuff.field_floodlight")
+                    && hasAll(tooltipKeys(new ItemStack(WItems.CAMO_NET_SMALL.get())), CamoNetKitItem.TOOLTIP_KEY)
+                    && hasAll(tooltipKeys(new ItemStack(WItems.CAMO_NET_MEDIUM.get())), CamoNetKitItem.TOOLTIP_KEY)
+                    && hasAll(tooltipKeys(new ItemStack(WItems.CAMO_NET_LARGE.get())), CamoNetKitItem.TOOLTIP_KEY)
+                    && hasAll(tooltipKeys(new ItemStack(WItems.FIELD_TRANSMITTER.get())), "tooltip.warstuff.field_transmitter")
+                    && hasAll(tooltipKeys(new ItemStack(WItems.WALL_RECON_MAP.get())), "tooltip.warstuff.wall_recon_map");
+
+            boolean ok = cotOk && tableOk && lockerOk && rackOk && floodlightOk
+                    && camoNetsOk && wallMapOk && noAchLeak && transmitterOk && tooltipsOk;
+            System.out.println("WARSTUFF-AUDIT smoke field_base " + ok
+                    + " (cot=" + cotOk + ", table=" + tableOk + ", locker=" + lockerOk + ", rack=" + rackOk
+                    + ", floodlight=" + floodlightOk + ", camoNets=" + camoNetsOk + ", wallMap=" + wallMapOk
+                    + ", noAchLeak=" + noAchLeak + ", transmitter=" + transmitterOk + ", tooltips=" + tooltipsOk + ")");
+        } finally {
+            player.getAbilities().instabuild = prevCreative;
+            player.setShiftKeyDown(false);
+            player.getInventory().clearContent();
+            player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+            player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+            player.setItemSlot(EquipmentSlot.LEGS, ItemStack.EMPTY);
+            player.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
+            clearBox(base, -8, 16, 1, 8, -8, 10);
+        }
     }
 }

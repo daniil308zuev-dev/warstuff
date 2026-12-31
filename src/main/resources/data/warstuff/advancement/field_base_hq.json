@@ -1,0 +1,27 @@
+{
+  "criteria": {
+    "field_base_hq": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "field_base_hq"
+      }
+    }
+  },
+  "parent": "warstuff:camp_first",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:field_table"
+    },
+    "title": {
+      "translate": "advancements.warstuff.field_base_hq.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.field_base_hq.description"
+    },
+    "frame": "task"
+  },
+  "rewards": {
+    "experience": 15
+  }
+}

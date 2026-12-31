@@ -42,6 +42,26 @@ public final class WBlockEntities {
             BLOCK_ENTITIES.register("hazard_barrel", () -> BlockEntityType.Builder.of(
                     warstuff.block.HazardBarrelBlockEntity::new, WBlocks.HAZARD_BARREL.get()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<warstuff.block.ArmyLockerBlockEntity>> ARMY_LOCKER =
+            BLOCK_ENTITIES.register("army_locker", () -> BlockEntityType.Builder.of(
+                    warstuff.block.ArmyLockerBlockEntity::new, WBlocks.ARMY_LOCKER.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<warstuff.block.GearRackBlockEntity>> GEAR_RACK =
+            BLOCK_ENTITIES.register("gear_rack", () -> BlockEntityType.Builder.of(
+                    warstuff.block.GearRackBlockEntity::new, WBlocks.GEAR_RACK.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<warstuff.block.FieldFloodlightBlockEntity>> FIELD_FLOODLIGHT =
+            BLOCK_ENTITIES.register("field_floodlight", () -> BlockEntityType.Builder.of(
+                    warstuff.block.FieldFloodlightBlockEntity::new, WBlocks.FIELD_FLOODLIGHT.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<warstuff.block.FieldTransmitterBlockEntity>> FIELD_TRANSMITTER =
+            BLOCK_ENTITIES.register("field_transmitter", () -> BlockEntityType.Builder.of(
+                    warstuff.block.FieldTransmitterBlockEntity::new, WBlocks.FIELD_TRANSMITTER.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<warstuff.block.WallReconMapBlockEntity>> WALL_RECON_MAP =
+            BLOCK_ENTITIES.register("wall_recon_map", () -> BlockEntityType.Builder.of(
+                    warstuff.block.WallReconMapBlockEntity::new, WBlocks.WALL_RECON_MAP.get()).build(null));
+
     private WBlockEntities() {
     }
 }

@@ -1,0 +1,27 @@
+{
+  "criteria": {
+    "field_base_rack": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "field_base_rack"
+      }
+    }
+  },
+  "parent": "warstuff:field_base_hq",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:gear_rack"
+    },
+    "title": {
+      "translate": "advancements.warstuff.field_base_rack.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.field_base_rack.description"
+    },
+    "frame": "task"
+  },
+  "rewards": {
+    "experience": 20
+  }
+}

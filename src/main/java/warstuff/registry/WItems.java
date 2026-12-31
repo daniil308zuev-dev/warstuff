@@ -43,6 +43,7 @@ import warstuff.item.FieldRadioItem;
 import warstuff.item.BinocularsItem;
 import warstuff.item.NightVisionItem;
 import warstuff.item.AntidoteItem;
+import warstuff.item.CamoNetKitItem;
 import warstuff.item.GasAnalyzerItem;
 import warstuff.item.GasFilterItem;
 import warstuff.item.HazmatArmorItem;
@@ -112,6 +113,9 @@ public final class WItems {
     public static DeferredItem<Item> RECON_MAP;
     public static DeferredItem<Item> LOGBOOK, DOG_TAG, METAL_DETECTOR, ENTRENCHING_TOOL;
     public static DeferredItem<Item> POWER_FUSE, FUEL_CANISTER;
+    public static DeferredItem<BlockItem> FIELD_COT, FIELD_TABLE, ARMY_LOCKER, GEAR_RACK,
+            FIELD_FLOODLIGHT, FIELD_TRANSMITTER, WALL_RECON_MAP;
+    public static DeferredItem<Item> CAMO_NET_SMALL, CAMO_NET_MEDIUM, CAMO_NET_LARGE;
     public static final java.util.Map<KeycardItem.Tier, DeferredItem<KeycardItem>> CARDS =
             new java.util.EnumMap<>(KeycardItem.Tier.class);
     public static final java.util.Map<Sheet, DeferredItem<MilitaryPaper>> PAPERS = new java.util.EnumMap<>(Sheet.class);
@@ -195,6 +199,16 @@ public final class WItems {
                 net.minecraft.world.item.Tiers.IRON, 1.0F, -3.0F))));
         POWER_FUSE = item("power_fuse", p -> hintItem(p.stacksTo(16), "tooltip.warstuff.power_fuse"));
         FUEL_CANISTER = item("fuel_canister", p -> hintItem(p.stacksTo(1), "tooltip.warstuff.fuel_canister"));
+        FIELD_COT = blockItem(WBlocks.FIELD_COT, "tooltip.warstuff.field_cot");
+        FIELD_TABLE = blockItem(WBlocks.FIELD_TABLE, "tooltip.warstuff.field_table");
+        ARMY_LOCKER = blockItem(WBlocks.ARMY_LOCKER, "tooltip.warstuff.army_locker");
+        GEAR_RACK = blockItem(WBlocks.GEAR_RACK, "tooltip.warstuff.gear_rack");
+        FIELD_FLOODLIGHT = blockItem(WBlocks.FIELD_FLOODLIGHT, "tooltip.warstuff.field_floodlight");
+        CAMO_NET_SMALL = item("camo_net_small", p -> new CamoNetKitItem(p, 2));
+        CAMO_NET_MEDIUM = item("camo_net_medium", p -> new CamoNetKitItem(p, 3));
+        CAMO_NET_LARGE = item("camo_net_large", p -> new CamoNetKitItem(p, 5));
+        FIELD_TRANSMITTER = blockItem(WBlocks.FIELD_TRANSMITTER, "tooltip.warstuff.field_transmitter");
+        WALL_RECON_MAP = blockItem(WBlocks.WALL_RECON_MAP, "tooltip.warstuff.wall_recon_map");
         for (Sheet sheet : Sheet.values()) {
             PAPERS.put(sheet, item(sheet.id, props -> new MilitaryPaper(props, sheet)));
         }
