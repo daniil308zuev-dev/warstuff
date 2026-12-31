@@ -1,0 +1,7 @@
+{
+  "parent": "warstuff:block/complex_terminal_off",
+  "textures": {
+    "crt": "warstuff:block/complex_crt_server",
+    "led": "minecraft:block/lime_concrete"
+  }
+}

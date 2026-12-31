@@ -1,0 +1,6 @@
+{
+  "parent": "warstuff:block/complex_lamp_off",
+  "textures": {
+    "tube": "warstuff:block/complex_lamp_on"
+  }
+}

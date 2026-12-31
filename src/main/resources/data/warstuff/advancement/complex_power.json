@@ -1,0 +1,27 @@
+{
+  "criteria": {
+    "complex_power": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "complex_power"
+      }
+    }
+  },
+  "parent": "warstuff:root",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:power_fuse"
+    },
+    "title": {
+      "translate": "advancements.warstuff.complex_power.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.complex_power.description"
+    },
+    "frame": "task"
+  },
+  "rewards": {
+    "experience": 15
+  }
+}

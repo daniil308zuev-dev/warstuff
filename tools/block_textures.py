@@ -8,6 +8,7 @@ from PIL import Image, ImageColor, ImageDraw
 from patterns import PALETTE
 from cases import STYLES
 from truck_models import TRUCK_TEXTURES
+from complex_models import COMPLEX_TEXTURES
 
 TEXTURES = Path(__file__).resolve().parents[1] / 'src/main/resources/assets/warstuff/textures/block'
 PRESERVED_TEXTURES = {
@@ -17,6 +18,7 @@ PRESERVED_TEXTURES = {
     'convoy_cache', 'convoy_cache_top', 'convoy_cache_opened', 'convoy_cache_opened_top',
     *(name + '_case' for name in STYLES),
     *TRUCK_TEXTURES,
+    *COMPLEX_TEXTURES,
 }
 CLOTH = {'f': 'efghi', 'd': 'ABCDE', 's': '34567'}
 STEEL = '#01234'

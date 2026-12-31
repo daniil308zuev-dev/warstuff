@@ -1,0 +1,6 @@
+{
+  "parent": "warstuff:block/complex_rack_off",
+  "textures": {
+    "rack": "warstuff:block/complex_rack_on"
+  }
+}

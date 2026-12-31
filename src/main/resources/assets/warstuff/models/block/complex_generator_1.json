@@ -1,0 +1,7 @@
+{
+  "parent": "warstuff:block/complex_generator_0",
+  "textures": {
+    "led": "minecraft:block/orange_concrete",
+    "fuse1": "minecraft:block/copper_block"
+  }
+}

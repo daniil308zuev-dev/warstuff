@@ -21,6 +21,12 @@ import warstuff.block.FortificationBlock;
 import warstuff.block.FlashlightLightBlock;
 import warstuff.block.RadioStationBlock;
 import warstuff.block.BackpackBlock;
+import warstuff.block.BlastDoorBlock;
+import warstuff.block.ComplexGeneratorBlock;
+import warstuff.block.ComplexLampBlock;
+import warstuff.block.ComplexSafeBlock;
+import warstuff.block.ComplexTerminalBlock;
+import warstuff.block.ServerRackBlock;
 import warstuff.block.TruckPartBlock;
 
 /**
@@ -146,6 +152,14 @@ public final class WBlocks {
     public static DeferredBlock<TruckPartBlock.Triple> TRUCK_CHASSIS;
     public static DeferredBlock<TruckPartBlock.Variant> TRUCK_STEP;
     public static DeferredBlock<TruckPartBlock> TRUCK_SEAT;
+
+    // Секретный подземный комплекс (4.0.0): энергетика, гермодвери, терминалы и сейфы.
+    public static DeferredBlock<ComplexGeneratorBlock> COMPLEX_GENERATOR;
+    public static DeferredBlock<ComplexLampBlock> COMPLEX_LAMP;
+    public static DeferredBlock<BlastDoorBlock> BLAST_DOOR;
+    public static DeferredBlock<ComplexTerminalBlock> COMPLEX_TERMINAL;
+    public static DeferredBlock<ServerRackBlock> COMPLEX_RACK;
+    public static DeferredBlock<ComplexSafeBlock> COMPLEX_SAFE;
 
     private WBlocks() {
     }
@@ -326,6 +340,37 @@ public final class WBlocks {
                         Block.box(1, 0, 1, 15, 7, 15), Block.box(1, 7, 11, 15, 16, 15))),
                 BlockBehaviour.Properties.of().mapColor(MapColor.WOOL).sound(SoundType.WOOL)
                         .strength(1.0F, 5.0F).noLootTable().noOcclusion()));
+
+        COMPLEX_GENERATOR = add(WarStuff.BLOCKS.registerBlock("complex_generator", ComplexGeneratorBlock::new,
+                BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
+                        .strength(6.0F, 30.0F).noLootTable().noOcclusion()
+                        .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+                        .lightLevel(state -> {
+                            int stage = state.getValue(ComplexGeneratorBlock.STAGE);
+                            return stage == 3 ? 10 : stage == 2 ? 4 : 0;
+                        })));
+        COMPLEX_LAMP = add(WarStuff.BLOCKS.registerBlock("complex_lamp", ComplexLampBlock::new,
+                BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
+                        .strength(2.5F, 12.0F).noLootTable().noOcclusion()
+                        .lightLevel(state -> state.getValue(ComplexLampBlock.LIT) ? 14 : 0)));
+        BLAST_DOOR = add(WarStuff.BLOCKS.registerBlock("blast_door", BlastDoorBlock::new,
+                BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
+                        .strength(10.0F, 60.0F).noLootTable().noOcclusion()
+                        .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+                        .lightLevel(state -> state.getValue(BlastDoorBlock.POWERED) ? 5 : 0)));
+        COMPLEX_TERMINAL = add(WarStuff.BLOCKS.registerBlock("complex_terminal", ComplexTerminalBlock::new,
+                BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
+                        .strength(4.0F, 20.0F).noLootTable().noOcclusion()
+                        .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+                        .lightLevel(state -> state.getValue(ComplexTerminalBlock.POWERED) ? 7 : 0)));
+        COMPLEX_RACK = add(WarStuff.BLOCKS.registerBlock("complex_rack", ServerRackBlock::new,
+                BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
+                        .strength(4.0F, 20.0F).noLootTable().noOcclusion()
+                        .lightLevel(state -> state.getValue(ServerRackBlock.POWERED) ? 4 : 0)));
+        COMPLEX_SAFE = add(WarStuff.BLOCKS.registerBlock("complex_safe", ComplexSafeBlock::new,
+                BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
+                        .strength(8.0F, 50.0F).noLootTable().noOcclusion()
+                        .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
     }
 
     private static DeferredBlock<Block> ground(String name, float hardness) {

@@ -1,0 +1,27 @@
+{
+  "criteria": {
+    "complex_safe": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "complex_safe"
+      }
+    }
+  },
+  "parent": "warstuff:complex_terminal",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:fuel_canister"
+    },
+    "title": {
+      "translate": "advancements.warstuff.complex_safe.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.complex_safe.description"
+    },
+    "frame": "goal"
+  },
+  "rewards": {
+    "experience": 30
+  }
+}

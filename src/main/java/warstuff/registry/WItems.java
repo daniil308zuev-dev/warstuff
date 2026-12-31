@@ -101,6 +101,7 @@ public final class WItems {
     public static DeferredItem<Item> BINOCULARS;
     public static DeferredItem<Item> RECON_MAP;
     public static DeferredItem<Item> LOGBOOK, DOG_TAG, METAL_DETECTOR, ENTRENCHING_TOOL;
+    public static DeferredItem<Item> POWER_FUSE, FUEL_CANISTER;
     public static final java.util.Map<KeycardItem.Tier, DeferredItem<KeycardItem>> CARDS =
             new java.util.EnumMap<>(KeycardItem.Tier.class);
     public static final java.util.Map<Sheet, DeferredItem<MilitaryPaper>> PAPERS = new java.util.EnumMap<>(Sheet.class);
@@ -176,6 +177,8 @@ public final class WItems {
         ENTRENCHING_TOOL = item("entrenching_tool", p -> new net.minecraft.world.item.ShovelItem(
                 net.minecraft.world.item.Tiers.IRON, p.attributes(net.minecraft.world.item.ShovelItem.createAttributes(
                 net.minecraft.world.item.Tiers.IRON, 1.0F, -3.0F))));
+        POWER_FUSE = item("power_fuse", p -> hintItem(p.stacksTo(16), "tooltip.warstuff.power_fuse"));
+        FUEL_CANISTER = item("fuel_canister", p -> hintItem(p.stacksTo(1), "tooltip.warstuff.fuel_canister"));
         for (Sheet sheet : Sheet.values()) {
             PAPERS.put(sheet, item(sheet.id, props -> new MilitaryPaper(props, sheet)));
         }
@@ -358,6 +361,16 @@ public final class WItems {
         DeferredItem<I> item = WarStuff.ITEMS.registerItem(name, factory);
         ALL.add(item);
         return item;
+    }
+
+    private static Item hintItem(Item.Properties props, String tooltipKey) {
+        return new Item(props) {
+            @Override
+            public void appendHoverText(net.minecraft.world.item.ItemStack stack, TooltipContext context,
+                    List<net.minecraft.network.chat.Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
+                tooltip.add(WTooltip.hint(tooltipKey));
+            }
+        };
     }
 
     /**

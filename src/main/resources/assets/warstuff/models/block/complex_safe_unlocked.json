@@ -1,0 +1,6 @@
+{
+  "parent": "warstuff:block/complex_safe_locked",
+  "textures": {
+    "front": "warstuff:block/complex_safe_front_open"
+  }
+}

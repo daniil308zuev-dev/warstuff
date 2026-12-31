@@ -26,6 +26,18 @@ public final class WBlockEntities {
             BLOCK_ENTITIES.register("convoy_cache", () -> BlockEntityType.Builder.of(
                     warstuff.block.ConvoyCacheEntity::new, WBlocks.CONVOY_CACHE.get()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<warstuff.block.ComplexGeneratorBlockEntity>> COMPLEX_GENERATOR =
+            BLOCK_ENTITIES.register("complex_generator", () -> BlockEntityType.Builder.of(
+                    warstuff.block.ComplexGeneratorBlockEntity::new, WBlocks.COMPLEX_GENERATOR.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<warstuff.block.ComplexTerminalBlockEntity>> COMPLEX_TERMINAL =
+            BLOCK_ENTITIES.register("complex_terminal", () -> BlockEntityType.Builder.of(
+                    warstuff.block.ComplexTerminalBlockEntity::new, WBlocks.COMPLEX_TERMINAL.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<warstuff.block.ComplexSafeBlockEntity>> COMPLEX_SAFE =
+            BLOCK_ENTITIES.register("complex_safe", () -> BlockEntityType.Builder.of(
+                    warstuff.block.ComplexSafeBlockEntity::new, WBlocks.COMPLEX_SAFE.get()).build(null));
+
     private WBlockEntities() {
     }
 }

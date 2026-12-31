@@ -6,7 +6,7 @@ issueTrackerURL = "https://github.com/daniil308zuev-dev/warstuff/issues"
 [[mods]]
 modId = "warstuff"
 enumExtensions = "META-INF/enumextensions.json"
-version = "3.9.0-alpha.1"
+version = "4.0.0-alpha.1"
 displayName = "WarStuff"
 displayURL = "https://www.curseforge.com/minecraft/mc-mods/warstuff-militarymod"
 logoFile = "warstuff.png"

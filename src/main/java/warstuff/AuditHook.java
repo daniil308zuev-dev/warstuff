@@ -117,6 +117,15 @@ import warstuff.item.wKnifeItem;
 import warstuff.item.wFlareGunItem;
 import warstuff.block.wSupplyCrateBlockEntity;
 import warstuff.block.BackpackMenu;
+import warstuff.block.BlastDoorBlock;
+import warstuff.block.ComplexGeneratorBlock;
+import warstuff.block.ComplexGeneratorBlockEntity;
+import warstuff.block.ComplexLampBlock;
+import warstuff.block.ComplexSafeBlock;
+import warstuff.block.ComplexSafeBlockEntity;
+import warstuff.block.ComplexTerminalBlock;
+import warstuff.block.ComplexTerminalBlockEntity;
+import warstuff.block.ServerRackBlock;
 import warstuff.item.KeycardItem.Tier;
 import warstuff.block.wSupplyCrateBlock;
 import warstuff.block.wSupplyCrateBlock.Style;
@@ -165,6 +174,7 @@ public final class AuditHook {
     private static final int TEST_Y = 150;
     private static final List<String> ADVANCEMENT_IDS = List.of(
             "convoy_read", "convoy_found", "convoy_tags",
+            "complex_power", "complex_terminal", "complex_safe",
             "root", "armor_first", "armor_forest", "armor_desert", "armor_snow", "armor_all", "gas_mask",
             "knife_first", "knives_all", "knife_kill", "knife_throw", "knife_throw_kill",
             "medkit_any", "medkit_big", "medkit_bandage", "mre", "canteen",
@@ -178,6 +188,7 @@ public final class AuditHook {
     private static final List<String> ADVANCEMENT_EVENTS = List.of(
             "convoy_read", "convoy_found", "convoy_tag:driver", "convoy_tag:commander",
             "convoy_tag:signal", "convoy_tag:scout",
+            "complex_power", "complex_terminal", "complex_safe",
             "recon_read", "recon_read:worder", "recon_read:wsignallog", "recon_read:wpatrolroute",
             "recon_read:wflightlog", "recon_read:wclassified", "recon_assembled", "recon_intercept",
             "recon_visit", "recon_visit:camp", "recon_visit:bunker", "recon_visit:medical",
@@ -194,6 +205,7 @@ public final class AuditHook {
     private static final List<String> FIRED_EVENTS = List.of(
             "convoy_read", "convoy_found", "convoy_tag:driver", "convoy_tag:commander",
             "convoy_tag:signal", "convoy_tag:scout",
+            "complex_power", "complex_terminal", "complex_safe",
             "recon_read", "recon_read:worder", "recon_assembled",
             "camp_built", "camp_built:small_tent", "camp_built:big_tent",
             "camp_folded", "camp_looted", "bunker_found", "bunker_looted",
@@ -2085,7 +2097,7 @@ public final class AuditHook {
 
     private static boolean checkComplexRotation(BlockPos origin, long seed, Rotation rotation, boolean testRadio) {
         clearBox(origin, -14, 14, 0, 4, -14, 14);
-        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-14, -12, -14), origin.offset(14, -1, 14))) {
+        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-14, -20, -14), origin.offset(14, -1, 14))) {
             level.setBlock(pos, (pos.getY() == origin.getY() - 1 ? Blocks.GRASS_BLOCK : Blocks.STONE)
                     .defaultBlockState(), Block.UPDATE_CLIENTS);
         }
@@ -2225,9 +2237,191 @@ public final class AuditHook {
                 + ", access=" + access + ", climbable=" + climbable + ", ruin=" + ruin + ", decor=" + decor
                 + ", hiddenEntrance=" + hiddenEntrance + ", exterior=" + exterior + ", lighting=" + lighting
                 + ", storage=" + storageLoot + ", workshop=" + workshopLoot + ")");
-        if (testRadio) checkFieldRadio(hatchPos);
+        if (testRadio) {
+            checkFieldRadio(hatchPos);
+            okSecretComplex(origin, rotation);
+        }
         return blocked && wet && buried && placed && access && climbable && ruin && decor
                 && hiddenEntrance && exterior && lighting && storageLoot && workshopLoot;
+    }
+
+    /** Полная проверка яруса B2 (4.0.0): 7 комнат, предохранители, топливо, каскад секций, двери, терминалы, сейфы и аварийный выход. */
+    private static void okSecretComplex(BlockPos origin, Rotation rotation) {
+        FakePlayer player = fakePlayer();
+        BlockPos genPos = origin.offset(UndergroundComplexFeature.GENERATOR_POS.rotate(rotation));
+        BlockPos lockerPos = origin.offset(UndergroundComplexFeature.GENERATOR_LOCKER_POS.rotate(rotation));
+        BlockPos barracksPos = origin.offset(UndergroundComplexFeature.BARRACKS_CRATE_POS.rotate(rotation));
+        BlockPos medbayPos = origin.offset(UndergroundComplexFeature.MEDBAY_CRATE_POS.rotate(rotation));
+        BlockPos armoryCratePos = origin.offset(UndergroundComplexFeature.ARMORY_CRATE_POS.rotate(rotation));
+        BlockPos armorySafePos = origin.offset(UndergroundComplexFeature.ARMORY_SAFE_POS.rotate(rotation));
+        BlockPos cmdSafePos = origin.offset(UndergroundComplexFeature.COMMAND_SAFE_POS.rotate(rotation));
+        BlockPos srvTermPos = origin.offset(UndergroundComplexFeature.SERVER_TERMINAL_POS.rotate(rotation));
+        BlockPos cmdTermPos = origin.offset(UndergroundComplexFeature.COMMAND_TERMINAL_POS.rotate(rotation));
+        BlockPos armDoorPos = origin.offset(UndergroundComplexFeature.ARMORY_DOOR_POS.rotate(rotation));
+        BlockPos srvDoorPos = origin.offset(UndergroundComplexFeature.SERVER_DOOR_POS.rotate(rotation));
+        BlockPos cmdDoorPos = origin.offset(UndergroundComplexFeature.COMMAND_DOOR_POS.rotate(rotation));
+        BlockPos lamp1 = origin.offset(new BlockPos(0, UndergroundComplexFeature.CEILING2 - 1, 1).rotate(rotation));
+        BlockPos lamp2 = origin.offset(new BlockPos(-6, UndergroundComplexFeature.CEILING2 - 1, 1).rotate(rotation));
+        BlockPos lamp3 = origin.offset(new BlockPos(7, UndergroundComplexFeature.CEILING2 - 1, -9).rotate(rotation));
+        BlockPos lamp4 = origin.offset(new BlockPos(-7, UndergroundComplexFeature.CEILING2 - 1, -8).rotate(rotation));
+        BlockPos rackPos = origin.offset(new BlockPos(5, UndergroundComplexFeature.FLOOR2 + 1, -11).rotate(rotation));
+        BlockPos exitHatch = origin.offset(new BlockPos(-10, -1, 9).rotate(rotation));
+        BlockPos exitBase = origin.offset(new BlockPos(-10, UndergroundComplexFeature.FLOOR2 + 1, 9).rotate(rotation));
+
+        boolean rooms = level.getBlockState(genPos).is(WBlocks.COMPLEX_GENERATOR.get())
+                && level.getBlockState(armDoorPos).is(WBlocks.BLAST_DOOR.get())
+                && level.getBlockState(srvDoorPos).is(WBlocks.BLAST_DOOR.get())
+                && level.getBlockState(cmdDoorPos).is(WBlocks.BLAST_DOOR.get())
+                && level.getBlockState(srvTermPos).is(WBlocks.COMPLEX_TERMINAL.get())
+                && level.getBlockState(cmdTermPos).is(WBlocks.COMPLEX_TERMINAL.get())
+                && level.getBlockState(armorySafePos).is(WBlocks.COMPLEX_SAFE.get())
+                && level.getBlockState(cmdSafePos).is(WBlocks.COMPLEX_SAFE.get())
+                && level.getBlockState(rackPos).is(WBlocks.COMPLEX_RACK.get())
+                && level.getBlockState(exitHatch).is(Blocks.WAXED_WEATHERED_COPPER_TRAPDOOR)
+                && level.getBlockState(exitBase).is(Blocks.LADDER);
+
+        // Гарантированные предохранители и канистра топлива в непитаемых отсеках (без пломб ключ-карт).
+        var barracksLoot = unlockedCrateLoot(barracksPos, rotation.rotate(Direction.EAST), Style.BARRACKS, UndergroundComplexFeature.BARRACKS_LOOT);
+        var medbayLoot = unlockedCrateLoot(medbayPos, rotation.rotate(Direction.WEST), Style.MEDICAL, UndergroundComplexFeature.MEDBAY_LOOT);
+        var lockerLoot = unlockedCrateLoot(lockerPos, rotation.rotate(Direction.WEST), Style.CARGO, UndergroundComplexFeature.GENERATOR_LOCKER_LOOT);
+        var armoryLoot = unlockedCrateLoot(armoryCratePos, rotation.rotate(Direction.NORTH), Style.ARMORY, UndergroundComplexFeature.ARMORY_CRATE_LOOT);
+        boolean supplies = barracksLoot.getOrDefault(WItems.POWER_FUSE.get(), 0) == 1
+                && medbayLoot.getOrDefault(WItems.POWER_FUSE.get(), 0) == 1
+                && lockerLoot.getOrDefault(WItems.FUEL_CANISTER.get(), 0) == 1
+                && !armoryLoot.isEmpty();
+
+        // Исходно всё обесточено.
+        boolean unpowered = !level.getBlockState(lamp1).getValue(ComplexLampBlock.LIT)
+                && !level.getBlockState(lamp2).getValue(ComplexLampBlock.LIT)
+                && !level.getBlockState(lamp3).getValue(ComplexLampBlock.LIT)
+                && !level.getBlockState(lamp4).getValue(ComplexLampBlock.LIT)
+                && !level.getBlockState(rackPos).getValue(ServerRackBlock.POWERED)
+                && !level.getBlockState(srvTermPos).getValue(ComplexTerminalBlock.POWERED)
+                && !level.getBlockState(armDoorPos).getValue(BlastDoorBlock.OPEN)
+                && !level.getBlockState(srvDoorPos).getValue(BlastDoorBlock.OPEN)
+                && !level.getBlockState(cmdDoorPos).getValue(BlastDoorBlock.OPEN);
+
+        // Проверка гермодвери без питания: снаружи заперта, изнутри срабатывает аварийная разблокировка!
+        Direction armOut = level.getBlockState(armDoorPos).getValue(BlastDoorBlock.FACING);
+        var armHit = new BlockHitResult(Vec3.atCenterOf(armDoorPos), armOut, armDoorPos, false);
+        player.setPos(Vec3.atCenterOf(armDoorPos.relative(armOut)));
+        level.getBlockState(armDoorPos).useWithoutItem(level, player, armHit);
+        boolean doorLockedOutside = !level.getBlockState(armDoorPos).getValue(BlastDoorBlock.OPEN);
+        player.setPos(Vec3.atCenterOf(armDoorPos.relative(armOut.getOpposite())));
+        level.getBlockState(armDoorPos).useWithoutItem(level, player, armHit);
+        boolean doorOverrideInside = level.getBlockState(armDoorPos).getValue(BlastDoorBlock.OPEN);
+        BlastDoorBlock.setOpen(level, armDoorPos, false);
+
+        // Запуск генератора: 2 предохранителя + 1 канистра топлива + поэтапный каскад 4 секций!
+        boolean powerCascade = false;
+        if (level.getBlockEntity(genPos) instanceof ComplexGeneratorBlockEntity gen) {
+            player.setPos(Vec3.atCenterOf(genPos.relative(rotation.rotate(Direction.NORTH))));
+            gen.interact(player, ItemStack.EMPTY);
+            boolean needParts = !gen.running() && gen.fuses() == 0 && !gen.fueled();
+            ItemStack fuses = new ItemStack(WItems.POWER_FUSE.get(), 2);
+            ItemStack fuel = new ItemStack(WItems.FUEL_CANISTER.get(), 1);
+            gen.interact(player, fuses);
+            gen.interact(player, fuses);
+            gen.interact(player, fuel);
+            boolean prepped = gen.fuses() == 2 && gen.fueled() && fuses.isEmpty() && fuel.isEmpty()
+                    && level.getBlockState(genPos).getValue(ComplexGeneratorBlock.STAGE) == 2;
+            gen.interact(player, ItemStack.EMPTY);
+            boolean started = gen.running() && level.getBlockState(genPos).getValue(ComplexGeneratorBlock.STAGE) == 3;
+            for (int t = 0; t < 16; t++) ComplexGeneratorBlockEntity.tickServer(level, genPos, level.getBlockState(genPos), gen);
+            boolean sec1 = level.getBlockState(lamp1).getValue(ComplexLampBlock.LIT)
+                    && !level.getBlockState(lamp2).getValue(ComplexLampBlock.LIT)
+                    && !level.getBlockState(armDoorPos).getValue(BlastDoorBlock.OPEN);
+            for (int t = 0; t < 20; t++) ComplexGeneratorBlockEntity.tickServer(level, genPos, level.getBlockState(genPos), gen);
+            boolean sec2 = level.getBlockState(lamp2).getValue(ComplexLampBlock.LIT)
+                    && !level.getBlockState(lamp3).getValue(ComplexLampBlock.LIT);
+            for (int t = 0; t < 20; t++) ComplexGeneratorBlockEntity.tickServer(level, genPos, level.getBlockState(genPos), gen);
+            boolean sec3 = level.getBlockState(lamp3).getValue(ComplexLampBlock.LIT)
+                    && level.getBlockState(rackPos).getValue(ServerRackBlock.POWERED)
+                    && level.getBlockState(srvTermPos).getValue(ComplexTerminalBlock.POWERED)
+                    && level.getBlockState(armDoorPos).getValue(BlastDoorBlock.OPEN)
+                    && level.getBlockState(srvDoorPos).getValue(BlastDoorBlock.OPEN)
+                    && !level.getBlockState(cmdDoorPos).getValue(BlastDoorBlock.OPEN);
+            for (int t = 0; t < 20; t++) ComplexGeneratorBlockEntity.tickServer(level, genPos, level.getBlockState(genPos), gen);
+            boolean sec4 = level.getBlockState(lamp4).getValue(ComplexLampBlock.LIT)
+                    && level.getBlockState(cmdTermPos).getValue(ComplexTerminalBlock.POWERED)
+                    && level.getBlockState(cmdDoorPos).getValue(BlastDoorBlock.OPEN);
+            powerCascade = needParts && prepped && started && sec1 && sec2 && sec3 && sec4;
+        }
+
+        // Терминалы и сейфы: неверный код отклоняется, верный открывает сейф и выдаёт лут.
+        boolean terminalsAndSafes = false;
+        if (level.getBlockEntity(srvTermPos) instanceof ComplexTerminalBlockEntity srvTerm
+                && level.getBlockEntity(cmdTermPos) instanceof ComplexTerminalBlockEntity cmdTerm
+                && level.getBlockEntity(armorySafePos) instanceof ComplexSafeBlockEntity armSafe
+                && level.getBlockEntity(cmdSafePos) instanceof ComplexSafeBlockEntity cmdSafe) {
+            ItemStack prevMain = player.getMainHandItem();
+            ItemStack map = new ItemStack(WItems.RECON_MAP.get());
+            player.setItemInHand(InteractionHand.MAIN_HAND, map);
+            player.setPos(Vec3.atCenterOf(srvTermPos));
+            level.getBlockState(srvTermPos).useWithoutItem(level, player,
+                    new BlockHitResult(Vec3.atCenterOf(srvTermPos), Direction.UP, srvTermPos, false));
+            player.setPos(Vec3.atCenterOf(cmdTermPos));
+            level.getBlockState(cmdTermPos).useWithoutItem(level, player,
+                    new BlockHitResult(Vec3.atCenterOf(cmdTermPos), Direction.UP, cmdTermPos, false));
+            boolean intelSynced = ReconIntel.received(map, cmdTermPos);
+            player.setItemInHand(InteractionHand.MAIN_HAND, prevMain);
+
+            String armPin = srvTerm.safeCode();
+            String cmdPin = cmdTerm.safeCode();
+            player.setPos(Vec3.atCenterOf(armorySafePos));
+            boolean wrongRejected = !armSafe.tryUnlock(player, "0000") && armSafe.locked()
+                    && !armSafe.canTakeItem(armSafe, 0, ItemStack.EMPTY);
+            boolean armOpened = armSafe.tryUnlock(player, armPin) && !armSafe.locked()
+                    && level.getBlockState(armorySafePos).getValue(ComplexSafeBlock.UNLOCKED);
+            armSafe.unpackLootTable(player);
+            boolean armHasLoot = false;
+            for (int i = 0; i < armSafe.getContainerSize(); i++) {
+                if (!armSafe.getItem(i).isEmpty()) armHasLoot = true;
+            }
+            player.setPos(Vec3.atCenterOf(cmdSafePos));
+            boolean cmdOpened = cmdSafe.tryUnlock(player, cmdPin) && !cmdSafe.locked()
+                    && level.getBlockState(cmdSafePos).getValue(ComplexSafeBlock.UNLOCKED);
+            cmdSafe.unpackLootTable(player);
+            int cmdDiamonds = 0;
+            boolean hasClassified = false;
+            for (int i = 0; i < cmdSafe.getContainerSize(); i++) {
+                ItemStack st = cmdSafe.getItem(i);
+                if (st.is(Items.DIAMOND)) cmdDiamonds += st.getCount();
+                if (st.is(WItems.PAPERS.get(Sheet.REPORT).get())) hasClassified = true;
+            }
+            // Проверка сохранения состояния сейфа и генератора через NBT (перезапуск сервера).
+            CompoundTag safeTag = armSafe.saveWithoutMetadata(level.registryAccess());
+            ComplexSafeBlockEntity restoredSafe = new ComplexSafeBlockEntity(armorySafePos, level.getBlockState(armorySafePos));
+            restoredSafe.loadWithComponents(safeTag, level.registryAccess());
+            boolean persisted = !restoredSafe.locked() && restoredSafe.code().equals(armPin);
+            terminalsAndSafes = intelSynced && wrongRejected && armOpened && armHasLoot
+                    && cmdOpened && cmdDiamonds >= 2 && hasClassified && persisted;
+        }
+
+        // Выключение генератора: все секции гаснут, а аварийный выход остаётся проходимым!
+        boolean shutdownAndExit = false;
+        if (level.getBlockEntity(genPos) instanceof ComplexGeneratorBlockEntity gen) {
+            gen.interact(player, ItemStack.EMPTY);
+            for (int t = 0; t < 40; t++) ComplexGeneratorBlockEntity.tickServer(level, genPos, level.getBlockState(genPos), gen);
+            boolean off = !gen.running() && gen.activeSection() == 0
+                    && !level.getBlockState(lamp1).getValue(ComplexLampBlock.LIT)
+                    && !level.getBlockState(lamp4).getValue(ComplexLampBlock.LIT)
+                    && !level.getBlockState(armDoorPos).getValue(BlastDoorBlock.OPEN)
+                    && !level.getBlockState(cmdDoorPos).getValue(BlastDoorBlock.OPEN);
+            boolean exitClear = level.getBlockState(origin.offset(new BlockPos(-6, UndergroundComplexFeature.FLOOR2 + 1, 8).rotate(rotation))).isAir()
+                    && level.getBlockState(exitHatch).is(Blocks.WAXED_WEATHERED_COPPER_TRAPDOOR)
+                    && level.getBlockState(exitHatch.above()).isAir()
+                    && level.getBlockState(exitBase).is(Blocks.LADDER);
+            shutdownAndExit = off && exitClear;
+        }
+
+        boolean ok = rooms && supplies && unpowered && doorLockedOutside && doorOverrideInside
+                && powerCascade && terminalsAndSafes && shutdownAndExit;
+        System.out.println("WARSTUFF-AUDIT smoke secret_complex " + ok
+                + " (rooms=" + rooms + ", supplies=" + supplies + ", unpowered=" + unpowered
+                + ", doorLock=" + doorLockedOutside + ", doorOverride=" + doorOverrideInside
+                + ", cascade=" + powerCascade + ", terminalsSafes=" + terminalsAndSafes
+                + ", shutdownExit=" + shutdownAndExit + ")");
     }
 
     private static void checkFieldRadio(BlockPos hatch) {
@@ -2656,6 +2850,14 @@ public final class AuditHook {
                 && level.getBlockEntity(pos) instanceof wSupplyCrateBlockEntity crate && !AirdropLoot.isAirdrop(crate)
                 && level.getBlockState(pos.above()).isAir() && level.getBlockState(pos.relative(facing)).isAir()
                 && level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP);
+    }
+
+    private static Map<Item, Integer> unlockedCrateLoot(BlockPos pos, Direction facing, Style style,
+            ResourceKey<net.minecraft.world.level.storage.loot.LootTable> loot) {
+        if (!caseAt(pos, facing, style) || !(level.getBlockEntity(pos) instanceof wSupplyCrateBlockEntity chest)) return Map.of();
+        if (chest.locked() || chest.tier() != null || !loot.equals(chest.getLootTable())) return Map.of();
+        chest.unpackLootTable(null);
+        return chestContents(pos);
     }
 
     private static Map<Item, Integer> baseChestLoot(BlockPos pos, Direction facing, Style style,

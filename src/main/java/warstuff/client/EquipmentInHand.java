@@ -101,6 +101,12 @@ public final class EquipmentInHand {
         } else if (item == WItems.DOG_TAG.get()) {
             pose.translate(-side * .085F, .245F, -.080F);
             pose.mulPose(Axis.YP.rotationDegrees(-side * 8F));
+        } else if (item == WItems.POWER_FUSE.get()) {
+            pose.translate(-side * .082F, .250F, -.082F);
+            pose.mulPose(Axis.YP.rotationDegrees(-side * 12F));
+        } else if (item == WItems.FUEL_CANISTER.get()) {
+            pose.translate(-side * .078F, .215F, -.090F);
+            pose.mulPose(Axis.YP.rotationDegrees(-side * 14F));
         } else if (item instanceof BunkerLocatorItem) {
             pose.translate(-side * .105F, .228F, -.09F);
             pose.mulPose(Axis.YP.rotationDegrees(-side * 10F));

@@ -20,5 +20,8 @@ public final class WNetwork {
         event.registrar("1").playToServer(AssemblePayload.TYPE, AssemblePayload.STREAM_CODEC, AssemblePayload::handle);
         event.registrar("1").playToServer(ReconPayload.TYPE, ReconPayload.STREAM_CODEC, ReconPayload::handle);
         event.registrar("1").playToClient(SurveyPayload.TYPE, SurveyPayload.STREAM_CODEC, SurveyPayload::handle);
+        event.registrar("1").playToClient(ComplexTerminalPayload.TYPE, ComplexTerminalPayload.STREAM_CODEC, ComplexTerminalPayload::handle);
+        event.registrar("1").playToClient(SafeKeypadPayload.TYPE, SafeKeypadPayload.STREAM_CODEC, SafeKeypadPayload::handle);
+        event.registrar("1").playToServer(SafeUnlockPayload.TYPE, SafeUnlockPayload.STREAM_CODEC, SafeUnlockPayload::handle);
     }
 }
