@@ -1,0 +1,6 @@
+{
+  "parent": "warstuff:block/blast_door_upper_closed",
+  "textures": {
+    "led": "minecraft:block/orange_concrete"
+  }
+}

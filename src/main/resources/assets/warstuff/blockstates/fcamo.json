@@ -1,7 +1,15 @@
 {
   "variants": {
-    "": {
-      "model": "warstuff:block/fcamo"
-    }
+    "": [
+      {
+        "model": "warstuff:block/fcamo"
+      },
+      {
+        "model": "warstuff:block/fcamo_1"
+      },
+      {
+        "model": "warstuff:block/fcamo_2"
+      }
+    ]
   }
 }

@@ -35,6 +35,7 @@ public final class ReconMapItem extends Item {
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
         if (!(entity instanceof ServerPlayer player) || player.isSpectator() || level.dimension() != Level.OVERWORLD
                 || player.tickCount % 8 != 0 || ReconNotes.find(player) != stack) return;
+        if (player.tickCount % 40 == 0) ConvoyLog.transfer(player, stack);
         UUID id = id(stack);
         if (id == null) {
             UUID generated = UUID.randomUUID();
@@ -64,6 +65,7 @@ public final class ReconMapItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(WTooltip.stat("tooltip.warstuff.map.count", ReconIntel.progress(stack)));
         tooltip.add(WTooltip.hint("tooltip.warstuff.map.open"));
+        if (!ConvoyLog.routes(stack).isEmpty()) tooltip.add(WTooltip.hint("convoy.warstuff.toggle"));
         tooltip.add(WTooltip.hint("tooltip.warstuff.map.sight", Component.keybind("key.warstuff.sight")));
     }
 }

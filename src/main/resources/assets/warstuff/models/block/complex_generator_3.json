@@ -1,0 +1,9 @@
+{
+  "parent": "warstuff:block/complex_generator_0",
+  "textures": {
+    "led": "minecraft:block/lime_concrete",
+    "fuse1": "minecraft:block/gold_block",
+    "fuse2": "minecraft:block/gold_block",
+    "gauge": "minecraft:block/sea_lantern"
+  }
+}

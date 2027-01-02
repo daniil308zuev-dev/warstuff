@@ -1,0 +1,124 @@
+{
+  "variants": {
+    "facing=north,profile=side,stripe=false": {
+      "model": "warstuff:block/truck_canvas_side"
+    },
+    "facing=east,profile=side,stripe=false": {
+      "model": "warstuff:block/truck_canvas_side",
+      "y": 90
+    },
+    "facing=south,profile=side,stripe=false": {
+      "model": "warstuff:block/truck_canvas_side",
+      "y": 180
+    },
+    "facing=west,profile=side,stripe=false": {
+      "model": "warstuff:block/truck_canvas_side",
+      "y": 270
+    },
+    "facing=north,profile=side,stripe=true": {
+      "model": "warstuff:block/truck_canvas_side_stripe"
+    },
+    "facing=east,profile=side,stripe=true": {
+      "model": "warstuff:block/truck_canvas_side_stripe",
+      "y": 90
+    },
+    "facing=south,profile=side,stripe=true": {
+      "model": "warstuff:block/truck_canvas_side_stripe",
+      "y": 180
+    },
+    "facing=west,profile=side,stripe=true": {
+      "model": "warstuff:block/truck_canvas_side_stripe",
+      "y": 270
+    },
+    "facing=north,profile=edge,stripe=false": {
+      "model": "warstuff:block/truck_canvas_edge"
+    },
+    "facing=east,profile=edge,stripe=false": {
+      "model": "warstuff:block/truck_canvas_edge",
+      "y": 90
+    },
+    "facing=south,profile=edge,stripe=false": {
+      "model": "warstuff:block/truck_canvas_edge",
+      "y": 180
+    },
+    "facing=west,profile=edge,stripe=false": {
+      "model": "warstuff:block/truck_canvas_edge",
+      "y": 270
+    },
+    "facing=north,profile=edge,stripe=true": {
+      "model": "warstuff:block/truck_canvas_edge_stripe"
+    },
+    "facing=east,profile=edge,stripe=true": {
+      "model": "warstuff:block/truck_canvas_edge_stripe",
+      "y": 90
+    },
+    "facing=south,profile=edge,stripe=true": {
+      "model": "warstuff:block/truck_canvas_edge_stripe",
+      "y": 180
+    },
+    "facing=west,profile=edge,stripe=true": {
+      "model": "warstuff:block/truck_canvas_edge_stripe",
+      "y": 270
+    },
+    "facing=north,profile=slope,stripe=false": {
+      "model": "warstuff:block/truck_canvas_slope"
+    },
+    "facing=east,profile=slope,stripe=false": {
+      "model": "warstuff:block/truck_canvas_slope",
+      "y": 90
+    },
+    "facing=south,profile=slope,stripe=false": {
+      "model": "warstuff:block/truck_canvas_slope",
+      "y": 180
+    },
+    "facing=west,profile=slope,stripe=false": {
+      "model": "warstuff:block/truck_canvas_slope",
+      "y": 270
+    },
+    "facing=north,profile=slope,stripe=true": {
+      "model": "warstuff:block/truck_canvas_slope_stripe"
+    },
+    "facing=east,profile=slope,stripe=true": {
+      "model": "warstuff:block/truck_canvas_slope_stripe",
+      "y": 90
+    },
+    "facing=south,profile=slope,stripe=true": {
+      "model": "warstuff:block/truck_canvas_slope_stripe",
+      "y": 180
+    },
+    "facing=west,profile=slope,stripe=true": {
+      "model": "warstuff:block/truck_canvas_slope_stripe",
+      "y": 270
+    },
+    "facing=north,profile=crown,stripe=false": {
+      "model": "warstuff:block/truck_canvas_crown"
+    },
+    "facing=east,profile=crown,stripe=false": {
+      "model": "warstuff:block/truck_canvas_crown",
+      "y": 90
+    },
+    "facing=south,profile=crown,stripe=false": {
+      "model": "warstuff:block/truck_canvas_crown",
+      "y": 180
+    },
+    "facing=west,profile=crown,stripe=false": {
+      "model": "warstuff:block/truck_canvas_crown",
+      "y": 270
+    },
+    "facing=north,profile=crown,stripe=true": {
+      "model": "warstuff:block/truck_canvas_crown_stripe"
+    },
+    "facing=east,profile=crown,stripe=true": {
+      "model": "warstuff:block/truck_canvas_crown_stripe",
+      "y": 90
+    },
+    "facing=south,profile=crown,stripe=true": {
+      "model": "warstuff:block/truck_canvas_crown_stripe",
+      "y": 180
+    },
+    "facing=west,profile=crown,stripe=true": {
+      "model": "warstuff:block/truck_canvas_crown_stripe",
+      "y": 270
+    }
+  }
+}

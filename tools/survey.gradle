@@ -7,13 +7,17 @@ allprojects {
         if (slots < 0 || limit < slots || limit > 100 || (slots == 0 && limit != 0)) {
             throw new GradleException("Expected 1 <= surveySlots <= surveyLimit <= 100 or both zero")
         }
-        def dir = p.file(slots ? "build/site-surveys/${seed}" : "build/surveys/${seed}")
+        boolean trucks = p.hasProperty("convoySurvey")
+        if (trucks && (!slots || slots != limit)) throw new GradleException("Use fixed surveySlots for convoySurvey")
+        def dir = p.file(trucks ? "build/convoy-surveys/${seed}" :
+                slots ? "build/site-surveys/${seed}" : "build/surveys/${seed}")
         p.sourceSets.main.java.srcDir("tools/survey")
         p.tasks.named("jar") { exclude "warstuff/worldgen/WorldgenSurvey*.class" }
         def run = p.neoForge.runs.server
         run.gameDirectory.set(dir)
         run.jvmArguments.addAll("-Dwarstuff.slots=${slots}", "-Dwarstuff.limit=${limit}")
         run.jvmArguments.addAll("-Dwarstuff.survey=true", "-Xmx1536m", "-XX:ActiveProcessorCount=8")
+        if (trucks) run.jvmArguments.add("-Dwarstuff.convoySurvey=true")
         run.programArguments.add("nogui")
         p.tasks.named("runServer") {
             doFirst {

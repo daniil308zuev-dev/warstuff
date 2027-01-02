@@ -44,6 +44,16 @@ public final class WFeatures {
     public static final DeferredHolder<Feature<?>, UndergroundComplexFeature> UNDERGROUND_COMPLEX =
             FEATURES.register("underground_complex", () -> new UndergroundComplexFeature(NoneFeatureConfiguration.CODEC));
 
+    public static final DeferredHolder<Feature<?>, warstuff.worldgen.ConvoyTruckFeature> CONVOY_TRUCK =
+            FEATURES.register("convoy_truck", () -> new warstuff.worldgen.ConvoyTruckFeature());
+
+    public static final DeferredHolder<Feature<?>, warstuff.worldgen.ConvoyTruckFeature> ABANDONED_CONVOY =
+            FEATURES.register("abandoned_convoy", () -> new warstuff.worldgen.ConvoyTruckFeature(warstuff.item.ConvoyLog.Role.COMMANDER));
+    public static final DeferredHolder<Feature<?>, warstuff.worldgen.ConvoyTruckFeature> SIGNAL_VAN =
+            FEATURES.register("signal_van", () -> new warstuff.worldgen.ConvoyTruckFeature(warstuff.item.ConvoyLog.Role.SIGNAL));
+    public static final DeferredHolder<Feature<?>, warstuff.worldgen.ConvoyTruckFeature> OBSERVATION_POST =
+            FEATURES.register("observation_post", () -> new warstuff.worldgen.ConvoyTruckFeature(warstuff.item.ConvoyLog.Role.SCOUT));
+
     private WFeatures() {
     }
 }

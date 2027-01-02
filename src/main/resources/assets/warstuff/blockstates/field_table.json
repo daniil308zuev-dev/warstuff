@@ -1,0 +1,68 @@
+{
+  "variants": {
+    "facing=north,left=false,right=false": {
+      "model": "warstuff:block/field_table_single",
+      "y": 0
+    },
+    "facing=north,left=false,right=true": {
+      "model": "warstuff:block/field_table_r",
+      "y": 0
+    },
+    "facing=north,left=true,right=false": {
+      "model": "warstuff:block/field_table_l",
+      "y": 0
+    },
+    "facing=north,left=true,right=true": {
+      "model": "warstuff:block/field_table_l_r",
+      "y": 0
+    },
+    "facing=east,left=false,right=false": {
+      "model": "warstuff:block/field_table_single",
+      "y": 90
+    },
+    "facing=east,left=false,right=true": {
+      "model": "warstuff:block/field_table_r",
+      "y": 90
+    },
+    "facing=east,left=true,right=false": {
+      "model": "warstuff:block/field_table_l",
+      "y": 90
+    },
+    "facing=east,left=true,right=true": {
+      "model": "warstuff:block/field_table_l_r",
+      "y": 90
+    },
+    "facing=south,left=false,right=false": {
+      "model": "warstuff:block/field_table_single",
+      "y": 180
+    },
+    "facing=south,left=false,right=true": {
+      "model": "warstuff:block/field_table_r",
+      "y": 180
+    },
+    "facing=south,left=true,right=false": {
+      "model": "warstuff:block/field_table_l",
+      "y": 180
+    },
+    "facing=south,left=true,right=true": {
+      "model": "warstuff:block/field_table_l_r",
+      "y": 180
+    },
+    "facing=west,left=false,right=false": {
+      "model": "warstuff:block/field_table_single",
+      "y": 270
+    },
+    "facing=west,left=false,right=true": {
+      "model": "warstuff:block/field_table_r",
+      "y": 270
+    },
+    "facing=west,left=true,right=false": {
+      "model": "warstuff:block/field_table_l",
+      "y": 270
+    },
+    "facing=west,left=true,right=true": {
+      "model": "warstuff:block/field_table_l_r",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "criteria": {
+    "hazard_antidote": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "hazard_antidote"
+      }
+    }
+  },
+  "parent": "warstuff:hazard_detect",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:antidote"
+    },
+    "title": {
+      "translate": "advancements.warstuff.hazard_antidote.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.hazard_antidote.description"
+    },
+    "frame": "task"
+  },
+  "rewards": {
+    "experience": 15
+  }
+}

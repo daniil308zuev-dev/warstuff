@@ -1,0 +1,6 @@
+{
+  "parent": "warstuff:block/field_transmitter_off",
+  "textures": {
+    "front": "warstuff:block/field_transmitter_front_on"
+  }
+}

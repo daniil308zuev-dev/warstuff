@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC",
+    "I I"
+  ],
+  "key": {
+    "C": {
+      "item": "warstuff:wfcamocloth"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "id": "warstuff:field_cot",
+    "count": 1
+  }
+}

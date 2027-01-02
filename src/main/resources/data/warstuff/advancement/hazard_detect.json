@@ -1,0 +1,27 @@
+{
+  "criteria": {
+    "hazard_detect": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "hazard_detect"
+      }
+    }
+  },
+  "parent": "warstuff:gas_mask",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:gas_analyzer"
+    },
+    "title": {
+      "translate": "advancements.warstuff.hazard_detect.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.hazard_detect.description"
+    },
+    "frame": "task"
+  },
+  "rewards": {
+    "experience": 10
+  }
+}

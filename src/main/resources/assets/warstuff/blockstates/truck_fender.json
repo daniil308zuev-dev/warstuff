@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "facing=north,section=left": {
+      "model": "warstuff:block/truck_fender_left"
+    },
+    "facing=east,section=left": {
+      "model": "warstuff:block/truck_fender_left",
+      "y": 90
+    },
+    "facing=south,section=left": {
+      "model": "warstuff:block/truck_fender_left",
+      "y": 180
+    },
+    "facing=west,section=left": {
+      "model": "warstuff:block/truck_fender_left",
+      "y": 270
+    },
+    "facing=north,section=center": {
+      "model": "warstuff:block/truck_fender_center"
+    },
+    "facing=east,section=center": {
+      "model": "warstuff:block/truck_fender_center",
+      "y": 90
+    },
+    "facing=south,section=center": {
+      "model": "warstuff:block/truck_fender_center",
+      "y": 180
+    },
+    "facing=west,section=center": {
+      "model": "warstuff:block/truck_fender_center",
+      "y": 270
+    },
+    "facing=north,section=right": {
+      "model": "warstuff:block/truck_fender_right"
+    },
+    "facing=east,section=right": {
+      "model": "warstuff:block/truck_fender_right",
+      "y": 90
+    },
+    "facing=south,section=right": {
+      "model": "warstuff:block/truck_fender_right",
+      "y": 180
+    },
+    "facing=west,section=right": {
+      "model": "warstuff:block/truck_fender_right",
+      "y": 270
+    }
+  }
+}

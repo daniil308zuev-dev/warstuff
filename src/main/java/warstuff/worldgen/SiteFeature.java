@@ -33,7 +33,7 @@ public abstract class SiteFeature extends Feature<NoneFeatureConfiguration> {
             return tryPlace(context) == Result.OK;
         }
         BlockPos start = context.origin();
-        String selected = SiteLayout.selectType(region.getSeed(), start.getX() >> 4, start.getZ() >> 4);
+        String selected = SitePlanner.of(region.getLevel()).typeAt(start.getX() >> 4, start.getZ() >> 4);
         if (selected == null || !selected.equals(BuiltInRegistries.FEATURE.getKey(this).getPath())) {
             return false;
         }
@@ -47,17 +47,34 @@ public abstract class SiteFeature extends Feature<NoneFeatureConfiguration> {
         };
         BlockPos pos = start;
         Result result = tryPlace(context);
-        int trials = SiteLayout.trials(selected);
-        for (int i = 1; i < trials && result != Result.OK; i++) {
+        // Второй круг только в лесу: валим деревья на месте будущей постройки и пробуем снова.
+        for (int i = 1; i < 2 * SiteLayout.TRIALS && result != Result.OK; i++) {
+            if (i == SiteLayout.TRIALS && !CampsiteGround.fellTrees(region, start)) break;
             int x = SiteLayout.retryCoord(start.getX(), i);
             int z = SiteLayout.retryCoord(start.getZ(), i >> 1);
             pos = new BlockPos(x, region.getHeight(heightmap, x, z), z);
             result = tryPlace(new FeaturePlaceContext<>(context.topFeature(), region, context.chunkGenerator(),
                     context.random(), pos, context.config()));
         }
+        // Первая цепочка у спавна обещана игроку, поэтому для неё готовим площадку.
+        if (result != Result.OK && SitePlanner.of(region.getLevel()).isStarter(start.getX() >> 4, start.getZ() >> 4)
+                && CampsiteGround.level(region, start, "military_base".equals(selected) ? 14 : 10)) {
+            for (int i = 0; i < SiteLayout.TRIALS && result != Result.OK; i++) {
+                // Первая проба точно в середине площадки, дальше обычный обход чанка.
+                int x = i == 0 ? (start.getX() & ~15) + 8 : SiteLayout.retryCoord(start.getX(), i);
+                int z = i == 0 ? (start.getZ() & ~15) + 8 : SiteLayout.retryCoord(start.getZ(), i >> 1);
+                // Карты высот *_WG не знают о выровненной земле.
+                pos = new BlockPos(x, region.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z), z);
+                result = tryPlace(new FeaturePlaceContext<>(context.topFeature(), region, context.chunkGenerator(),
+                        context.random(), pos, context.config()));
+            }
+        }
         Observer current = observer;
         if (current != null) {
             current.record(this, pos, result);
+        }
+        if (result != Result.OK && SiteLayout.allowsTruck(selected)) {
+            return ConvoyTruckFeature.fallback(region, start);
         }
         return result == Result.OK;
     }

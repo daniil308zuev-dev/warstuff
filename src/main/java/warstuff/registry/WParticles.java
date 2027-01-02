@@ -27,6 +27,10 @@ public final class WParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> FLASH_STAR =
             PARTICLES.register("flash_star", () -> new SimpleParticleType(false));
 
+    /** Токсичный газ повреждённых бочек (4.1.0): жёлто-зелёные клубы у пола лаборатории. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> TOXIC_GAS =
+            PARTICLES.register("toxic_gas", () -> new SimpleParticleType(false));
+
     private WParticles() {
     }
 }

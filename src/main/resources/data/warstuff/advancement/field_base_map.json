@@ -1,0 +1,27 @@
+{
+  "criteria": {
+    "field_base_map": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "field_base_map"
+      }
+    }
+  },
+  "parent": "warstuff:field_base_hq",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wall_recon_map"
+    },
+    "title": {
+      "translate": "advancements.warstuff.field_base_map.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.field_base_map.description"
+    },
+    "frame": "goal"
+  },
+  "rewards": {
+    "experience": 35
+  }
+}

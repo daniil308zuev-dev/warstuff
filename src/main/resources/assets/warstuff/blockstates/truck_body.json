@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "stripe=false": {
+      "model": "warstuff:block/truck_body"
+    },
+    "stripe=true": {
+      "model": "warstuff:block/truck_body_stripe"
+    }
+  }
+}

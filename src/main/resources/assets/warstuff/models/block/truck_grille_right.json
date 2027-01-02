@@ -1,0 +1,23 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "grille": "warstuff:block/truck_grille",
+    "hood": "warstuff:block/truck_hood",
+    "body": "warstuff:block/truck_body",
+    "steel": "warstuff:block/truck_chassis",
+    "dark": "minecraft:block/black_concrete",
+    "particle": "#body"
+  },
+  "elements": [
+    {"from":[0,0,1.8],"to":[16,6.5,16],"faces":{"north":{"texture":"#body"},"south":{"texture":"#body"},"east":{"texture":"#hood"},"west":{"texture":"#body"},"up":{"texture":"#hood"},"down":{"texture":"#body"}}},
+    {"from":[0,6.5,1.8],"to":[14,8.5,16],"faces":{"north":{"texture":"#hood"},"south":{"texture":"#hood"},"east":{"texture":"#hood"},"west":{"texture":"#hood"},"up":{"texture":"#hood"},"down":{"texture":"#hood"}}},
+    {"from":[0,8.5,2.2],"to":[12,10.5,16],"faces":{"north":{"texture":"#hood"},"south":{"texture":"#hood"},"east":{"texture":"#hood"},"west":{"texture":"#hood"},"up":{"texture":"#hood"},"down":{"texture":"#hood"}}},
+    {"from":[6.4,0.8,1.2],"to":[13.2,7.6,1.8],"faces":{"north":{"texture":"#dark"},"south":{"texture":"#dark"},"east":{"texture":"#dark"},"west":{"texture":"#dark"},"up":{"texture":"#dark"},"down":{"texture":"#dark"}}},
+    {"from":[7.1,1.5,0.8],"to":[12.5,6.9,1.2],"faces":{"north":{"texture":"#grille","uv":[0.5,9,7.5,16]},"south":{"texture":"#grille"},"east":{"texture":"#grille"},"west":{"texture":"#grille"},"up":{"texture":"#grille"},"down":{"texture":"#grille"}}},
+    {"from":[5.9,0.4,0.1],"to":[6.6,7.8,0.8],"faces":{"north":{"texture":"#body"},"south":{"texture":"#body"},"east":{"texture":"#body"},"west":{"texture":"#body"},"up":{"texture":"#body"},"down":{"texture":"#body"}}},
+    {"from":[13.0,0.4,0.1],"to":[13.7,7.8,0.8],"faces":{"north":{"texture":"#body"},"south":{"texture":"#body"},"east":{"texture":"#body"},"west":{"texture":"#body"},"up":{"texture":"#body"},"down":{"texture":"#body"}}},
+    {"from":[5.9,7.8,0.1],"to":[13.7,8.5,0.8],"faces":{"north":{"texture":"#body"},"south":{"texture":"#body"},"east":{"texture":"#body"},"west":{"texture":"#body"},"up":{"texture":"#body"},"down":{"texture":"#body"}}},
+    {"from":[5.9,0.0,0.1],"to":[13.7,0.4,0.8],"faces":{"north":{"texture":"#body"},"south":{"texture":"#body"},"east":{"texture":"#body"},"west":{"texture":"#body"},"up":{"texture":"#body"},"down":{"texture":"#body"}}},
+    {"from":[0,0.0,1.1],"to":[5.4,8.1,1.8],"faces":{"north":{"texture":"#grille","uv":[8,0,16,9]},"south":{"texture":"#grille"},"east":{"texture":"#grille"},"west":{"texture":"#grille"},"up":{"texture":"#grille"},"down":{"texture":"#grille"}}}
+  ]
+}

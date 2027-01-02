@@ -1,0 +1,27 @@
+{
+  "criteria": {
+    "coop_signal": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "coop_signal"
+      }
+    }
+  },
+  "parent": "warstuff:field_base_hq",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wfieldradio"
+    },
+    "title": {
+      "translate": "advancements.warstuff.coop_signal.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.coop_signal.description"
+    },
+    "frame": "task"
+  },
+  "rewards": {
+    "experience": 15
+  }
+}

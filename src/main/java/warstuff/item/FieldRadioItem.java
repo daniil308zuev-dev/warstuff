@@ -32,6 +32,12 @@ public final class FieldRadioItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        if (player.isShiftKeyDown()) {
+            if (level instanceof ServerLevel server && player instanceof net.minecraft.server.level.ServerPlayer sp) {
+                warstuff.coop.SquadRadioState.get(server).syncPlayer(server, sp, true);
+            }
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        }
         if (!(level instanceof ServerLevel server)) {
             return InteractionResultHolder.sidedSuccess(stack, true);
         }
@@ -39,6 +45,13 @@ public final class FieldRadioItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
         player.getCooldowns().addCooldown(this, MAX_COOLDOWN);
+        if (player instanceof net.minecraft.server.level.ServerPlayer sp
+                && ConvoyLog.relay(sp, player.getItemInHand(hand == InteractionHand.MAIN_HAND
+                        ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND))) {
+            sp.playNotifySound(WSounds.RADIO_STATIC.get(), SoundSource.PLAYERS, .36F, 1F);
+            sp.playNotifySound(WSounds.RADIO_PING.get(), SoundSource.PLAYERS, .5F, 1.3F);
+            return InteractionResultHolder.consume(stack);
+        }
         BlockPos origin = player.blockPosition();
         BlockPos target = ComplexSignals.nearest(server, origin);
         Reading reading = target == null ? new Reading(0, 0) : measure(origin, target);
@@ -95,5 +108,6 @@ public final class FieldRadioItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(WTooltip.hint("tooltip.warstuff.radio"));
+        tooltip.add(WTooltip.hint("tooltip.warstuff.radio_squad"));
     }
 }

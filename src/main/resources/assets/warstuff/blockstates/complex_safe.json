@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "facing=north,unlocked=false": {
+      "model": "warstuff:block/complex_safe_locked",
+      "y": 0
+    },
+    "facing=east,unlocked=false": {
+      "model": "warstuff:block/complex_safe_locked",
+      "y": 90
+    },
+    "facing=south,unlocked=false": {
+      "model": "warstuff:block/complex_safe_locked",
+      "y": 180
+    },
+    "facing=west,unlocked=false": {
+      "model": "warstuff:block/complex_safe_locked",
+      "y": 270
+    },
+    "facing=north,unlocked=true": {
+      "model": "warstuff:block/complex_safe_unlocked",
+      "y": 0
+    },
+    "facing=east,unlocked=true": {
+      "model": "warstuff:block/complex_safe_unlocked",
+      "y": 90
+    },
+    "facing=south,unlocked=true": {
+      "model": "warstuff:block/complex_safe_unlocked",
+      "y": 180
+    },
+    "facing=west,unlocked=true": {
+      "model": "warstuff:block/complex_safe_unlocked",
+      "y": 270
+    }
+  }
+}

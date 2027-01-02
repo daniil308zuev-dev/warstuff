@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "door": "warstuff:block/truck_door",
+    "steel": "warstuff:block/truck_chassis",
+    "particle": "#door"
+  },
+  "elements": [
+    {"from":[0,0,1],"to":[16,16,4.8],"faces":{"north":{"texture":"#door"},"south":{"texture":"#door"},"east":{"texture":"#door"},"west":{"texture":"#door"},"up":{"texture":"#door"},"down":{"texture":"#door"}}},
+    {"from":[10.5,7.2,0.2],"to":[13.8,8.4,1],"faces":{"north":{"texture":"#steel"},"south":{"texture":"#steel"},"east":{"texture":"#steel"},"west":{"texture":"#steel"},"up":{"texture":"#steel"},"down":{"texture":"#steel"}}},
+    {"from":[0.5,2.5,0.4],"to":[2,4.5,1],"faces":{"north":{"texture":"#steel"},"south":{"texture":"#steel"},"east":{"texture":"#steel"},"west":{"texture":"#steel"},"up":{"texture":"#steel"},"down":{"texture":"#steel"}}},
+    {"from":[0.5,11.5,0.4],"to":[2,13.5,1],"faces":{"north":{"texture":"#steel"},"south":{"texture":"#steel"},"east":{"texture":"#steel"},"west":{"texture":"#steel"},"up":{"texture":"#steel"},"down":{"texture":"#steel"}}}
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "warstuff:block/field_floodlight_off",
+  "textures": {
+    "lens": "warstuff:block/field_floodlight_lens_on"
+  }
+}

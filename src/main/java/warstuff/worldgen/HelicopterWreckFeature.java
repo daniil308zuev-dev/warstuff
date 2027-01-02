@@ -20,11 +20,12 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.storage.loot.LootTable;
+import warstuff.block.HelicopterPartBlock;
+import warstuff.block.HelicopterShape;
 import warstuff.block.wSupplyCrateBlock.Style;
 import warstuff.block.wSupplyCrateBlockEntity;
 import warstuff.WarStuff;
@@ -93,7 +94,7 @@ public final class HelicopterWreckFeature extends SiteFeature {
         if (tail == null) {
             return Result.TAIL;
         }
-        wreck.put(tail, WBlocks.WREINFORCEDIRON.get().defaultBlockState());
+        wreck.put(tail, debris(HelicopterShape.DOOR, rotation));
         // Сначала проверяем весь корпус и проход. Необязательные обломки подбирают высоту отдельно.
         for (BlockPos pos : wreck.keySet()) {
             if (!canReplace(level.getBlockState(pos))) {
@@ -114,159 +115,25 @@ public final class HelicopterWreckFeature extends SiteFeature {
         return Result.OK;
     }
 
-    /** Нос на север, грузовая дверь на восток. */
+    /** Нос на север, грузовая дверь на восток. Корпус собран из клеток единой модели. */
     private static Map<BlockPos, BlockState> fuselage() {
         Map<BlockPos, BlockState> parts = new LinkedHashMap<>();
-        BlockState olive = Blocks.GREEN_TERRACOTTA.defaultBlockState();
-        BlockState panels = WBlocks.WCARBONWALLINGGREEN.get().defaultBlockState();
-        BlockState metal = WBlocks.WREINFORCEDIRON.get().defaultBlockState();
-        BlockState glass = Blocks.GRAY_STAINED_GLASS.defaultBlockState();
-        BlockState windshield = Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState();
-        BlockState dark = Blocks.POLISHED_DEEPSLATE.defaultBlockState();
-        BlockState slab = Blocks.POLISHED_DEEPSLATE_SLAB.defaultBlockState();
-        BlockState nose = Blocks.POLISHED_DEEPSLATE_STAIRS.defaultBlockState()
-                .setValue(StairBlock.FACING, Direction.SOUTH);
-        BlockState air = Blocks.AIR.defaultBlockState();
-
-        // Два отдельных полоза с поперечинами, корпус поднят над землёй.
-        for (int z = -5; z <= 4; z++) {
-            put(parts, -2, 0, z, slab);
-            put(parts, 2, 0, z, z == 4 ? metal : slab);
-        }
-        for (int z : new int[]{-3, 2}) {
-            for (int x = -2; x <= 2; x++) {
-                put(parts, x, 0, z, dark);
-            }
-        }
-        put(parts, 0, 0, 0, air);
-
-        // Широкий низ, плавное сужение носа и кормы, свободный проход внутри.
+        // Салон и место под днищем должны быть свободны.
         for (int z = -4; z <= 3; z++) {
             for (int x = -2; x <= 2; x++) {
-                put(parts, x, 1, z, Math.abs(x) == 2 ? olive : metal);
-                put(parts, x, 2, z, air);
-                put(parts, x, 3, z, air);
-                if (Math.abs(x) <= 1) {
-                    put(parts, x, 4, z, olive);
+                for (int y = 0; y <= 3; y++) {
+                    put(parts, x, y, z, Blocks.AIR.defaultBlockState());
                 }
             }
         }
-        // Скруглённая кабина: нос выступает на два блока, широкое лобовое стекло.
-        for (int x = -1; x <= 1; x++) {
-            put(parts, x, 1, -5, nose);
-            put(parts, x, 2, -5, olive);
-            put(parts, x, 3, -5, windshield);
+        BlockState part = WBlocks.HELICOPTER_PART.get().defaultBlockState();
+        for (int cell = 0; cell < HelicopterShape.BODY; cell++) {
+            int[] at = HelicopterShape.CELLS[cell];
+            put(parts, at[0], at[1], at[2], cell == HelicopterShape.ENGINE
+                    ? WBlocks.HELICOPTER_ENGINE.get().defaultBlockState()
+                    : part.setValue(HelicopterPartBlock.CELL, cell));
         }
-        put(parts, 0, 1, -6, nose);
-        put(parts, 0, 2, -6, panels);
-        put(parts, 0, 3, -6, windshield);
-        put(parts, 0, 4, -5, nose);
-        for (int x : new int[]{-2, 2}) {
-            put(parts, x, 2, -4, olive);
-            put(parts, x, 3, -4, windshield);
-            put(parts, x, 2, -3, panels);
-            put(parts, x, 3, -3, windshield);
-            put(parts, x, 4, -4, Blocks.DARK_PRISMARINE_SLAB.defaultBlockState());
-            put(parts, x, 4, -3, Blocks.DARK_PRISMARINE_SLAB.defaultBlockState());
-        }
-        put(parts, -1, 2, -4, nose);
-        put(parts, 1, 2, -4, nose);
-        put(parts, 0, 2, -4, Blocks.POLISHED_BLACKSTONE_SLAB.defaultBlockState());
-        put(parts, 0, 3, -4, air);
-        put(parts, 1, 3, -5, air); // выбитое лобовое стекло
-        put(parts, 1, 2, -5, metal);
-        put(parts, 2, 3, -4, air);
-        put(parts, 2, 2, -4, Blocks.WAXED_EXPOSED_CUT_COPPER_STAIRS.defaultBlockState()
-                .setValue(StairBlock.FACING, Direction.WEST));
-        put(parts, -2, 2, -4, metal);
-
-        for (int z = -2; z <= 3; z++) {
-            put(parts, -2, 2, z, z == 1 ? panels : olive);
-            put(parts, -2, 3, z, z <= 0 ? glass : olive);
-            put(parts, -2, 4, z, Blocks.DARK_PRISMARINE_SLAB.defaultBlockState());
-            put(parts, 2, 4, z, z == 2 ? metal : Blocks.DARK_PRISMARINE_SLAB.defaultBlockState());
-        }
-        // У сорванной двери остались направляющая, оборванная цепь и обгоревший шпангоут.
-        BlockState soot = Blocks.POLISHED_BLACKSTONE.defaultBlockState();
-        BlockState rust = Blocks.WAXED_EXPOSED_CUT_COPPER_SLAB.defaultBlockState();
-        put(parts, 2, 2, -2, panels);
-        put(parts, 2, 3, -2, glass);
-        put(parts, 2, 1, -2, dark);
-        put(parts, 2, 1, -1, metal);
-        put(parts, 2, 4, -1, metal);
-        put(parts, 2, 3, -1, Blocks.CHAIN.defaultBlockState());
-        put(parts, 2, 4, 0, air);
-        put(parts, 2, 4, 1, rust);
-        put(parts, 2, 1, 2, soot);
-        put(parts, 2, 2, 2, Blocks.POLISHED_BLACKSTONE_STAIRS.defaultBlockState()
-                .setValue(StairBlock.FACING, Direction.SOUTH));
-        put(parts, 2, 2, 3, metal);
-        put(parts, 2, 3, 3, panels);
-        put(parts, 2, 4, 3, Blocks.POLISHED_BLACKSTONE_SLAB.defaultBlockState());
-        put(parts, 1, 4, 2, air);
-        put(parts, 1, 4, 3, soot);
-        put(parts, -2, 3, 1, air);
-        put(parts, -2, 2, 2, panels);
-        // Низкие кожухи двигателей оставляют просвет под несущим винтом.
-        for (int x : new int[]{-1, 1}) {
-            put(parts, x, 5, -2, slab);
-            put(parts, x, 5, -1, panels);
-            put(parts, x, 5, 0, x < 0 ? metal : soot);
-            put(parts, x, 5, 1, x < 0 ? slab : rust);
-        }
-        // Скамья вдоль целого борта. Кейс у заднего крепления оставляет проход свободным.
-        for (int z = -2; z <= 0; z++) {
-            put(parts, -1, 2, z, Blocks.POLISHED_BLACKSTONE_STAIRS.defaultBlockState()
-                    .setValue(StairBlock.FACING, Direction.WEST));
-        }
-        put(parts, -1, 2, 1, slab);
-        put(parts, -1, 2, 3, metal);
-        put(parts, -1, 3, 3, Blocks.IRON_BARS.defaultBlockState());
-        put(parts, 1, 2, 3, rust);
         parts.put(CHEST, Style.RESCUE.facing(Direction.EAST));
-        for (int x = -1; x <= 1; x++) {
-            put(parts, x, 1, 4, olive);
-            put(parts, x, 2, 4, olive);
-            put(parts, x, 3, 4, x == 0 ? panels : olive);
-        }
-        put(parts, 0, 4, 4, slab);
-
-        // Узкая хвостовая балка, вертикальный киль и боковой хвостовой винт.
-        for (int z = 5; z <= 8; z++) {
-            put(parts, 0, 3, z, z == 6 ? panels : olive);
-            if (z <= 6) {
-                put(parts, 0, 2, z, olive);
-            }
-        }
-        put(parts, -1, 2, 6, slab);
-        put(parts, 1, 2, 6, slab);
-        put(parts, 0, 4, 7, olive);
-        put(parts, 0, 5, 8, Blocks.RED_TERRACOTTA.defaultBlockState());
-        put(parts, 0, 4, 8, Blocks.SMOOTH_SANDSTONE.defaultBlockState());
-        put(parts, 0, 3, 5, metal);
-        put(parts, 0, 3, 9, metal); // оборванный конец балки
-        put(parts, 1, 4, 8, metal);
-        put(parts, 1, 5, 8, Blocks.POLISHED_DEEPSLATE_WALL.defaultBlockState());
-        put(parts, 1, 3, 8, Blocks.POLISHED_DEEPSLATE_WALL.defaultBlockState());
-        put(parts, 1, 4, 7, slab);
-        put(parts, 1, 4, 9, slab);
-
-        // Длинные тонкие лопасти, одна явно обломана, крепление над крышей.
-        put(parts, 0, 5, -1, Blocks.POLISHED_DEEPSLATE_WALL.defaultBlockState());
-        put(parts, 0, 6, -1, metal);
-        BlockState blade = slab.setValue(SlabBlock.TYPE, SlabType.TOP);
-        BlockState tip = Blocks.CUT_RED_SANDSTONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
-        for (int x = -7; x <= 5; x++) {
-            if (x != 0) {
-                put(parts, x, 6, -1, x == 5 ? slab : blade);
-            }
-        }
-        for (int z = -7; z <= -2; z++) {
-            put(parts, 0, 6, z, z == -7 ? tip : blade);
-        }
-        for (int z = 0; z <= 2; z++) {
-            put(parts, 0, 6, z, blade);
-        }
         return parts;
     }
 
@@ -341,16 +208,13 @@ public final class HelicopterWreckFeature extends SiteFeature {
         }
 
         // Ободранная обшивка и обломок лопасти с той же краской, что на целом конце винта.
-        fragment(level, wreck, origin, rotation, 2, 11, WBlocks.WCARBONWALLINGGREEN.get());
-        fragment(level, wreck, origin, rotation, 1, 11, Blocks.DARK_PRISMARINE_SLAB);
-        fragment(level, wreck, origin, rotation, -2, 7, Blocks.WAXED_EXPOSED_CUT_COPPER_SLAB);
-        fragment(level, wreck, origin, rotation, 3, 4, Blocks.POLISHED_BLACKSTONE_SLAB);
-        fragment(level, wreck, origin, rotation, 4, 5, Blocks.POLISHED_DEEPSLATE_SLAB);
-        fragment(level, wreck, origin, rotation, 4, 6, Blocks.POLISHED_DEEPSLATE_SLAB);
-        fragment(level, wreck, origin, rotation, 5, 6, Blocks.POLISHED_DEEPSLATE_SLAB);
-        fragment(level, wreck, origin, rotation, 6, 6, Blocks.POLISHED_DEEPSLATE_SLAB);
-        fragment(level, wreck, origin, rotation, 6, 7, Blocks.CUT_RED_SANDSTONE_SLAB);
-        fragment(level, wreck, origin, rotation, 3, -5, Blocks.WAXED_EXPOSED_CUT_COPPER_SLAB);
+        fragment(level, wreck, origin, rotation, 2, 11, HelicopterShape.SKIN);
+        fragment(level, wreck, origin, rotation, 1, 11, HelicopterShape.SKIN);
+        fragment(level, wreck, origin, rotation, -3, 7, HelicopterShape.SKIN);
+        fragment(level, wreck, origin, rotation, 4, 6, HelicopterShape.BLADE);
+        fragment(level, wreck, origin, rotation, 5, 6, HelicopterShape.BLADE);
+        fragment(level, wreck, origin, rotation, 6, 7, HelicopterShape.BLADE_TIP);
+        fragment(level, wreck, origin, rotation, 3, -5, HelicopterShape.SKIN);
     }
 
     private static void scuff(WorldGenLevel level, Map<BlockPos, BlockState> wreck, BlockPos column, Block material) {
@@ -370,7 +234,7 @@ public final class HelicopterWreckFeature extends SiteFeature {
     }
 
     private static void fragment(WorldGenLevel level, Map<BlockPos, BlockState> wreck,
-            BlockPos origin, Rotation rotation, int x, int z, Block block) {
+            BlockPos origin, Rotation rotation, int x, int z, int cell) {
         BlockPos top = surface(level, world(origin, rotation, x, 0, z));
         if (top == null || !canReplace(level.getBlockState(top)) || !wreck.getOrDefault(top,
                 Blocks.AIR.defaultBlockState()).isAir()) {
@@ -378,8 +242,12 @@ public final class HelicopterWreckFeature extends SiteFeature {
         }
         BlockPos support = top.below();
         if (wreck.getOrDefault(support, level.getBlockState(support)).isFaceSturdy(level, support, Direction.UP)) {
-            wreck.put(top, block.defaultBlockState());
+            wreck.put(top, debris(cell, rotation));
         }
+    }
+
+    private static BlockState debris(int cell, Rotation rotation) {
+        return WBlocks.HELICOPTER_PART.get().defaultBlockState().setValue(HelicopterPartBlock.CELL, cell).rotate(rotation);
     }
 
     private static int groundHeight(WorldGenLevel level, BlockPos column) {

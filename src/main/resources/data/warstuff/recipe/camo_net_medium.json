@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "NNN",
+    "SKS"
+  ],
+  "key": {
+    "N": {
+      "item": "warstuff:fcamonet"
+    },
+    "S": {
+      "item": "minecraft:string"
+    },
+    "K": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "warstuff:camo_net_medium",
+    "count": 1
+  }
+}

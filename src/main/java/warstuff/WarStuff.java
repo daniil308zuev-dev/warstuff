@@ -53,6 +53,8 @@ public final class WarStuff {
         WTriggers.TRIGGERS.register(modBus);
         WBlockEntities.BLOCK_ENTITIES.register(modBus);
 
+        WConfig.register(modBus, container);
+
         // Порядок важен: предметы ссылаются на блоки, вкладка — на предметы.
         WMaterials.init();
         WBlocks.init();

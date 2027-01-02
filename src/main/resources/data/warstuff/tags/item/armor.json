@@ -13,6 +13,9 @@
     "warstuff:wslegs",
     "warstuff:wsboots",
     "warstuff:wgasmask",
-    "warstuff:wnvg"
+    "warstuff:wnvg",
+    "warstuff:hazmat_body",
+    "warstuff:hazmat_legs",
+    "warstuff:hazmat_boots"
   ]
 }

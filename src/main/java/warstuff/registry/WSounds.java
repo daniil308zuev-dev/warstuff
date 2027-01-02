@@ -50,6 +50,14 @@ public final class WSounds {
 
     public static final DeferredHolder<SoundEvent, SoundEvent> PENCIL = register("map.pencil");
 
+    /** Работающий дизель-генератор: ровный гул, звучит по кругу. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GENERATOR_LOOP = register("generator.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ALARM_SIREN = register("alarm.siren");
+    /** Фон комплекса: стойки, лампы, скрип металла в обесточенных отсеках. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> COMPLEX_SERVER = register("complex.server");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COMPLEX_LAMP = register("complex.lamp");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COMPLEX_CREAK = register("complex.creak");
+
     private WSounds() {
     }
 

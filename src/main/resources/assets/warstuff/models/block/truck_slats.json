@@ -1,0 +1,20 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "slats": "warstuff:block/truck_slats",
+    "body": "warstuff:block/truck_body",
+    "steel": "warstuff:block/truck_chassis",
+    "particle": "#slats"
+  },
+  "elements": [
+    {"from":[0,0,1.4],"to":[16,5.2,4.4],"faces":{"north":{"texture":"#slats","uv":[0,10,16,16]},"south":{"texture":"#slats","uv":[0,10,16,16]},"east":{"texture":"#slats"},"west":{"texture":"#slats"},"up":{"texture":"#slats"},"down":{"texture":"#slats"}}},
+    {"from":[0,6.4,1.8],"to":[16,8.4,3.8],"faces":{"north":{"texture":"#slats","uv":[0,4,16,6.5]},"south":{"texture":"#slats","uv":[0,4,16,6.5]},"east":{"texture":"#slats"},"west":{"texture":"#slats"},"up":{"texture":"#slats"},"down":{"texture":"#slats"}}},
+    {"from":[0,9.8,1.8],"to":[16,11.8,3.8],"faces":{"north":{"texture":"#slats","uv":[0,2,16,4.5]},"south":{"texture":"#slats","uv":[0,2,16,4.5]},"east":{"texture":"#slats"},"west":{"texture":"#slats"},"up":{"texture":"#slats"},"down":{"texture":"#slats"}}},
+    {"from":[0,13.2,1.8],"to":[16,15.4,3.8],"faces":{"north":{"texture":"#slats","uv":[0,0,16,2.5]},"south":{"texture":"#slats","uv":[0,0,16,2.5]},"east":{"texture":"#slats"},"west":{"texture":"#slats"},"up":{"texture":"#slats"},"down":{"texture":"#slats"}}},
+    {"from":[1.5,0,0.7],"to":[3.1,16,1.4],"faces":{"north":{"texture":"#body"},"south":{"texture":"#body"},"east":{"texture":"#body"},"west":{"texture":"#body"},"up":{"texture":"#body"},"down":{"texture":"#body"}}},
+    {"from":[12.9,0,0.7],"to":[14.5,16,1.4],"faces":{"north":{"texture":"#body"},"south":{"texture":"#body"},"east":{"texture":"#body"},"west":{"texture":"#body"},"up":{"texture":"#body"},"down":{"texture":"#body"}}},
+    {"from":[1.5,0,4.4],"to":[3.1,16,5.1],"faces":{"north":{"texture":"#body"},"south":{"texture":"#body"},"east":{"texture":"#body"},"west":{"texture":"#body"},"up":{"texture":"#body"},"down":{"texture":"#body"}}},
+    {"from":[12.9,0,4.4],"to":[14.5,16,5.1],"faces":{"north":{"texture":"#body"},"south":{"texture":"#body"},"east":{"texture":"#body"},"west":{"texture":"#body"},"up":{"texture":"#body"},"down":{"texture":"#body"}}},
+    {"from":[7.2,1.4,0.6],"to":[8.8,2.8,1.4],"faces":{"north":{"texture":"#steel"},"south":{"texture":"#steel"},"east":{"texture":"#steel"},"west":{"texture":"#steel"},"up":{"texture":"#steel"},"down":{"texture":"#steel"}}}
+  ]
+}

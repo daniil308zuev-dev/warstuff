@@ -2,6 +2,7 @@ package warstuff.registry;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
@@ -9,6 +10,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.Block;
@@ -35,27 +37,48 @@ public final class WMaterials {
     /** Противогаз (2.11): отдельный шлем, не входит в комплекты брони. */
     public static DeferredHolder<ArmorMaterial, ArmorMaterial> GAS_MASK;
     public static DeferredHolder<ArmorMaterial, ArmorMaterial> NIGHT_VISION;
+    /** Костюм химзащиты (4.1.0): лёгкая защита + полный иммунитет к газу в связке с противогазом. */
+    public static DeferredHolder<ArmorMaterial, ArmorMaterial> HAZMAT_ARMOR;
 
-    /** Ножи: EnumHelper.addToolMaterial(level 3, uses, speed, damage, enchantability 12). */
-    public static final Tier COMBAT_KNIFE = new KnifeTier(512, 8.0F, 3.0F, 12);
-    public static final Tier TACTICAL_KNIFE = new KnifeTier(1024, 9.0F, 4.0F, 12);
-    public static final Tier ARMY_KNIFE = new KnifeTier(2048, 10.0F, 5.0F, 12);
+    /**
+     * Ножи: прочность, скорость добычи, прибавка к урону, зачаровываемость. Нож бьёт чаще меча,
+     * но слабее: 4 / 5 / 6 урона за удар при скорости {@link #KNIFE_ATTACK_SPEED}.
+     */
+    public static final Tier COMBAT_KNIFE = new KnifeTier(512, 8.0F, 1.0F, 12);
+    public static final Tier TACTICAL_KNIFE = new KnifeTier(1024, 9.0F, 2.0F, 12);
+    public static final Tier ARMY_KNIFE = new KnifeTier(2048, 10.0F, 3.0F, 12);
+    /** Ударов в секунду. У меча 1.6, у кулака 4. */
+    public static final double KNIFE_ATTACK_SPEED = 2.0;
 
     private WMaterials() {
     }
 
     public static void init() {
-        FOREST_ARMOR = register("wfarmor", "wfarmor");
-        DESERT_ARMOR = register("wdarmor", "wdarmor");
-        SNOW_ARMOR = register("wsarmor", "wsarmor");
-        GAS_MASK = register("wgasmask", "wgasmask");
+        // Форма чинится своей тканью, снаряжение с металлом и стеклом - своими материалами.
+        FOREST_ARMOR = register("wfarmor", "wfarmor", () -> Ingredient.of(WItems.F_CAMO_CLOTH.get()));
+        DESERT_ARMOR = register("wdarmor", "wdarmor", () -> Ingredient.of(WItems.D_CAMO_CLOTH.get()));
+        SNOW_ARMOR = register("wsarmor", "wsarmor", () -> Ingredient.of(WItems.S_CAMO_CLOTH.get()));
+        GAS_MASK = register("wgasmask", "wgasmask", () -> Ingredient.of(Items.LEATHER));
         NIGHT_VISION = WarStuff.ARMOR_MATERIALS.register("wnvg", () -> new ArmorMaterial(
-                Map.of(ArmorItem.Type.HELMET, 0), 0, SoundEvents.ARMOR_EQUIP_LEATHER, () -> Ingredient.EMPTY,
+                Map.of(ArmorItem.Type.HELMET, 0), 0, SoundEvents.ARMOR_EQUIP_LEATHER, () -> Ingredient.of(Items.COPPER_INGOT),
                 List.of(new ArmorMaterial.Layer(ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "wnvg"))),
                 0F, 0F));
+        HAZMAT_ARMOR = WarStuff.ARMOR_MATERIALS.register("whazmat", () -> new ArmorMaterial(
+                Map.of(
+                        ArmorItem.Type.HELMET, 1,
+                        ArmorItem.Type.CHESTPLATE, 3,
+                        ArmorItem.Type.LEGGINGS, 2,
+                        ArmorItem.Type.BOOTS, 1),
+                ARMOR_ENCHANTMENT_VALUE,
+                SoundEvents.ARMOR_EQUIP_LEATHER,
+                () -> Ingredient.of(Items.SLIME_BALL),
+                List.of(new ArmorMaterial.Layer(ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "whazmat"))),
+                0.0F,
+                0.0F));
     }
 
-    private static DeferredHolder<ArmorMaterial, ArmorMaterial> register(String id, String layerTexture) {
+    private static DeferredHolder<ArmorMaterial, ArmorMaterial> register(String id, String layerTexture,
+            Supplier<Ingredient> repair) {
         return WarStuff.ARMOR_MATERIALS.register(id, () -> new ArmorMaterial(
                 Map.of(
                         ArmorItem.Type.HELMET, 2,
@@ -64,7 +87,7 @@ public final class WMaterials {
                         ArmorItem.Type.BOOTS, 2),
                 ARMOR_ENCHANTMENT_VALUE,
                 SoundEvents.ARMOR_EQUIP_GENERIC,
-                () -> Ingredient.EMPTY,
+                repair,
                 List.of(new ArmorMaterial.Layer(ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, layerTexture))),
                 0.0F,
                 0.0F));
@@ -99,7 +122,7 @@ public final class WMaterials {
 
         @Override
         public Ingredient getRepairIngredient() {
-            return Ingredient.EMPTY;
+            return Ingredient.of(Items.IRON_INGOT);
         }
     }
 

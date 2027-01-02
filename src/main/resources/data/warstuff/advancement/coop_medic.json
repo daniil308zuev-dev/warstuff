@@ -1,0 +1,27 @@
+{
+  "criteria": {
+    "coop_medic": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "coop_medic"
+      }
+    }
+  },
+  "parent": "warstuff:medkit_any",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wsmallmedkit"
+    },
+    "title": {
+      "translate": "advancements.warstuff.coop_medic.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.coop_medic.description"
+    },
+    "frame": "goal"
+  },
+  "rewards": {
+    "experience": 25
+  }
+}

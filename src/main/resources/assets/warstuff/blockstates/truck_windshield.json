@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "warstuff:block/truck_windshield"
+    },
+    "facing=east": {
+      "model": "warstuff:block/truck_windshield",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "warstuff:block/truck_windshield",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "warstuff:block/truck_windshield",
+      "y": 270
+    }
+  }
+}

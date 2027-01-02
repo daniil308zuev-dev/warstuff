@@ -85,12 +85,41 @@ public final class EquipmentInHand {
     private static ItemDisplayContext place(PoseStack pose, Item item, int side, boolean forwardGrip) {
         var context = side > 0 ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
         if (forwardGrip) {
-            if (item instanceof FieldRadioItem) {
+            if (item == WItems.METAL_DETECTOR.get()) {
+                pose.translate(-side * .082F, .155F, .025F);
+            } else if (item == WItems.ENTRENCHING_TOOL.get()) {
+                pose.translate(-side * .055F, .115F, -.065F);
+            } else if (item instanceof FieldRadioItem) {
                 pose.translate(-side * .083F, .087F, .063F);
                 pose.mulPose(Axis.ZP.rotationDegrees(side > 0 ? -2F : 5F));
             }
         } else if (item instanceof KeycardItem) {
             pose.translate(-side * .18F, .41F, -.09F);
+        } else if (item == WItems.LOGBOOK.get()) {
+            pose.translate(-side * .085F, .235F, -.085F);
+            pose.mulPose(Axis.YP.rotationDegrees(-side * 10F));
+        } else if (item == WItems.DOG_TAG.get()) {
+            pose.translate(-side * .085F, .245F, -.080F);
+            pose.mulPose(Axis.YP.rotationDegrees(-side * 8F));
+        } else if (item == WItems.POWER_FUSE.get()) {
+            pose.translate(-side * .082F, .250F, -.082F);
+            pose.mulPose(Axis.YP.rotationDegrees(-side * 12F));
+        } else if (item == WItems.FUEL_CANISTER.get()) {
+            pose.translate(-side * .078F, .215F, -.090F);
+            pose.mulPose(Axis.YP.rotationDegrees(-side * 14F));
+        } else if (item == WItems.GAS_ANALYZER.get()) {
+            pose.translate(-side * .082F, .218F, -.085F);
+            pose.mulPose(Axis.YP.rotationDegrees(-side * 12F));
+        } else if (item == WItems.GAS_FILTER.get()) {
+            pose.translate(-side * .084F, .248F, -.082F);
+            pose.mulPose(Axis.YP.rotationDegrees(-side * 10F));
+        } else if (item == WItems.ANTIDOTE.get()) {
+            pose.translate(-side * .080F, .245F, -.082F);
+            pose.mulPose(Axis.YP.rotationDegrees(-side * 10F));
+        } else if (item == WItems.CAMO_NET_SMALL.get() || item == WItems.CAMO_NET_MEDIUM.get()
+                || item == WItems.CAMO_NET_LARGE.get()) {
+            pose.translate(-side * .085F, .235F, -.085F);
+            pose.mulPose(Axis.YP.rotationDegrees(-side * 12F));
         } else if (item instanceof BunkerLocatorItem) {
             pose.translate(-side * .105F, .228F, -.09F);
             pose.mulPose(Axis.YP.rotationDegrees(-side * 10F));
@@ -141,12 +170,19 @@ public final class EquipmentInHand {
         boolean knife = item instanceof wKnifeItem;
         boolean flashlight = item == WItems.FLASHLIGHT.get();
         boolean pack = item instanceof BackpackItem;
-        boolean forwardGrip = knife || flashlight || pack || item instanceof wFlareGunItem || item instanceof FieldRadioItem;
+        boolean forwardGrip = knife || flashlight || pack || item instanceof wFlareGunItem
+                || item instanceof FieldRadioItem || item == WItems.METAL_DETECTOR.get()
+                || item == WItems.ENTRENCHING_TOOL.get();
         if (forwardGrip) {
             float swing = Mth.sin(Mth.sqrt(event.getSwingProgress()) * Mth.PI);
             if (item instanceof FieldRadioItem) {
                 // Отдаляем приёмник вместе с рукой и экраном, сохраняя угол хвата.
                 stack.translate(side * .128F, -.10F, -.15F);
+            } else if (item == WItems.METAL_DETECTOR.get()) {
+                // Keep the grip low and close to the body in both hands.
+                stack.translate(0F, -.044F, .022F);
+            } else if (item == WItems.ENTRENCHING_TOOL.get()) {
+                stack.translate(side * .045F, -.025F, -.035F);
             } else if (pack) {
                 // Кисть держит верхнюю ручку. Корпус висит ниже и в стороне от прицела.
                 stack.translate(side * .625F, .126F, -.62F);
@@ -161,7 +197,11 @@ public final class EquipmentInHand {
         if (player.isUsingItem() && player.getUsedItemHand() == event.getHand()
                 && player.getUseItem().is(item)) {
             float ticks = player.getTicksUsingItem() + event.getPartialTick();
-            if (throwable) {
+            if (item == WItems.METAL_DETECTOR.get()) {
+                float lift = Math.min(1F, ticks / 5F);
+                stack.translate(-side * .014F * lift, .020F * lift, -.036F * lift);
+                stack.mulPose(Axis.XP.rotationDegrees(-4F * lift));
+            } else if (throwable) {
                 float t = Mth.clamp(ticks / ThrowHelper.TICKS, 0, 1);
                 float draw = Mth.sin(t * Mth.PI);
                 if (knife) {

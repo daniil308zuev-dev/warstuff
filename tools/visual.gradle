@@ -1,0 +1,32 @@
+// Кадры для визуальной проверки. Нужен мир build/site-surveys/350/world.
+// ./gradlew -I tools/visual.gradle runClient
+allprojects {
+    afterEvaluate { p ->
+        def dir = p.file("build/visual")
+        p.sourceSets.main.java.srcDir("tools/visual")
+        p.tasks.named("jar") { exclude "warstuff/client/VisualTour*.class" }
+        def run = p.neoForge.runs.client
+        run.gameDirectory.set(dir)
+        run.jvmArguments.add("-Dwarstuff.visual=true")
+        run.programArguments.addAll("--quickPlaySingleplayer", "visual", "--width", "1600", "--height", "900")
+        p.tasks.named("runClient") {
+            doFirst {
+                p.delete(dir)
+                p.copy {
+                    from "build/site-surveys/350/world"
+                    into new File(dir, "saves/visual")
+                    exclude "session.lock"
+                }
+                new File(dir, "options.txt").text = """pauseOnLostFocus:false
+lang:ru_ru
+renderDistance:10
+simulationDistance:6
+tutorialStep:none
+onboardAccessibility:false
+guiScale:2
+soundCategory_master:0.0
+"""
+            }
+        }
+    }
+}

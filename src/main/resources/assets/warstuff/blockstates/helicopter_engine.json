@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"warstuff:block/helicopter/part_161"},"facing=east":{"model":"warstuff:block/helicopter/part_161","y":90},"facing=south":{"model":"warstuff:block/helicopter/part_161","y":180},"facing=west":{"model":"warstuff:block/helicopter/part_161","y":270}}}

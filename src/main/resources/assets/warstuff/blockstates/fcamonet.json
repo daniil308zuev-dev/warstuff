@@ -1,7 +1,15 @@
 {
   "variants": {
-    "": {
-      "model": "warstuff:block/fcamonet"
-    }
+    "": [
+      {
+        "model": "warstuff:block/fcamonet"
+      },
+      {
+        "model": "warstuff:block/fcamonet_1"
+      },
+      {
+        "model": "warstuff:block/fcamonet_2"
+      }
+    ]
   }
 }

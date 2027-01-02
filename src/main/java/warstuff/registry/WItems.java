@@ -42,6 +42,11 @@ import warstuff.item.MilitaryPaper.Sheet;
 import warstuff.item.FieldRadioItem;
 import warstuff.item.BinocularsItem;
 import warstuff.item.NightVisionItem;
+import warstuff.item.AntidoteItem;
+import warstuff.item.CamoNetKitItem;
+import warstuff.item.GasAnalyzerItem;
+import warstuff.item.GasFilterItem;
+import warstuff.item.HazmatArmorItem;
 
 /**
  * 42 предмета и 57 block item'ов WarStuff (плюс новые 2.1-3.1: детектор, противогаз,
@@ -69,6 +74,12 @@ public final class WItems {
     public static DeferredItem<ArmorItem> WS_BOOTS;
     public static DeferredItem<ArmorItem> GAS_MASK;
     public static DeferredItem<NightVisionItem> NIGHT_VISION;
+    public static DeferredItem<ArmorItem> HAZMAT_BODY;
+    public static DeferredItem<ArmorItem> HAZMAT_LEGS;
+    public static DeferredItem<ArmorItem> HAZMAT_BOOTS;
+    public static DeferredItem<Item> GAS_FILTER;
+    public static DeferredItem<Item> GAS_ANALYZER;
+    public static DeferredItem<Item> ANTIDOTE;
     public static DeferredItem<BlockItem> WMINE;
     public static DeferredItem<Item> FLARE_GUN;
     public static DeferredItem<BlockItem> WSUPPLYCRATE;
@@ -100,6 +111,12 @@ public final class WItems {
     public static DeferredItem<Item> FIELD_RADIO;
     public static DeferredItem<Item> BINOCULARS;
     public static DeferredItem<Item> RECON_MAP;
+    public static DeferredItem<Item> LOGBOOK, DOG_TAG, METAL_DETECTOR, ENTRENCHING_TOOL;
+    public static DeferredItem<Item> POWER_FUSE, FUEL_CANISTER;
+    public static DeferredItem<Item> FIELD_MANUAL;
+    public static DeferredItem<BlockItem> FIELD_COT, FIELD_TABLE, ARMY_LOCKER, GEAR_RACK,
+            FIELD_FLOODLIGHT, FIELD_TRANSMITTER, WALL_RECON_MAP, SQUAD_BEACON;
+    public static DeferredItem<Item> CAMO_NET_SMALL, CAMO_NET_MEDIUM, CAMO_NET_LARGE;
     public static final java.util.Map<KeycardItem.Tier, DeferredItem<KeycardItem>> CARDS =
             new java.util.EnumMap<>(KeycardItem.Tier.class);
     public static final java.util.Map<Sheet, DeferredItem<MilitaryPaper>> PAPERS = new java.util.EnumMap<>(Sheet.class);
@@ -141,6 +158,12 @@ public final class WItems {
         WS_BOOTS = armor("wsboots", WMaterials.SNOW_ARMOR, ArmorItem.Type.BOOTS, wArmorItem.SNOW_KEY);
         GAS_MASK = gasMask("wgasmask");
         NIGHT_VISION = item("wnvg", NightVisionItem::new);
+        HAZMAT_BODY = hazmatArmor("hazmat_body", ArmorItem.Type.CHESTPLATE);
+        HAZMAT_LEGS = hazmatArmor("hazmat_legs", ArmorItem.Type.LEGGINGS);
+        HAZMAT_BOOTS = hazmatArmor("hazmat_boots", ArmorItem.Type.BOOTS);
+        GAS_FILTER = item("gas_filter", GasFilterItem::new);
+        GAS_ANALYZER = item("gas_analyzer", GasAnalyzerItem::new);
+        ANTIDOTE = item("antidote", AntidoteItem::new);
 
         blockItem(WBlocks.FCAMO);
         blockItem(WBlocks.DCAMO);
@@ -169,6 +192,26 @@ public final class WItems {
             CARDS.put(tier, item(tier.id(), props -> new KeycardItem(props, tier)));
         }
         RECON_MAP = item("wreconmap", ReconMapItem::new);
+        LOGBOOK = item("convoy_log", p -> new warstuff.item.ConvoyLog(p, true));
+        DOG_TAG = item("driver_tag", p -> new warstuff.item.ConvoyLog(p, false));
+        METAL_DETECTOR = item("metal_detector", warstuff.item.MetalDetector::new);
+        ENTRENCHING_TOOL = item("entrenching_tool", p -> new net.minecraft.world.item.ShovelItem(
+                net.minecraft.world.item.Tiers.IRON, p.attributes(net.minecraft.world.item.ShovelItem.createAttributes(
+                net.minecraft.world.item.Tiers.IRON, 1.0F, -3.0F))));
+        FIELD_MANUAL = item("field_manual", warstuff.item.FieldManual::new);
+        POWER_FUSE = item("power_fuse", p -> hintItem(p.stacksTo(16), "tooltip.warstuff.power_fuse"));
+        FUEL_CANISTER = item("fuel_canister", p -> hintItem(p.stacksTo(1), "tooltip.warstuff.fuel_canister"));
+        FIELD_COT = blockItem(WBlocks.FIELD_COT, "tooltip.warstuff.field_cot");
+        FIELD_TABLE = blockItem(WBlocks.FIELD_TABLE, "tooltip.warstuff.field_table");
+        ARMY_LOCKER = blockItem(WBlocks.ARMY_LOCKER, "tooltip.warstuff.army_locker");
+        GEAR_RACK = blockItem(WBlocks.GEAR_RACK, "tooltip.warstuff.gear_rack");
+        FIELD_FLOODLIGHT = blockItem(WBlocks.FIELD_FLOODLIGHT, "tooltip.warstuff.field_floodlight");
+        CAMO_NET_SMALL = item("camo_net_small", p -> new CamoNetKitItem(p, 2));
+        CAMO_NET_MEDIUM = item("camo_net_medium", p -> new CamoNetKitItem(p, 3));
+        CAMO_NET_LARGE = item("camo_net_large", p -> new CamoNetKitItem(p, 5));
+        FIELD_TRANSMITTER = blockItem(WBlocks.FIELD_TRANSMITTER, "tooltip.warstuff.field_transmitter");
+        WALL_RECON_MAP = blockItem(WBlocks.WALL_RECON_MAP, "tooltip.warstuff.wall_recon_map");
+        SQUAD_BEACON = blockItem(WBlocks.SQUAD_BEACON, "tooltip.warstuff.squad_beacon");
         for (Sheet sheet : Sheet.values()) {
             PAPERS.put(sheet, item(sheet.id, props -> new MilitaryPaper(props, sheet)));
         }
@@ -233,6 +276,7 @@ public final class WItems {
 
         blockItem(WBlocks.WREINFORCEDIRON);
         blockItem(WBlocks.WREINFORCEDSTONE);
+        blockItem(WBlocks.RUSTY_PLATING);
 
         HEAVY_PLATING = item("wheavyplating", Item::new);
 
@@ -303,6 +347,15 @@ public final class WItems {
         return item;
     }
 
+    /** Элемент костюма химзащиты (4.1.0): носится вместе с противогазом. */
+    private static DeferredItem<ArmorItem> hazmatArmor(String name, ArmorItem.Type type) {
+        DeferredItem<ArmorItem> item = WarStuff.ITEMS.registerItem(name,
+                props -> new HazmatArmorItem(WMaterials.HAZMAT_ARMOR, type,
+                        props.durability(type.getDurability(WMaterials.ARMOR_DURABILITY_MULTIPLIER))));
+        ALL.add(item);
+        return item;
+    }
+
     private static DeferredItem<BlockItem> blockItem(DeferredBlock<?> block) {
         String name = block.unwrapKey().orElseThrow().location().getPath();
         DeferredItem<BlockItem> item = WarStuff.ITEMS.registerSimpleBlockItem(name, block::get);
@@ -343,6 +396,7 @@ public final class WItems {
             tooltip.add(WTooltip.stat("tooltip.warstuff.blind_time", WTooltip.num(EntityFlashbang.BLIND_TICKS / 20.0)));
             tooltip.add(WTooltip.stat("tooltip.warstuff.nausea_time", WTooltip.num(EntityFlashbang.NAUSEA_TICKS / 20.0)));
             tooltip.add(WTooltip.stat("tooltip.warstuff.stun_time", WTooltip.num(EntityFlashbang.STUN_TICKS / 20.0)));
+            tooltip.add(WTooltip.stat("tooltip.warstuff.freeze_time", WTooltip.num(EntityFlashbang.MOB_FREEZE_TICKS / 20.0)));
             tooltip.add(WTooltip.stat("tooltip.warstuff.no_damage"));
         };
     }
@@ -353,18 +407,29 @@ public final class WItems {
         return item;
     }
 
+    private static Item hintItem(Item.Properties props, String tooltipKey) {
+        return new Item(props) {
+            @Override
+            public void appendHoverText(net.minecraft.world.item.ItemStack stack, TooltipContext context,
+                    List<net.minecraft.network.chat.Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
+                tooltip.add(WTooltip.hint(tooltipKey));
+            }
+        };
+    }
+
     /**
-     * Нож: 1.7.10 ItemSword с уроном 4 + damage материала (итого 7/8/9) и без задержки удара,
-     * поэтому модификатор скорости атаки нулевой, а не ванильный -2.4.
+     * Нож. В 1.7.10 он бил на 7/8/9 без задержки, в современном бою это вчетверо сильнее меча.
+     * Теперь быстрый, но лёгкий удар; сильная сторона ножа - бросок.
      */
     private static SwordItem knife(Item.Properties props, net.minecraft.world.item.Tier tier, float throwDamage) {
-        // Только урон: в 1.7.10 у ножей не было задержки удара, поэтому модификатор скорости
-        // не задаём (атака и так идёт с базовой скоростью игрока 4.0), и в тултипе нет строки
-        // «0 Скорость атаки».
         ItemAttributeModifiers modifiers = ItemAttributeModifiers.builder()
                 .add(Attributes.ATTACK_DAMAGE,
                         new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID,
-                                3.0 + tier.getAttackDamageBonus(), AttributeModifier.Operation.ADD_VALUE),
+                                2.0 + tier.getAttackDamageBonus(), AttributeModifier.Operation.ADD_VALUE),
+                        EquipmentSlotGroup.MAINHAND)
+                .add(Attributes.ATTACK_SPEED,
+                        new AttributeModifier(Item.BASE_ATTACK_SPEED_ID,
+                                WMaterials.KNIFE_ATTACK_SPEED - 4.0, AttributeModifier.Operation.ADD_VALUE),
                         EquipmentSlotGroup.MAINHAND)
                 .build();
         return new wKnifeItem(tier, props.stacksTo(1)

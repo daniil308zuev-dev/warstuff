@@ -19,7 +19,7 @@ class LayoutCheck {
     public static void main(String[] args) {
         for (int x = -32; x < 32; x++) for (int z = -32; z < 32; z++) {
             Set<Integer> positions = new HashSet<>();
-            for (int n = 0; n < SiteLayout.trials("abandoned_camp"); n++) {
+            for (int n = 0; n < SiteLayout.TRIALS; n++) {
                 int px = SiteLayout.retryCoord(x, n), pz = SiteLayout.retryCoord(z, n >> 1);
                 assert px >> 4 == x >> 4 && pz >> 4 == z >> 4;
                 assert n != 0 || (px == x && pz == z);
@@ -27,7 +27,27 @@ class LayoutCheck {
             }
             assert positions.size() == 64;
         }
-        assert SiteLayout.trials("helicopter_wreck") == 16;
+        // Every chunk within reach of a primary chunk, and no other, belongs to its cell.
+        for (long seed : new long[]{-7, 10, 11, 341, 350}) for (int step : new int[]{20, 34, 61}) {
+            Set<SiteLayout.Slot> near = new HashSet<>();
+            for (int x = -130; x < 130; x++) for (int z = -130; z < 130; z++) {
+                SiteLayout.Slot slot = SiteLayout.near(seed, step, SiteLayout.REACH, x, z);
+                if (slot == null) continue;
+                near.add(slot);
+                assert Math.abs(x - slot.x()) <= SiteLayout.REACH && Math.abs(z - slot.z()) <= SiteLayout.REACH;
+                assert slot.equals(SiteLayout.near(seed, step, 0, slot.x(), slot.z()));
+            }
+            for (SiteLayout.Slot slot : near) for (int dx = -7; dx <= 7; dx++) for (int dz = -7; dz <= 7; dz++) {
+                boolean inside = Math.max(Math.abs(dx), Math.abs(dz)) <= SiteLayout.REACH;
+                assert inside == slot.equals(SiteLayout.near(seed, step, SiteLayout.REACH, slot.x() + dx, slot.z() + dz));
+            }
+            for (SiteLayout.Slot a : near) for (SiteLayout.Slot b : near) {
+                if (a == b) continue;
+                int gap = Math.max(Math.abs(a.x() - b.x()), Math.abs(a.z() - b.z()));
+                int min = a.type().equals(b.type()) ? 2 * step : step;
+                assert (gap - 2 * SiteLayout.REACH) * 16 - 15 >= (min - 2 * SiteLayout.REACH) * 16 - 15;
+            }
+        }
         Map<String,Integer> counts = new TreeMap<>();
         for (long seed = -128; seed < 128; seed++) {
             List<Site> sites = new ArrayList<>();

@@ -66,6 +66,7 @@ public final class CheckpointFeature extends SiteFeature {
         road(floor, wornLeft);
         barrier(parts, bags);
         guardhouse(floor, parts);
+        BattleScars.weather(parts, origin.asLong());
 
         // Все опорные столбцы сухие и допускают выравнивание подсыпкой до двух блоков.
         Map<BlockPos, Integer> surfaces = new LinkedHashMap<>();
@@ -129,6 +130,7 @@ public final class CheckpointFeature extends SiteFeature {
                     .set(DataComponents.CUSTOM_NAME, Component.translatable("container.warstuff.checkpoint"))
                     .build());
         }
+        BattleScars.aroundCheckpoint(level, base, rotation, bags);
         return Result.OK;
     }
 

@@ -2,6 +2,7 @@
 import json
 import re
 from equipment import ASSETS, emit, png
+from patterns import smooth
 
 # Order matches wSupplyCrateBlock.Style after AIRDROP.
 PALETTES = {
@@ -57,14 +58,16 @@ def hardware(style, box):
         box(x+.5, 6, .19, x+1.5, 6.6, .25, 'd')
     for x in (.75, 14.25):
         for z in (1, 13):
-            box(x, .25, z, x+1, 7.5 if fabric else 2.5, z+2, trim)
-            box(x, 8.5, z, x+1, 10.65, z+2, trim)
+            # The corners wrap around the shell: sharing its planes made the paint flicker.
+            near, far = (z-.15, z+2) if z == 1 else (z, z+2.15)
+            box(x, .25, near, x+1, 7.5 if fabric else 2.5, far, trim)
+            box(x, 8.5, near, x+1, 10.65, far, trim)
         if style in ('armory', 'bunker', 'storage', 'signals'):
             for z in (4, 7, 10):
                 box(x, 2, z, x+1, 6.5, z+1.5, 'g')
         elif style == 'cargo':
             for y in (3, 5.5):
-                box(x, y, 1, x+1, y+.25, 15, 'g')
+                box(x, y, .9, x+1, y+.25, 15.1, 'g')
 
     def handle(x, y, z, color):
         for a in (x, 15-x):
@@ -171,7 +174,7 @@ def model(style):
         'kkdddsdddsddddkk',
         'kkkkkkkkkkkkkkkk',
     ]
-    emit(ASSETS/f'textures/block/{name}.png', png(tile, colors))
+    emit(ASSETS/f'textures/block/{name}.png', png(smooth(tile, flat=1), colors))
     textures = dict(paint='warstuff:block/'+name, particle='#paint')
     pieces = {'body': [], 'lid': []}
 
@@ -191,7 +194,7 @@ def model(style):
         pieces['body' if y < 8 else 'lid'].append({'from':[x,y,z], 'to':[X,Y,Z], 'faces':faces})
 
     # Hollow lower shell. Hinges sit on z=15 at y=8.
-    box(1,0,1,15,1.25,15,'d')
+    box(1,.05 if style in ('rescue', 'command') else 0,1,15,1.25,15,'d')
     box(2,1.25,2,14,2,14,'d','inside')
     for z in (1,14):
         box(1,1.25,z,15,7.5,z+1,'r','panel')
@@ -206,7 +209,7 @@ def model(style):
     else:
         for x in (1,13):
             for z in (1,13):
-                box(x-.125,0,z-.125,x+2.125,2,z+2.125,'s')
+                box(x-.125,0,z-.125,x+2.125,1.95,z+2.125,'s')
                 box(x-.125,8.5,z-.125,x+2.125,10.75,z+2.125,'s' if rescue else 'b')
                 box(x+.5,10.75,z+.5,x+1.5,10.9,z+1.5,'i' if rescue else 'a')
         for x in (3,11):

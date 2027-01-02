@@ -1,7 +1,15 @@
 {
   "variants": {
-    "": {
-      "model": "warstuff:block/wreinforcediron"
-    }
+    "": [
+      {
+        "model": "warstuff:block/wreinforcediron"
+      },
+      {
+        "model": "warstuff:block/wreinforcediron_1"
+      },
+      {
+        "model": "warstuff:block/wreinforcediron_2"
+      }
+    ]
   }
 }

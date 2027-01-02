@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "camo=0": {
+      "model": "warstuff:block/camo_net_canopy_forest"
+    },
+    "camo=1": {
+      "model": "warstuff:block/camo_net_canopy_desert"
+    },
+    "camo=2": {
+      "model": "warstuff:block/camo_net_canopy_snow"
+    }
+  }
+}

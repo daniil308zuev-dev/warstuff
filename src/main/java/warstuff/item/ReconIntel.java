@@ -113,7 +113,7 @@ public final class ReconIntel {
         if (map == null || !map.is(WItems.RECON_MAP.get())) return 0;
         boolean[] seen = new boolean[ReconNotes.Kind.values().length];
         for (ReconNotes.Mark m : ReconNotes.read(map)) {
-            if (m.kind() != null && !m.kind().isManual() && m.kind() != ReconNotes.Kind.DROP) {
+            if (m.kind() != null && m.kind().countsForRecon()) {
                 seen[m.kind().ordinal()] = true;
             }
         }

@@ -1,0 +1,27 @@
+{
+  "criteria": {
+    "convoy_found": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "convoy_found"
+      }
+    }
+  },
+  "parent": "warstuff:convoy_read",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:metal_detector"
+    },
+    "title": {
+      "translate": "advancements.warstuff.convoy_found.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.convoy_found.description"
+    },
+    "frame": "task"
+  },
+  "rewards": {
+    "experience": 10
+  }
+}

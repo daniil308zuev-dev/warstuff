@@ -1,0 +1,27 @@
+{
+  "criteria": {
+    "complex_terminal": {
+      "trigger": "warstuff:event",
+      "conditions": {
+        "event": "complex_terminal"
+      }
+    }
+  },
+  "parent": "warstuff:complex_power",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "warstuff:wfieldradio"
+    },
+    "title": {
+      "translate": "advancements.warstuff.complex_terminal.title"
+    },
+    "description": {
+      "translate": "advancements.warstuff.complex_terminal.description"
+    },
+    "frame": "task"
+  },
+  "rewards": {
+    "experience": 15
+  }
+}
