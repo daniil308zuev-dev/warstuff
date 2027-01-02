@@ -26,6 +26,10 @@ public final class WBlockEntities {
             BLOCK_ENTITIES.register("convoy_cache", () -> BlockEntityType.Builder.of(
                     warstuff.block.ConvoyCacheEntity::new, WBlocks.CONVOY_CACHE.get()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<warstuff.block.HelicopterPartBlock.Smoke>> HELICOPTER_SMOKE =
+            BLOCK_ENTITIES.register("helicopter_smoke", () -> BlockEntityType.Builder.of(
+                    warstuff.block.HelicopterPartBlock.Smoke::new, WBlocks.HELICOPTER_ENGINE.get()).build(null));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<warstuff.block.ComplexGeneratorBlockEntity>> COMPLEX_GENERATOR =
             BLOCK_ENTITIES.register("complex_generator", () -> BlockEntityType.Builder.of(
                     warstuff.block.ComplexGeneratorBlockEntity::new, WBlocks.COMPLEX_GENERATOR.get()).build(null));

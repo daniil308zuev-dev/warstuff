@@ -10,6 +10,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
@@ -17,6 +18,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import warstuff.network.FlashPayload;
+import warstuff.network.ShakePayload;
 import warstuff.registry.WEffects;
 import warstuff.registry.WEntities;
 import warstuff.registry.WItems;
@@ -47,6 +49,8 @@ public class EntityFlashbang extends wFuseProjectile {
     public static final int NAUSEA_TICKS = 120;
     /** Максимальное оглушение в центре (180 тиков = 9 с): -20% урона от ударов. */
     public static final int STUN_TICKS = 180;
+    /** Сколько моб в центре стоит без движения и атак (60 тиков = 3 с). */
+    public static final int MOB_FREEZE_TICKS = 60;
     /** Доля длительности эффекта на краю радиуса. */
     private static final double MIN_FACTOR = 0.35;
 
@@ -86,6 +90,8 @@ public class EntityFlashbang extends wFuseProjectile {
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, center.x, center.y + 0.3, center.z, 16, 0.25, 0.25, 0.25, 0.5);
         level.playSound(null, center.x, center.y, center.z, WSounds.FLASHBANG_BANG.get(),
                 SoundSource.PLAYERS, 1.4F, 1.0F);
+
+        ShakePayload.send(level, center, RADIUS + 4, 0.35F);
 
         // Экранная засветка игрокам в радиусе: ближе и «в лицо» - сильнее.
         for (ServerPlayer player : level.players()) {
@@ -131,6 +137,10 @@ public class EntityFlashbang extends wFuseProjectile {
             }
             victim.addEffect(new MobEffectInstance(MobEffects.CONFUSION, nausea, 0, false, false, true));
             victim.addEffect(new MobEffectInstance((Holder<MobEffect>) WEffects.FLASHED, stun, 0, false, false, true));
+            if (victim instanceof Mob mob) {
+                float shield = wGasMaskItem.isWornBy(mob) ? wGasMaskItem.FLASH_DURATION_FACTOR : 1;
+                MobSenses.stun(mob, Math.round(MOB_FREEZE_TICKS * strength * shield));
+            }
         }
     }
 }

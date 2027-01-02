@@ -1,5 +1,6 @@
 {
   "values": [
+    "warstuff:field_manual",
     "warstuff:convoy_log",
     "warstuff:driver_tag",
     "warstuff:entrenching_tool",
@@ -122,6 +123,7 @@
     "warstuff:wrawcarbon",
     "warstuff:wreinforcedglass",
     "warstuff:wreinforcediron",
+    "warstuff:rusty_plating",
     "warstuff:wreinforcedstone",
     "warstuff:wsandbag",
     "warstuff:wsbarricade",

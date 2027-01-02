@@ -79,6 +79,8 @@ public final class ComplexSafeBlockEntity extends RandomizableContainerBlockEnti
             server.playSound(null, worldPosition, SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 0.65F, 0.7F);
             player.displayClientMessage(Component.translatable("message.warstuff.safe.wrong_code")
                     .withStyle(ChatFormatting.RED), true);
+            ComplexGeneratorBlockEntity gen = ComplexGeneratorBlockEntity.covering(server, worldPosition);
+            if (gen != null) gen.raiseAlarm(worldPosition);
             return false;
         }
         locked = false;

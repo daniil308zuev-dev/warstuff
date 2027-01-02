@@ -1,7 +1,15 @@
 {
   "variants": {
-    "": {
-      "model": "warstuff:block/scamo"
-    }
+    "": [
+      {
+        "model": "warstuff:block/scamo"
+      },
+      {
+        "model": "warstuff:block/scamo_1"
+      },
+      {
+        "model": "warstuff:block/scamo_2"
+      }
+    ]
   }
 }

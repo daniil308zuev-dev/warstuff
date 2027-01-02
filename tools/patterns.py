@@ -21,6 +21,26 @@ THROW_PALETTE = {**PALETTE,
     'a': '9d5338', 'b': 'd48a49', 'c': 'ffbe59',
 }
 
+
+def smooth(rows, flat=0):
+    """Double a pattern to 32x32, rounding its corners. The first `flat` rows keep plain doubled pixels."""
+    size, result = len(rows), []
+    for y, row in enumerate(rows):
+        pair = ['', '']
+        for x, p in enumerate(row):
+            up, down = rows[max(y-1, 0)][x], rows[min(y+1, size-1)][x]
+            left, right = row[max(x-1, 0)], row[min(x+1, len(row)-1)]
+            if y < flat or up == down or left == right:
+                corners = [p] * 4
+            else:
+                corners = [left if left == up else p, right if up == right else p,
+                           left if left == down else p, right if down == right else p]
+            pair[0] += corners[0] + corners[1]
+            pair[1] += corners[2] + corners[3]
+        result += pair
+    return result
+
+
 PATTERNS = {}
 
 
@@ -41,16 +61,17 @@ CAP = """
 ..#1#bcca#4..#2.
 ..#1#eee00#432#.
 """
+# Cast steel cut into squares: the smooth M67 is green, so the two can't be confused.
 art('wgrenade', CAP + """
-..##iihiiig##...
-..#highehggff#..
-..#ggeeefffef#..
-..#ihgehggefge#.
-..#hgfeggfeffe#.
-...#eeefeeeee#..
-...#hgghggfgf#..
-....#gfgfffef#..
-.....#eeeee##...
+..##4430332##...
+..#4430332021#..
+..#0000000000#..
+..#34403320221#.
+..#23303220211#.
+...#000000000#..
+...#330322021#..
+....#20221011#..
+.....#11011##...
 ......#####.....
 """)
 art('wgrenadem67', CAP + """

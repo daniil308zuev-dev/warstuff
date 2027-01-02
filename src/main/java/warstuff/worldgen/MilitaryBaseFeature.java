@@ -14,6 +14,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
@@ -83,7 +84,7 @@ public final class MilitaryBaseFeature extends SiteFeature {
                 surfaces.put(new BlockPos(x, 0, z), y);
                 highest = Math.max(highest, y);
                 lowest = Math.min(lowest, y);
-                if (highest - lowest > 6) {
+                if (highest - lowest > 8) {
                     return Result.SLOPE;
                 }
             }
@@ -99,12 +100,16 @@ public final class MilitaryBaseFeature extends SiteFeature {
         armory(floor, parts);
         command(floor, parts);
         tower(floor, parts);
+        breaches(parts);
+        BattleScars.weather(parts, origin.asLong());
 
+        RandomSource yard = RandomSource.create(origin.asLong());
         for (var entry : surfaces.entrySet()) {
             BlockPos local = entry.getKey();
             BlockPos column = base.offset(local.rotate(rotation));
             int surface = entry.getValue();
-            BlockState paving = floor.getOrDefault(local.below(), level.getBlockState(column.atY(surface - 1)));
+            BlockState paving = floor.get(local.below());
+            if (paving == null) paving = BattleScars.trampled(level.getBlockState(column.atY(surface - 1)), yard);
             if (!planColumn(level, ground, column, surface, base.getY(), paving)) {
                 return Result.SUPPORT;
             }
@@ -131,6 +136,7 @@ public final class MilitaryBaseFeature extends SiteFeature {
         supplyChest(level, base.offset(BARRACKS_CHEST.rotate(rotation)), BARRACKS_LOOT, "military_base_barracks", context.random().nextLong());
         supplyChest(level, base.offset(ARMORY_CHEST.rotate(rotation)), ARMORY_LOOT, "military_base_armory", context.random().nextLong());
         supplyChest(level, base.offset(COMMAND_CHEST.rotate(rotation)), COMMAND_LOOT, "military_base_command", context.random().nextLong());
+        BattleScars.aroundBase(level, base, rotation, bags);
         return Result.OK;
     }
 
@@ -161,10 +167,10 @@ public final class MilitaryBaseFeature extends SiteFeature {
         return level.getMinBuildHeight();
     }
 
-    /** Планирует подсыпку или срез только естественного грунта на высоту до трёх блоков. */
+    /** Планирует подсыпку или срез только естественного грунта на высоту до четырёх блоков. */
     private static boolean planColumn(WorldGenLevel level, Map<BlockPos, BlockState> ground,
             BlockPos column, int surface, int walkingY, BlockState paving) {
-        if (Math.abs(surface - walkingY) > 3 || walkingY <= level.getMinBuildHeight()) {
+        if (Math.abs(surface - walkingY) > 4 || walkingY <= level.getMinBuildHeight()) {
             return false;
         }
         int bottom = Math.min(surface, walkingY - 1);
@@ -511,6 +517,41 @@ public final class MilitaryBaseFeature extends SiteFeature {
             put(parts, x, 3, 9, Blocks.SPRUCE_STAIRS.defaultBlockState().setValue(StairBlock.HALF, Half.TOP)
                     .setValue(StairBlock.FACING, x == 7 ? Direction.WEST : Direction.EAST));
         }
+    }
+
+    /** Три пролома: в ограде, в углу казармы и в крыше штаба. Обломки лежат рядом с каждым. */
+    private static void breaches(Map<BlockPos, BlockState> parts) {
+        BlockState rubble = Blocks.COBBLESTONE_SLAB.defaultBlockState();
+        BlockState chunk = Blocks.COBBLESTONE_STAIRS.defaultBlockState();
+        // Снаряд снёс секцию восточной ограды.
+        for (int z = 1; z <= 3; z++) {
+            parts.remove(new BlockPos(11, 1, z));
+            parts.remove(new BlockPos(11, 0, z));
+        }
+        put(parts, 11, 0, 1, chunk.setValue(StairBlock.FACING, Direction.NORTH));
+        put(parts, 11, 0, 3, rubble);
+        put(parts, 10, 0, 3, rubble);
+        // Угол казармы обвалился вместе с краем кровли.
+        for (int y = 1; y <= 2; y++) {
+            parts.remove(new BlockPos(-9, y, 1));
+            parts.remove(new BlockPos(-8, y, 1));
+        }
+        parts.remove(new BlockPos(-9, 2, 0));
+        for (int z = 1; z <= 2; z++) {
+            parts.remove(new BlockPos(-9, 3, z));
+            parts.remove(new BlockPos(-8, 4, z));
+        }
+        parts.remove(new BlockPos(-8, 3, 1));
+        put(parts, -9, 0, 1, chunk.setValue(StairBlock.FACING, Direction.EAST));
+        put(parts, -10, 0, 1, rubble);
+        put(parts, -9, 0, 2, Blocks.DEEPSLATE_TILE_SLAB.defaultBlockState());
+        put(parts, -8, 0, 2, Blocks.DEEPSLATE_TILE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.WEST));
+        // Пробитая крыша штаба над пустым углом.
+        for (int z = -9; z <= -8; z++) {
+            parts.remove(new BlockPos(2, 3, z));
+        }
+        parts.remove(new BlockPos(2, 2, -9));
+        put(parts, 2, 2, -8, chunk.setValue(StairBlock.FACING, Direction.SOUTH));
     }
 
     private static void shell(Map<BlockPos, BlockState> parts, int x0, int x1, int z0, int z1, BlockState panels) {

@@ -31,8 +31,8 @@ import warstuff.item.wGasMaskItem;
  *
  * <p>Снаряд остаётся лежать на земле якорем облака и дымит {@value #SMOKE_TICKS} тиков
  * (12 секунд). Внутри радиуса {@value #RADIUS} блоков живые получают слепоту и собственный
- * эффект {@code warstuff:smoked} (чуть медленнее двигаются, иконка в HUD). Урона нет -
- * граната тактическая.</p>
+ * эффект {@code warstuff:smoked} (чуть медленнее двигаются, иконка в HUD). Мобы не видят
+ * сквозь облако и теряют цель ({@link MobSenses}). Урона нет - граната тактическая.</p>
  */
 public class EntitySmokeGrenade extends wFuseProjectile {
     /** Сколько тиков держится облако (240 = 12 с). */
@@ -117,6 +117,7 @@ public class EntitySmokeGrenade extends wFuseProjectile {
         if (this.level() instanceof ServerLevel serverLevel) {
             if (this.smokeAge % EFFECT_REFRESH == 0) {
                 applySmoke(serverLevel);
+                MobSenses.breakSight(serverLevel, this);
             }
         }
 
@@ -128,6 +129,19 @@ public class EntitySmokeGrenade extends wFuseProjectile {
 
     private static double radius(int age) {
         return Math.min(RADIUS, 1.1 + age * .11);
+    }
+
+    /** Пересекает ли взгляд облако. Дым поднимается выше головы, но не закрывает вид сверху. */
+    boolean blocks(Vec3 from, Vec3 to) {
+        Vec3 ray = to.subtract(from);
+        double extent = radius(this.smokeAge);
+        double flat = ray.x * ray.x + ray.z * ray.z;
+        double t = flat < 1.0E-6 ? 0
+                : Math.clamp(((getX() - from.x) * ray.x + (getZ() - from.z) * ray.z) / flat, 0, 1);
+        Vec3 near = from.add(ray.scale(t));
+        double dx = near.x - getX();
+        double dz = near.z - getZ();
+        return dx * dx + dz * dz <= extent * extent && near.y > getY() - 2 && near.y < getY() + 3.2;
     }
 
     private void emitSmoke(int age) {

@@ -1,7 +1,7 @@
 """Pixel art, 3D equipment models and buried cache relief models for convoy gear. Run with --test to compare."""
 import json
 from equipment import ASSETS, png, emit
-from patterns import PALETTE
+from patterns import PALETTE, smooth
 
 COLORS = list(PALETTE)
 ART_TEX = 'warstuff:item/detector_metal'
@@ -539,7 +539,7 @@ for opened in (False, True):
     top += ["1g3" + ("0000000000" if opened else ("gcbbbbbccg" if i in (4, 5) else "ggfggfggfg")) + "2f1" for i in range(10)]
     top += ["1f222222222222f1", "1fffff1221fffff1", "0111111111111110"]
     for suffix, rows in (("", side), ("_top", top)):
-        emit(ASSETS / f'textures/block/{name}{suffix}.png', png(rows))
+        emit(ASSETS / f'textures/block/{name}{suffix}.png', png(smooth(rows)))
     write('models/block/' + name + '.json', cache_block_3d(opened))
 write("blockstates/convoy_cache.json", {"variants": {
     "open=false": {"model": "warstuff:block/convoy_cache"},

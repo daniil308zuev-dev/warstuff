@@ -4,9 +4,11 @@ Run directly to generate assets, or with --test to verify zero overlap and up-to
 """
 import argparse
 import hashlib
+import io
 import json
+import math
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from equipment import ASSETS, png
 from patterns import PALETTE
@@ -772,49 +774,76 @@ def model_wall_recon_map():
 
 # ==================== 3D ITEMS (CAMO NET KITS + BLOCK ITEMS) ====================
 
+def net_icon(size_tier, badge):
+    """One roll, two rolls or a stack of three on poles: the count shows the size."""
+    grid = [["."] * 32 for _ in range(32)]
+    place = (((3, 11, 26),), ((3, 5, 26), (3, 17, 26)), ((8, 1, 16), (1, 13, 15), (16, 13, 15)))[size_tier]
+    for left, top, width in place:
+        for y in range(12):
+            cut = (4, 2, 1, 1, 0, 0, 0, 0, 1, 1, 2, 4)[y]
+            for x in range(cut, width - cut):
+                edge = y in (0, 11) or x in (cut, width - cut - 1)
+                # Netting with a light upper side, dark holes and a shaded belly.
+                tone = "#" if edge else "0" if (x + y) % 4 == 0 and (x - y) % 4 == 0 else \
+                    "hgggffffee"[y - 1] if (x * 3 + y * 5) % 7 else "feeefeeeff"[y - 1]
+                grid[top + y][left + x] = tone
+        for strap in ((width // 2 - 1,) if width < 20 else (5, width - 8)):
+            for y in range(12):
+                for x in range(strap, strap + 3):
+                    grid[top + y][left + x] = "#" if y in (0, 11) else badge
+    if size_tier == 2:
+        for y, tone in ((26, "y"), (27, "w"), (29, "y"), (30, "w")):
+            for x in range(2, 30):
+                grid[y][x] = tone if 2 < x < 29 else "#"
+    return png(["".join(row) for row in grid])
+
+
+def manual_icon():
+    """An olive field manual with a white star, a red spine and worn page edges."""
+    img = Image.new("RGBA", (32, 32))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((4, 2, 28, 30), 2, fill="#20261b")
+    d.rectangle((7, 26, 27, 28), fill="#d9cba0")
+    d.line((8, 27, 27, 27), fill="#a8966b")
+    d.rectangle((8, 3, 27, 25), fill="#59663c")
+    d.line((8, 3, 27, 3), fill="#84935a")
+    d.line((27, 4, 27, 25), fill="#3e4a2b")
+    d.rectangle((5, 3, 8, 28), fill="#9c3b2b")
+    d.line((5, 3, 5, 28), fill="#c65a41")
+    for y in (7, 23):
+        d.line((5, y, 8, y), fill="#e0b45a")
+    star = []
+    for i in range(10):
+        radius = 6.4 if i % 2 == 0 else 2.7
+        star.append((17.5 + radius * math.sin(math.pi * i / 5), 11.5 - radius * math.cos(math.pi * i / 5)))
+    d.polygon(star, fill="#f0e8cf")
+    d.rectangle((12, 20, 23, 21), fill="#e0b45a")
+    d.point(((26, 5), (11, 24), (25, 18), (10, 5)), fill="#7d8a55")
+    out = io.BytesIO()
+    img.save(out, "PNG")
+    return out.getvalue()
+
+
 def item_camo_net_kit(name, size_tier):
-    # Distinct 16x16 icons & 3D rolled camo net bundles (small 2x2, medium 3x3, large 5x5)
-    c1, c2, c3 = ("g", "f", "e")
-    badge = ("d", "c", "b")[size_tier]
-    art = [
-        "................",
-        "................",
-        "....00000000....",
-        "...0fggfgfgf0...",
-        "..0f00e00e00f0..",
-        f"..0g{badge}{badge}fggf{badge}{badge}g0..",
-        "..0fgfefefegf0..",
-        "..000000000000..",
-        "..022222222220..",
-        "..000000000000..",
-        "..0gfgfefefgg0..",
-        "..0f00g00f00f0..",
-        "...0efgfgfee0...",
-        "....00000000....",
-        "................",
-        "................",
-    ]
+    # 3D rolled camo net bundles (small 2x2, medium 3x3, large 5x5): one, two or three rolls
+    c1, c2 = ("g", "f")
+    badge = ("6", "c", "q")[size_tier]
     parts = []
     b = lambda x, y, z, w, h, d, c: make_item_box(parts, x, y, z, w, h, d, c)
-    # Rolled camo bundle scales subtly with size tier (small / medium / large)
-    bw = 7.4 + size_tier * 1.1
-    bd = 3.2 + size_tier * 0.45
+    bw, bd = 8.4, 3.2
     x0 = 8.0 - bw / 2.0
-    z0 = 8.0 - bd / 2.0
-    # Center camo roll core (split into 3 sections between 2 binding straps for zero overlap)
-    s1 = x0 + bw * 0.24
-    s2 = x0 + bw * 0.76
-    b(x0, 5.5, z0, s1 - x0, bd, bd, c1)
-    b(s1 + 0.7, 5.5, z0, s2 - (s1 + 0.7), bd, bd, c2)
-    b(s2 + 0.7, 5.5, z0, (x0 + bw) - (s2 + 0.7), bd, bd, c1)
-    # Two dark tactical cinch straps around the rolled net
-    b(s1, 5.2, z0 - 0.2, 0.7, bd + 0.6, bd + 0.4, "1")
-    b(s2, 5.2, z0 - 0.2, 0.7, bd + 0.6, bd + 0.4, "1")
-    # Size tier color tag badge on top of center section
-    b(7.2, 5.5 + bd, 7.2, 1.6, 0.5, 1.6, badge)
-    # Folded wooden support stakes bundled cleanly below straps (y 4.3..5.2)
+    for y0, z0 in (((5.5, 6.4),), ((5.5, 4.6), (5.5, 8.2)), ((5.5, 4.6), (5.5, 8.2), (9.4, 6.4)))[size_tier]:
+        s1 = x0 + bw * 0.24
+        s2 = x0 + bw * 0.76 - 0.7
+        b(x0, y0, z0, s1 - x0, bd, bd, c1)
+        b(s1 + 0.7, y0, z0, s2 - (s1 + 0.7), bd, bd, c2)
+        b(s2 + 0.7, y0, z0, (x0 + bw) - (s2 + 0.7), bd, bd, c1)
+        # Straps in the color of the size
+        b(s1, y0 - 0.2, z0 - 0.15, 0.7, bd + 0.4, bd + 0.3, badge)
+        b(s2, y0 - 0.2, z0 - 0.15, 0.7, bd + 0.4, bd + 0.3, badge)
+    # Folded wooden support stakes bundled cleanly below straps
     if size_tier >= 1:
-        b(x0 + 0.6, 4.3, 7.3, bw - 1.2, 0.9, 1.4, "8")
+        b(x0 - 0.8, 4.3, 7.3, bw + 1.6, 0.9, 1.4, "8")
     display = {
         "firstperson_righthand": {"rotation": [12, 22, -8], "translation": [0.4, 2.0, 0.2], "scale": [0.58, 0.58, 0.58]},
         "firstperson_lefthand": {"rotation": [12, -22, 8], "translation": [0.4, 2.0, 0.2], "scale": [0.58, 0.58, 0.58]},
@@ -823,7 +852,7 @@ def item_camo_net_kit(name, size_tier):
         "ground": {"rotation": [0, 0, 0], "translation": [0.0, 1.5, 0.0], "scale": [0.52, 0.52, 0.52]},
         "fixed": {"rotation": [0, 0, 0], "translation": [0.0, 0.0, 0.0], "scale": [0.76, 0.76, 0.76]},
     }
-    return png(art), separate_3d(name, parts, display)
+    return net_icon(size_tier, badge), separate_3d(name, parts, display)
 
 
 def block_item_model(block_model):
@@ -896,6 +925,9 @@ def main():
         p, m = item_camo_net_kit(name, tier)
         item_pngs[name] = p
         item_models[name] = m
+    item_pngs["field_manual"] = manual_icon()
+    item_models["field_manual"] = {"parent": "minecraft:item/generated",
+                                  "textures": {"layer0": "warstuff:item/field_manual"}}
 
     if args.test:
         for name, img in textures.items():

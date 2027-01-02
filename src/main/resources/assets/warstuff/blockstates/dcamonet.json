@@ -1,7 +1,15 @@
 {
   "variants": {
-    "": {
-      "model": "warstuff:block/dcamonet"
-    }
+    "": [
+      {
+        "model": "warstuff:block/dcamonet"
+      },
+      {
+        "model": "warstuff:block/dcamonet_1"
+      },
+      {
+        "model": "warstuff:block/dcamonet_2"
+      }
+    ]
   }
 }

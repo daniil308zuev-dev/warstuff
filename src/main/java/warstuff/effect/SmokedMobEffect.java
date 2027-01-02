@@ -21,10 +21,10 @@ public class SmokedMobEffect extends MobEffect {
 
     public SmokedMobEffect() {
         super(MobEffectCategory.NEUTRAL, COLOR, ParticleTypes.WHITE_SMOKE);
-        // -5% скорости: дым мешает, но не превращает игрока в мишень.
+        // -5% от скорости. ADD_VALUE здесь отнимал бы половину: базовая скорость игрока всего 0.1.
         this.addAttributeModifier(Attributes.MOVEMENT_SPEED,
                 ResourceLocation.fromNamespaceAndPath(WarStuff.MOD_ID, "smoked_slow"),
-                -0.05D, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE);
+                -0.05D, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     }
 
     @Override

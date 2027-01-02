@@ -95,6 +95,9 @@ public final class WBlocks {
 
     public static DeferredBlock<Block> WREINFORCEDIRON;
     public static DeferredBlock<Block> WREINFORCEDSTONE;
+    public static DeferredBlock<Block> RUSTY_PLATING;
+    public static DeferredBlock<warstuff.block.HelicopterPartBlock> HELICOPTER_PART;
+    public static DeferredBlock<warstuff.block.HelicopterPartBlock.Engine> HELICOPTER_ENGINE;
     public static DeferredBlock<Block> WCARBONGLASS;
     public static DeferredBlock<Block> WREINFORCEDGLASS;
 
@@ -229,6 +232,11 @@ public final class WBlocks {
 
         WREINFORCEDIRON = ground("wreinforcediron", 20.0F);
         WREINFORCEDSTONE = ground("wreinforcedstone", 15.0F);
+        RUSTY_PLATING = ground("rusty_plating", 8.0F);
+        HELICOPTER_PART = add(WarStuff.BLOCKS.registerBlock("helicopter_part",
+                warstuff.block.HelicopterPartBlock::new, truckMetal().noOcclusion()));
+        HELICOPTER_ENGINE = add(WarStuff.BLOCKS.registerBlock("helicopter_engine",
+                warstuff.block.HelicopterPartBlock.Engine::new, truckMetal().noOcclusion()));
         WCARBONGLASS = glass("wcarbonglass", 18.0F);
         WREINFORCEDGLASS = glass("wreinforcedglass", 15.0F);
 
@@ -378,7 +386,8 @@ public final class WBlocks {
         COMPLEX_LAMP = add(WarStuff.BLOCKS.registerBlock("complex_lamp", ComplexLampBlock::new,
                 BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
                         .strength(2.5F, 12.0F).noLootTable().noOcclusion()
-                        .lightLevel(state -> state.getValue(ComplexLampBlock.LIT) ? 14 : 0)));
+                        .lightLevel(state -> state.getValue(ComplexLampBlock.ALARM) ? 9
+                                : state.getValue(ComplexLampBlock.LIT) ? 14 : 0)));
         BLAST_DOOR = add(WarStuff.BLOCKS.registerBlock("blast_door", BlastDoorBlock::new,
                 BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
                         .strength(10.0F, 60.0F).noLootTable().noOcclusion()

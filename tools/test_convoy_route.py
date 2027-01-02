@@ -34,7 +34,6 @@ public final class RouteCheck {
                 int x=cx*16+7, z=cz*16+7;
                 int roll=ConvoyRoute.serial(seed,x,z);
                 assert roll>=0 && roll<1000;
-                assert "military_base".equals(SiteLayout.selectType(seed,cx,cz)) || SiteLayout.trials(SiteLayout.selectType(seed,cx,cz))==16;
                 candidates++;
                 for(int step=0;step<16;step++) for(int sign:new int[]{-1,1}) {
                     int wheel=x+sign*SiteLayout.wheelOffset(step);

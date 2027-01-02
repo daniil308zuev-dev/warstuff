@@ -93,12 +93,13 @@ class SoundAssetsTest(unittest.TestCase):
                 self.assertIn(rate, (44100, 48000))
 
     def test_throw_flare_and_plane(self):
-        for event, name in [("grenade.throw", "grenade_throw"),
-                            ("flare.burst", "flare_burst"),
-                            ("airdrop.plane", "airdrop_plane")]:
+        # Short sounds have three takes so that repeats don't ring the same; the long plane pass needs one.
+        for event, name, takes in [("grenade.throw", "grenade_throw", 3),
+                                   ("flare.burst", "flare_burst", 3),
+                                   ("airdrop.plane", "airdrop_plane", 1)]:
             with self.subTest(event=event):
                 self.assertEqual([reference_name(ref) for ref in self.sounds[event]["sounds"]],
-                                 ["warstuff:" + name])
+                                 ["warstuff:" + name + (f"_{i}" if i > 1 else "") for i in range(1, takes + 1)])
 
 
 if __name__ == "__main__":

@@ -158,11 +158,8 @@ public abstract class wFuseProjectile extends ThrowableItemProjectile {
         // Без огня (fire=false) и со своим звуком взрыва вместо ванильного GENERIC_EXPLODE.
         // Обломки учитывают стену, даже если этот же взрыв её разрушит.
         var targets = fragmentTargets((ServerLevel) lvl);
-        lvl.explode(null, null, BLAST,
-                this.getX(), this.getY(), this.getZ(), this.damage, false,
-                Level.ExplosionInteraction.TNT,
-                ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER,
-                explosionSound());
+        WBlast.explode(lvl, BLAST, this.position(), this.damage,
+                warstuff.WConfig.grenadeBlockDamage(), explosionSound());
         if (lvl instanceof ServerLevel serverLevel) {
             if (owner instanceof ServerPlayer player) {
                 WTriggers.fire(player, "explosive", this.explosiveDetail());

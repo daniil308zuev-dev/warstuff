@@ -88,7 +88,8 @@ public final class ComplexGeneratorBlock extends BaseEntityBlock {
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide ? null
+        return level.isClientSide ? state.getValue(STAGE) != 3 ? null
+                : (world, pos, current, entity) -> warstuff.client.GeneratorHum.keep(pos)
                 : createTickerHelper(type, WBlockEntities.COMPLEX_GENERATOR.get(), ComplexGeneratorBlockEntity::tickServer);
     }
 

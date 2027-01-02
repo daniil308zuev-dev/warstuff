@@ -1,118 +1,210 @@
 {
   "map.pencil": {
     "subtitle": "subtitles.warstuff.map_pencil",
-    "sounds": ["warstuff:map_pencil"]
+    "sounds": [
+      "warstuff:map_pencil",
+      "warstuff:map_pencil_2",
+      "warstuff:map_pencil_3"
+    ]
   },
   "grenade.throw": {
     "subtitle": "subtitles.warstuff.grenade_throw",
-    "sounds": ["warstuff:grenade_throw"]
+    "sounds": [
+      "warstuff:grenade_throw",
+      "warstuff:grenade_throw_2",
+      "warstuff:grenade_throw_3"
+    ]
   },
   "flare.burst": {
     "subtitle": "subtitles.warstuff.flare_burst",
-    "sounds": ["warstuff:flare_burst"]
+    "sounds": [
+      "warstuff:flare_burst",
+      "warstuff:flare_burst_2",
+      "warstuff:flare_burst_3"
+    ]
   },
   "molotov.throw": {
     "subtitle": "subtitles.warstuff.molotov_throw",
     "sounds": [
-      "warstuff:molotov_throw"
+      "warstuff:molotov_throw",
+      "warstuff:molotov_throw_2",
+      "warstuff:molotov_throw_3"
     ]
   },
   "molotov.break": {
     "subtitle": "subtitles.warstuff.molotov_break",
     "sounds": [
-      "warstuff:molotov_break"
+      "warstuff:molotov_break",
+      "warstuff:molotov_break_2",
+      "warstuff:molotov_break_3"
     ]
   },
   "molotov.ignite": {
     "subtitle": "subtitles.warstuff.molotov_ignite",
     "sounds": [
-      "warstuff:molotov_ignite"
+      "warstuff:molotov_ignite",
+      "warstuff:molotov_ignite_2",
+      "warstuff:molotov_ignite_3"
     ]
   },
   "explosion.grenade": {
     "subtitle": "subtitles.warstuff.explosion_grenade",
     "sounds": [
-      "warstuff:explosion_grenade"
+      "warstuff:explosion_grenade",
+      "warstuff:explosion_grenade_2",
+      "warstuff:explosion_grenade_3"
     ]
   },
   "explosion.dynamite": {
     "subtitle": "subtitles.warstuff.explosion_dynamite",
     "sounds": [
-      "warstuff:explosion_dynamite"
+      "warstuff:explosion_dynamite",
+      "warstuff:explosion_dynamite_2",
+      "warstuff:explosion_dynamite_3"
     ]
   },
   "explosion.bomb": {
     "subtitle": "subtitles.warstuff.explosion_bomb",
     "sounds": [
-      "warstuff:explosion_bomb"
+      "warstuff:explosion_bomb",
+      "warstuff:explosion_bomb_2",
+      "warstuff:explosion_bomb_3"
     ]
   },
   "smoke.hiss": {
     "subtitle": "subtitles.warstuff.smoke_hiss",
     "sounds": [
-      "warstuff:smoke_hiss"
+      "warstuff:smoke_hiss",
+      "warstuff:smoke_hiss_2",
+      "warstuff:smoke_hiss_3"
     ]
   },
   "tent.deploy": {
     "subtitle": "subtitles.warstuff.tent_deploy",
     "sounds": [
-      "warstuff:tent_deploy"
+      "warstuff:tent_deploy",
+      "warstuff:tent_deploy_2",
+      "warstuff:tent_deploy_3"
     ]
   },
   "bunker.deploy": {
     "subtitle": "subtitles.warstuff.bunker_deploy",
     "sounds": [
-      "warstuff:bunker_deploy"
+      "warstuff:bunker_deploy",
+      "warstuff:bunker_deploy_2",
+      "warstuff:bunker_deploy_3"
     ]
   },
   "flashbang.throw": {
     "subtitle": "subtitles.warstuff.flashbang_throw",
     "sounds": [
-      "warstuff:flashbang_throw"
+      "warstuff:flashbang_throw",
+      "warstuff:flashbang_throw_2",
+      "warstuff:flashbang_throw_3"
     ]
   },
   "flashbang.bang": {
     "subtitle": "subtitles.warstuff.flashbang_bang",
     "sounds": [
-      "warstuff:flashbang_bang"
+      "warstuff:flashbang_bang",
+      "warstuff:flashbang_bang_2",
+      "warstuff:flashbang_bang_3"
     ]
   },
   "camp.fold": {
     "subtitle": "subtitles.warstuff.camp_fold",
     "sounds": [
-      "warstuff:camp_fold"
+      "warstuff:camp_fold",
+      "warstuff:camp_fold_2",
+      "warstuff:camp_fold_3"
     ]
   },
   "flaregun.shot": {
     "subtitle": "subtitles.warstuff.flaregun_shot",
     "sounds": [
-      "warstuff:flare_gun"
+      "warstuff:flare_gun",
+      "warstuff:flare_gun_2",
+      "warstuff:flare_gun_3"
     ]
   },
   "nvg.on": {
     "subtitle": "subtitles.warstuff.nvg_on",
-    "sounds": ["warstuff:nvg_on"]
+    "sounds": [
+      "warstuff:nvg_on",
+      "warstuff:nvg_on_2",
+      "warstuff:nvg_on_3"
+    ]
   },
   "nvg.off": {
     "subtitle": "subtitles.warstuff.nvg_off",
-    "sounds": ["warstuff:nvg_off"]
+    "sounds": [
+      "warstuff:nvg_off",
+      "warstuff:nvg_off_2",
+      "warstuff:nvg_off_3"
+    ]
   },
   "binoculars.zoom": {
     "subtitle": "subtitles.warstuff.binoculars_zoom",
-    "sounds": ["warstuff:binoculars_zoom"]
+    "sounds": [
+      "warstuff:binoculars_zoom",
+      "warstuff:binoculars_zoom_2",
+      "warstuff:binoculars_zoom_3"
+    ]
   },
   "radio.static": {
     "subtitle": "subtitles.warstuff.radio_static",
-    "sounds": ["warstuff:radio_static"]
+    "sounds": [
+      "warstuff:radio_static",
+      "warstuff:radio_static_2",
+      "warstuff:radio_static_3"
+    ]
   },
   "radio.ping": {
     "subtitle": "subtitles.warstuff.radio_ping",
-    "sounds": ["warstuff:radio_ping"]
+    "sounds": [
+      "warstuff:radio_ping",
+      "warstuff:radio_ping_2",
+      "warstuff:radio_ping_3"
+    ]
   },
   "airdrop.plane": {
     "subtitle": "subtitles.warstuff.airdrop_plane",
     "sounds": [
       "warstuff:airdrop_plane"
+    ]
+  },
+  "generator.loop": {
+    "subtitle": "subtitles.warstuff.generator_loop",
+    "sounds": [
+      "warstuff:generator_loop"
+    ]
+  },
+  "alarm.siren": {
+    "subtitle": "subtitles.warstuff.alarm_siren",
+    "sounds": [
+      "warstuff:alarm_siren"
+    ]
+  },
+  "complex.server": {
+    "subtitle": "subtitles.warstuff.complex_server",
+    "sounds": [
+      "warstuff:complex_server",
+      "warstuff:complex_server_2"
+    ]
+  },
+  "complex.lamp": {
+    "subtitle": "subtitles.warstuff.complex_lamp",
+    "sounds": [
+      "warstuff:complex_lamp",
+      "warstuff:complex_lamp_2"
+    ]
+  },
+  "complex.creak": {
+    "subtitle": "subtitles.warstuff.complex_creak",
+    "sounds": [
+      "warstuff:complex_creak",
+      "warstuff:complex_creak_2",
+      "warstuff:complex_creak_3"
     ]
   }
 }

@@ -1,7 +1,15 @@
 {
   "variants": {
-    "": {
-      "model": "warstuff:block/wcarbonwallinggreen"
-    }
+    "": [
+      {
+        "model": "warstuff:block/wcarbonwallinggreen"
+      },
+      {
+        "model": "warstuff:block/wcarbonwallinggreen_1"
+      },
+      {
+        "model": "warstuff:block/wcarbonwallinggreen_2"
+      }
+    ]
   }
 }

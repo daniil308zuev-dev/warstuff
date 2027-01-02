@@ -338,6 +338,7 @@ public final class AuditHook {
         checkGrenadeTiers();
         checkDeploySounds();
         checkFlashbang();
+        checkBlockDamageSwitch();
         checkConvoy();
         checkFieldBase();
         checkCoopRecon();
@@ -1616,8 +1617,8 @@ public final class AuditHook {
                         .is(Blocks.COBBLED_DEEPSLATE_SLAB)
                 && level.getBlockState(wetBank).is(Blocks.WATER)
                 && level.getBlockState(wetBank.below()).is(Blocks.GRASS_BLOCK)
-                && level.getBlockState(tip.above()).is(Blocks.CUT_RED_SANDSTONE_SLAB)
-                && level.getBlockState(panel).is(WBlocks.WCARBONWALLINGGREEN.get())
+                && level.getBlockState(tip.above()).is(WBlocks.HELICOPTER_PART.get())
+                && level.getBlockState(panel).is(WBlocks.HELICOPTER_PART.get())
                 && level.getBlockState(panel.below()).isFaceSturdy(level, panel.below(), Direction.UP);
         boolean steps = true;
         for (int z = 0; z <= 1; z++) {
@@ -1630,15 +1631,17 @@ public final class AuditHook {
                         && level.getBlockState(pos.above()).isAir() && level.getBlockState(pos.above(2)).isAir();
             }
         }
-        boolean layout = level.getBlockState(hub).is(WBlocks.WREINFORCEDIRON.get())
-                && level.getBlockState(origin.offset(new BlockPos(-7, 6, -1).rotate(rotation)))
-                        .is(Blocks.POLISHED_DEEPSLATE_SLAB)
+        boolean layout = level.getBlockState(hub).is(WBlocks.HELICOPTER_PART.get())
+                && level.getBlockState(hub).getValue(warstuff.block.HelicopterPartBlock.FACING)
+                        == rotation.rotate(Direction.NORTH)
+                && level.getBlockState(origin.offset(new BlockPos(-7, 5, -1).rotate(rotation)))
+                        .is(WBlocks.HELICOPTER_PART.get())
                 && level.getBlockState(origin.offset(new BlockPos(2, 0, 10).rotate(rotation)))
-                        .is(WBlocks.WREINFORCEDIRON.get())
+                        .is(WBlocks.HELICOPTER_PART.get())
                 && level.getBlockState(origin.offset(new BlockPos(0, 3, 8).rotate(rotation)))
-                        .is(Blocks.GREEN_TERRACOTTA)
-                && level.getBlockState(origin.offset(new BlockPos(1, 4, 8).rotate(rotation)))
-                        .is(WBlocks.WREINFORCEDIRON.get())
+                        .is(WBlocks.HELICOPTER_PART.get())
+                && level.getBlockState(origin.offset(new BlockPos(0, 5, 1).rotate(rotation)))
+                        .is(WBlocks.HELICOPTER_ENGINE.get())
                 && level.getBlockState(chestPos.above()).isAir()
                 && level.getBlockState(approach).isAir() && level.getBlockState(approach.above()).isAir()
                 && chestState.is(WBlocks.WSUPPLYCRATE.get())
@@ -2407,6 +2410,39 @@ public final class AuditHook {
             player.setPos(Vec3.atCenterOf(armorySafePos));
             boolean wrongRejected = !armSafe.tryUnlock(player, "0000") && armSafe.locked()
                     && !armSafe.canTakeItem(armSafe, 0, ItemStack.EMPTY);
+            boolean alarm = false;
+            String alarmDetail = "";
+            int guards = 0;
+            if (level.getBlockEntity(genPos) instanceof ComplexGeneratorBlockEntity gen) {
+                // Неверный код: красный свет и сирена, через положенное время всё гаснет.
+                boolean raised = gen.alarmed() && level.getBlockState(lamp1).getValue(ComplexLampBlock.ALARM)
+                        && level.getBlockState(lamp4).getValue(ComplexLampBlock.ALARM);
+                // Охрана появляется только в активных чанках, поэтому сначала будим весь комплекс.
+                var area = gen.area();
+                var corners = List.of(BlockPos.containing(area.minX, area.minY, area.minZ), BlockPos.containing(area.maxX, area.minY, area.minZ),
+                        BlockPos.containing(area.minX, area.minY, area.maxZ), BlockPos.containing(area.maxX, area.minY, area.maxZ));
+                var middle = new net.minecraft.world.level.ChunkPos(BlockPos.containing(area.getCenter()));
+                level.getChunkSource().addRegionTicket(net.minecraft.server.level.TicketType.FORCED, middle, 5, middle);
+                long deadline = System.nanoTime() + 20_000_000_000L;
+                level.getServer().managedBlock(() -> System.nanoTime() > deadline
+                        || corners.stream().allMatch(level::isPositionEntityTicking));
+                guards = warstuff.block.ComplexThreat.release(level, gen.area(), armorySafePos, 3, true, List.of(player));
+                var wave = level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, gen.area().inflate(2),
+                        mob -> mob.getTags().contains(warstuff.block.ComplexThreat.TAG));
+                boolean armed = wave.size() == guards && wave.stream().allMatch(mob ->
+                        mob.getItemBySlot(EquipmentSlot.HEAD).is(WItems.WF_HELMET.get())
+                                && mob.distanceToSqr(player) >= 64);
+                wave.forEach(Entity::discard);
+                level.getChunkSource().removeRegionTicket(net.minecraft.server.level.TicketType.FORCED, middle, 5, middle);
+                for (int t = 0; t < WConfig.alarmTicks(); t++) {
+                    ComplexGeneratorBlockEntity.tickServer(level, genPos, level.getBlockState(genPos), gen);
+                }
+                alarmDetail = ", raised=" + raised + ", armed=" + armed + ", ended=" + !gen.alarmed();
+                alarm = raised && armed && guards > 0 && !gen.alarmed()
+                        && !level.getBlockState(lamp1).getValue(ComplexLampBlock.ALARM)
+                        && !level.getBlockState(lamp4).getValue(ComplexLampBlock.ALARM);
+            }
+            System.out.println("WARSTUFF-AUDIT smoke complex_alarm " + alarm + " (guards=" + guards + alarmDetail + ")");
             boolean armOpened = armSafe.tryUnlock(player, armPin) && !armSafe.locked()
                     && level.getBlockState(armorySafePos).getValue(ComplexSafeBlock.UNLOCKED);
             armSafe.unpackLootTable(player);
@@ -2449,6 +2485,21 @@ public final class AuditHook {
                     && level.getBlockState(exitHatch.above()).isAir()
                     && level.getBlockState(exitBase).is(Blocks.LADDER);
             shutdownAndExit = off && exitClear;
+
+            // Топливо расходуется только на ходу, пустой бак глушит генератор, канистра возвращает ход.
+            int left = gen.fuelTicks();
+            for (int t = 0; t < 40; t++) ComplexGeneratorBlockEntity.tickServer(level, genPos, level.getBlockState(genPos), gen);
+            boolean idle = left > 0 && left < WConfig.fuelTicks() && gen.fuelTicks() == left;
+            gen.interact(player, ItemStack.EMPTY);
+            for (int t = 0; t < left; t++) ComplexGeneratorBlockEntity.tickServer(level, genPos, level.getBlockState(genPos), gen);
+            for (int t = 0; t < 40; t++) ComplexGeneratorBlockEntity.tickServer(level, genPos, level.getBlockState(genPos), gen);
+            boolean dry = !gen.running() && !gen.fueled() && gen.fuelTicks() == 0
+                    && !level.getBlockState(lamp1).getValue(ComplexLampBlock.LIT)
+                    && !level.getBlockState(armDoorPos).getValue(BlastDoorBlock.OPEN);
+            gen.interact(player, new ItemStack(WItems.FUEL_CANISTER.get()));
+            boolean refilled = gen.fueled() && gen.fuelTicks() == WConfig.fuelTicks();
+            System.out.println("WARSTUFF-AUDIT smoke generator_fuel " + (idle && dry && refilled)
+                    + " (idle=" + idle + ", dry=" + dry + ", refilled=" + refilled + ")");
         }
 
         boolean ok = rooms && supplies && unpowered && doorLockedOutside && doorOverrideInside
@@ -4037,21 +4088,49 @@ public final class AuditHook {
         ArmorStand diagonal = new ArmorStand(EntityType.ARMOR_STAND, level);
         diagonal.setPos(origin.getX() + 5.5, origin.getY() + 1, origin.getZ() - 4.5);
         level.addFreshEntity(diagonal);
+        var hunter = EntityType.ZOMBIE.create(level);
+        var prey = EntityType.VILLAGER.create(level);
+        hunter.setNoAi(true);
+        prey.setNoAi(true);
+        hunter.setPos(origin.getX() - 4.5, origin.getY() + 1, origin.getZ() + .5);
+        prey.setPos(origin.getX() + 4.5, origin.getY() + 1, origin.getZ() + .5);
+        level.addFreshEntity(hunter);
+        level.addFreshEntity(prey);
+        hunter.setTarget(prey);
+        boolean seen = hunter.getTarget() == prey;
         for (int i = 0; i < 49; i++) {
             smoke.tick();
         }
-        boolean exact = !smoke.isSmoking();
+        boolean exact = !smoke.isSmoking() && hunter.getTarget() == prey;
         smoke.tick();
         boolean smoking = exact && smoke.isSmoking();
         for (int i = 0; i < 20; i++) {
             smoke.tick();
         }
         boolean effects = witness.hasEffect(MobEffects.BLINDNESS) && witness.hasEffect(WEffects.SMOKED);
+        double slowed = witness.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED)
+                / witness.getAttributeBaseValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        boolean lost = hunter.getTarget() == null;
+        hunter.setTarget(prey);
+        boolean refused = hunter.getTarget() == null;
+        hunter.setPos(prey.getX() - 2, prey.getY(), prey.getZ());
+        hunter.setTarget(prey);
+        boolean close = hunter.getTarget() == prey;
+        hunter.setPos(origin.getX() - 4.5, origin.getY() + 1, origin.getZ() + .5);
+        hunter.setTarget(null);
         for (int i = 20; i < 239; i++) smoke.tick();
         boolean alive = !smoke.isRemoved() && !covered.hasEffect(WEffects.SMOKED)
                 && !diagonal.hasEffect(WEffects.SMOKED);
         smoke.tick();
         boolean expired = smoke.isRemoved();
+        hunter.setTarget(prey);
+        boolean found = hunter.getTarget() == prey;
+        hunter.discard();
+        prey.discard();
+        System.out.println("WARSTUFF-AUDIT smoke smoke_hides "
+                + (seen && lost && refused && close && found && Math.abs(slowed - .95) < .001)
+                + " (seen=" + seen + ", lost=" + lost + ", refused=" + refused + ", close=" + close
+                + ", found=" + found + ", speed=" + slowed + ")");
         covered.discard();
         diagonal.discard();
         level.removeBlock(wall, false);
@@ -4284,6 +4363,39 @@ public final class AuditHook {
                 + " (tent=" + tent + ", bunker=" + bunker + ")");
     }
 
+    /** Настройка разрушения блоков: с выключенной взрыв ранит, но земля остаётся целой. */
+    private static void checkBlockDamageSwitch() {
+        BlockPos origin = platform(nearSpawn(18, -8));
+        boolean[] broken = new boolean[2];
+        boolean[] hurt = new boolean[2];
+        try {
+            for (int round = 0; round < 2; round++) {
+                WConfig.setBlockDamageForAudit(round == 1);
+                BlockPos dirt = origin.offset(1, 1, 0);
+                level.setBlockAndUpdate(dirt, Blocks.DIRT.defaultBlockState());
+                var pig = EntityType.PIG.create(level);
+                pig.setPos(origin.getX() - 1.5, origin.getY() + 1, origin.getZ() + .5);
+                level.addFreshEntity(pig);
+                float health = pig.getHealth();
+                EntityGrenade grenade = new EntityGrenade(level, fakePlayer(), ((wThrowable) WItems.GRENADE.get()).stats());
+                grenade.setPos(origin.getX() + .5, origin.getY() + 1, origin.getZ() + .5);
+                level.addFreshEntity(grenade);
+                for (int i = 0; i < 60 && !grenade.isRemoved(); i++) grenade.tick();
+                broken[round] = level.getBlockState(dirt).isAir();
+                hurt[round] = pig.getHealth() < health;
+                pig.discard();
+                grenade.discard();
+                level.removeBlock(dirt, false);
+            }
+        } finally {
+            WConfig.setBlockDamageForAudit(true);
+        }
+        platform(origin);
+        System.out.println("WARSTUFF-AUDIT smoke block_damage_switch "
+                + (!broken[0] && broken[1] && hurt[0] && hurt[1])
+                + " (off=" + broken[0] + ", on=" + broken[1] + ", hurts=" + (hurt[0] && hurt[1]) + ")");
+    }
+
     /**
      * Флешбанг: после фитиля не взрывается и не наносит урона, а слепит и мутит живых
      * в радиусе 7 блоков. Свидетель в 1.5 блока получает слепоту и тошноту, дальний
@@ -4309,11 +4421,35 @@ public final class AuditHook {
         farWitness.setPos(origin.getX() + 9.0, origin.getY() + 1.0, origin.getZ() + 0.5);
         level.addFreshEntity(farWitness);
 
+        var zombie = EntityType.ZOMBIE.create(level);
+        zombie.setPos(origin.getX() - 1.0, origin.getY() + 1.0, origin.getZ() + 0.5);
+        level.addFreshEntity(zombie);
+        double pace = zombie.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        zombie.setTarget(witness);
+
         for (int i = 0; i < 60; i++) {
             if (!flash.isRemoved()) {
                 flash.tick();
             }
         }
+
+        boolean frozen = warstuff.entity.MobSenses.stunned(zombie) && zombie.getTarget() == null
+                && zombie.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) == 0;
+        zombie.setTarget(witness);
+        frozen &= zombie.getTarget() == null;
+        // Часы вперёд на три секунды: моб должен прийти в себя и снова брать цель.
+        var clock = (net.minecraft.world.level.storage.ServerLevelData) level.getLevelData();
+        long now = level.getGameTime();
+        clock.setGameTime(now + EntityFlashbang.MOB_FREEZE_TICKS);
+        warstuff.entity.MobSenses.tick(new net.neoforged.neoforge.event.tick.LevelTickEvent.Pre(() -> true, level));
+        boolean awake = !warstuff.entity.MobSenses.stunned(zombie)
+                && zombie.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) == pace;
+        clock.setGameTime(now);
+        zombie.setTarget(witness);
+        awake &= zombie.getTarget() == witness;
+        zombie.discard();
+        System.out.println("WARSTUFF-AUDIT smoke flash_stun " + (frozen && awake)
+                + " (frozen=" + frozen + ", awake=" + awake + ")");
 
         boolean gone = flash.isRemoved();
         boolean blind = witness.hasEffect(MobEffects.BLINDNESS);

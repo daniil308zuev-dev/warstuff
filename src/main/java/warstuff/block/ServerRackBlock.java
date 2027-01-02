@@ -2,7 +2,10 @@ package warstuff.block;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
@@ -13,6 +16,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import warstuff.registry.WSounds;
 
 /** Серверная стойка в серверной подземного комплекса: оживает с подачей питания на секцию 3. */
 public final class ServerRackBlock extends Block {
@@ -30,6 +34,14 @@ public final class ServerRackBlock extends Block {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING, POWERED);
+    }
+
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+        if (state.getValue(POWERED) && random.nextInt(14) == 0) {
+            level.playLocalSound(pos, WSounds.COMPLEX_SERVER.get(), SoundSource.AMBIENT, 0.3F,
+                    0.9F + random.nextFloat() * 0.2F, false);
+        }
     }
 
     @Override

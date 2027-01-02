@@ -36,6 +36,7 @@ COMPLEX_TEXTURES = (
     "complex_safe_front_open",
     "complex_lamp_off",
     "complex_lamp_on",
+    "complex_lamp_alarm",
 )
 
 
@@ -217,9 +218,15 @@ def tex_safe_front(unlocked):
     return img
 
 
-def tex_lamp(lit):
+def tex_lamp(lit, alarm=False):
     img, px = _new()
-    if lit:
+    if alarm:
+        _fill_noise(px, "la", (150, 26, 22), amp=6)
+        _rect(px, 0, 0, 32, 3, (74, 24, 22))
+        _rect(px, 0, 29, 32, 32, (74, 24, 22))
+        _rect(px, 2, 6, 30, 13, (255, 92, 70))
+        _rect(px, 2, 19, 30, 26, (255, 92, 70))
+    elif lit:
         _fill_noise(px, "l1", (236, 246, 232), amp=6)
         _rect(px, 0, 0, 32, 3, (176, 196, 180))
         _rect(px, 0, 29, 32, 32, (176, 196, 180))
@@ -249,6 +256,7 @@ def generate_textures():
         "complex_safe_front_open": tex_safe_front(True),
         "complex_lamp_off": tex_lamp(False),
         "complex_lamp_on": tex_lamp(True),
+        "complex_lamp_alarm": tex_lamp(False, alarm=True),
     }
 
 
@@ -382,13 +390,20 @@ def model_lamp():
             "parent": "warstuff:block/complex_lamp_off",
             "textures": {"tube": "warstuff:block/complex_lamp_on"},
         },
+        "complex_lamp_alarm": {
+            "parent": "warstuff:block/complex_lamp_off",
+            "textures": {"tube": "warstuff:block/complex_lamp_alarm"},
+        },
     }
     variants = {}
     for lit in (False, True):
-        m = "warstuff:block/complex_lamp_on" if lit else "warstuff:block/complex_lamp_off"
-        for section in (1, 2, 3, 4):
-            for i, facing in enumerate(("north", "east", "south", "west")):
-                variants[f"facing={facing},lit={str(lit).lower()},section={section}"] = {"model": m, "y": 90 * i}
+        for alarm in (False, True):
+            look = "alarm" if alarm else "on" if lit else "off"
+            m = f"warstuff:block/complex_lamp_{look}"
+            for section in (1, 2, 3, 4):
+                for i, facing in enumerate(("north", "east", "south", "west")):
+                    variants[f"alarm={str(alarm).lower()},facing={facing},lit={str(lit).lower()},section={section}"] = {
+                        "model": m, "y": 90 * i}
     return models, {"variants": variants}
 
 

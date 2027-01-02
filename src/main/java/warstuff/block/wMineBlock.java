@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.function.BiConsumer;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -138,11 +137,9 @@ public class wMineBlock extends Block {
         }
         CHAIN_DEPTH.set(depth + 1);
         try {
-            level.explode(null, null, null,
-                    pos.getX() + 0.5, pos.getY() + 0.35, pos.getZ() + 0.5,
-                    BLAST_RADIUS, false, Level.ExplosionInteraction.TNT,
-                    ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER,
-                    WSounds.EXPLOSION_GRENADE);
+            warstuff.entity.WBlast.explode(level, null,
+                    new net.minecraft.world.phys.Vec3(pos.getX() + 0.5, pos.getY() + 0.35, pos.getZ() + 0.5),
+                    BLAST_RADIUS, warstuff.WConfig.mineBlockDamage(), WSounds.EXPLOSION_GRENADE);
         } finally {
             CHAIN_DEPTH.set(depth);
         }
